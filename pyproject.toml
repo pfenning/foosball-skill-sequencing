@@ -1,0 +1,25 @@
+[project]
+name = "foosball-skill-sequencing"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "pfenning", email = "92577581+pfenning@users.noreply.github.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "dotenv>=0.9.9",
+    "matplotlib>=3.10.8",
+    "numpy<1.27.0",
+    "opencv-python>=4.11.0.86",
+    "opencv-python-headless>=4.11.0.86",
+    "pandas>=2.3.3",
+    "scipy>=1.15.3",
+]
+
+[project.scripts]
+foosball-skill-sequencing = "foosball_skill_sequencing:main"
+
+[build-system]
+requires = ["uv_build>=0.9.25,<0.10.0"]
+build-backend = "uv_build"
