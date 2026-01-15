@@ -1,0 +1,17 @@
+Hier steht meine Code-ToDo-Liste drin!
+
+- metadata.py schreiben
+- wo wird metadata.py ausgeführt?
+
+
+Und das sind meine Fragen:
+- Wie mach ich 1)5. (also zB das Entwickeln in src/project_prenning/...)
+- wo wird die run_metadata.json aufgerufen??
+
+Was du jetzt konkret tun musst (kurz, operativ)
+        3. Im Terminal im Subprojekt-Root project_pfenning/:
+            pip install -e .
+            python -m project_pfenning --config configs/default.yaml
+    Erwartetes Ergebnis:
+        Es wird ein Ordner project_pfenning/runs/<timestamp>/... erzeugt.
+        Darin liegen config_used.yaml und run_metadata.json (und optional env_freeze.txt, checksums.sha256).

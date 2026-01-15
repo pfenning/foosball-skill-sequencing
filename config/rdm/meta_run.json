@@ -1,0 +1,11 @@
+{
+  "provenance": {
+    "raw_data": true,
+    "preprocessing": ["undistortion", "homography"],
+    "software_commit": "a7c92e1"
+  },
+  "type": {
+    "raw": true,
+    "processed": false
+  }
+}

@@ -1,0 +1,1 @@
+# batch run ON image folder (optional)
