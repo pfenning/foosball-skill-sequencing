@@ -1,0 +1,157 @@
+{
+  "CV_Methode_choice, debug/output, layout, graycode, processing, object-detection-settings": "",
+  "path": "only relative paths!!! (/runs/ und jeder run bekommt eine eigene Run-ID",
+
+
+
+  "cv": {
+    "source": "camera",
+    "translation_method": "correlation",
+    "translation": {
+      "correlation": { "enabled": true, "interpolation": "linear" },
+      "yolo": { "enabled": false }
+    },
+    "mapping_interpolation": "linear"
+  },
+  "detection": {
+    "enabled": false,
+    "model": "yolov11",
+    "checkpoint": "utilities/system_interfaces/foosball/detection_models/Yolo11n_V3.pt #############################",
+    "object_classes": [0, 1],
+    "objects": {
+      "0": { "name": "marker" },
+      "1": { "name": "ball" }
+    },
+    "save_results": false,
+    "save_path": "utilities/system_interfaces/foosball/capture/ ##############################################"
+  },
+  "layout": {
+    "stangen_namen_arr": {
+      "in_use": ["Keeper_W", "Offense_B", "Mid_B", "Defense_B", "Keeper_B"],
+      "not_in_use": ["Defense_W", "Mid_W", "Offense_B"]
+    },
+    "observable_rods": {
+      "Keeper_B": 1,
+      "Defense_B": 2,
+      "Offense_W": 3,
+      "Mid_B": 5,
+      "Mid_W": 5,
+      "Offense_B": 3,
+      "Defense_W": 2,
+      "Keeper_W": 1
+    },
+    "n_detected_rods": 5,
+    "x_lines_px": [138, 466, 798, 1130, 1296],
+    "line_width_px": 10
+  },
+  "output": {
+    "plot": { "enabled": true, "plot_corr": false },
+    "save_csv": true,
+    "images": {
+      "enabled": true,
+      "save_with_points": false,
+      "save_in_loop": false
+    },
+    "display": {
+      "show_points": true,
+      "show_barcode": false,
+      "scale": 0.5,
+      "gamma": 1.0
+    }
+  },
+  "debug": { "enabled": true },
+  "graycode": {
+    "ref_marker": "INLINE_REF_MARKER_ARRAY",
+    "o_m_list_mid_px": [230, 148.75, 137.75, 121.75, 149.75],
+    "o_c_px": 40,
+    "n_bits": 3,
+    "phase_bit": 5,
+    "bit_height_px": 13,
+    "phase_window": { "d_y": 3, "d_x": 20 },
+    "T_s_1_px": 16
+  },
+  "ref_marker": {
+    "how to use": "np.array(array)",
+    "array": [
+      17.875,
+      18.25,
+      22.375,
+      33.375,
+      53.75,
+      76.5,
+      84.75,
+      87.5,
+      80.375,
+      55.,
+      21.875,
+      18.,
+      22.,
+      29.875,
+      49.,
+      74.5,
+      85.625,
+      88.375,
+      88.5,
+      89.25,
+      89.625,
+      89.75,
+      89.5,
+      89.625,
+      89.625,
+      89.125,
+      89.,
+      88.875,
+      88.5,
+      88.375,
+      88.875,
+      89.,
+      88.875,
+      86.875,
+      73.25,
+      38.875,
+      20.875,
+      21.25,
+      26.625,
+      39.875,
+      66.25,
+      82.,
+      87.625,
+      87.75,
+      77.25,
+      39.125,
+      18.25,
+      21.875,
+      25.875,
+      33.375,
+      61.625,
+      83.125,
+      89.375,
+      87.875,
+      82.25,
+      51.625,
+      14.875,
+      17.125,
+      18.625,
+      19.875,
+      19.25,
+      18.375,
+      18.875,
+      22.75,
+      31.5,
+      51.5,
+      78.625,
+      85.5,
+      89.5,
+      89.25,
+      89.875,
+      90.25,
+      89.75,
+      88.,
+      82.,
+      57.,
+      28.5,
+      27.,
+      38.375
+    ]
+  }
+}

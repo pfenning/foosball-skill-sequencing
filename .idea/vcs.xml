@@ -2,6 +2,6 @@
 <project version="4">
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/external/Robust_NDPs_IsaacSim" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/external/Robust_NDPs_IsaacSim" vcs="Git" />
   </component>
 </project>

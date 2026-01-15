@@ -1,0 +1,10 @@
+{
+  "camera_type": "basler_pylon",
+  "acquisition": {
+    "fps": 250,
+    "exposure_time_us": 3500,
+    "pixel_format": "Mono8"
+  },
+  "sensor": { "width_px": 1432, "height_px": 900 },
+  "roi": { "width_px": 1432, "height_px": 900, "offset_x": 24, "offset_y": 96 }
+}

@@ -1,3 +1,3 @@
-[submodule "external/Robust_NDPs_IsaacSim"]
-	path = external/Robust_NDPs_IsaacSim
-	url = https://github.com/Jaykixx/Robust_NDPs_IsaacSim
+[submodule "src/external/Robust_NDPs_IsaacSim"]
+	path = src/external/Robust_NDPs_IsaacSim
+	url = https://github.com/Jaykixx/Robust_NDPs_IsaacSim.git

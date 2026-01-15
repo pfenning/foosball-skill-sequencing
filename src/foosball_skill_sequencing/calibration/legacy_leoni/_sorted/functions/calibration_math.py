@@ -1,1 +1,0 @@
-# Korrektur/Interpolation, ggf. Homographie

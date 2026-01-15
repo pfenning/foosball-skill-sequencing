@@ -1,0 +1,2 @@
+- functions bleiben testbar
+- scripts bleiben "Werkzeugkasten"

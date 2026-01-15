@@ -10,3 +10,5 @@ wheels/
 .venv
 .env
 /isaac_sim.pth
+/history/
+/src/foosball_skill_sequencing/tests/
