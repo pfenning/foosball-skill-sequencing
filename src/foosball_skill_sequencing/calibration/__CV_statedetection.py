@@ -275,8 +275,7 @@ if use_cam_on and not PYLON_AVAILABLE:
 # ...weiter
 
 
-
-import foosball_skill_sequencing.calibration.io_hardware.camera as camera
+import foosball_skill_sequencing.calibration.io_hardware.camera as camera_handler
 
 # """
 # Pylon-Callback-Handler
@@ -291,6 +290,10 @@ import foosball_skill_sequencing.calibration.io_hardware.camera as camera
 #     grabResult: Pylon-GrabResult-Objekt
 #         grabResult.Array -> NumPy-Array des Bildes
 #         grabResult.TimeStamp -> Hardware-Zeitstempel der Belichtung
+# Outputs:
+#     self.img: np.ndarray | None   (→ zuletzt empfangenes Bild (Mono8, Shape: (H, W)))
+#     self.timestamp: int           (→ Zeitstempel der Belichtung (Basler-intern, meist ns))
+#     self.new_image: bool          (→ Signalflag für den Main-Thread)
 # """
 # class ImageHandler(py.ImageEventHandler):
 #     def __init__(self):
@@ -327,11 +330,39 @@ import foosball_skill_sequencing.calibration.io_hardware.camera as camera
 """
 Main-Thread??
 """
+
+"""
+Live-Pipeline Runner! (Capture -> Preprocess/Mapping -> CV -> Output)
+laufender Acquisition- und Processing-Loop:
+    > registriert den ImageHandler() als Callback
+    > startet kontinuierliches Grabbing (LatestImages)
+    > pollt das neue Bild (handler.new_image)
+    > führt pro neuem Bild aus:
+        - Timing/Debug-Logging?
+        - Mapping (Undistor + Homography vie "map_combined)
+        - optionales Speichern
+        - CV-Auswertung "run_cv(img_mono, timestamp_img)"
+        - optionales Zwischenspeichern in "img_list"
+    > throttled auf fps (softwareseitig) mit "perf_sleep"
+    > beendet korrekt (StopGrabbing + Deregister)
+Input:
+    > keine formellen inputs, aber globals:
+        
+    > implizite Abhängigkeit auf "stop_grabbing()"
+Output:
+    > Wert "0" (irrelevant)
+    > side effects:
+        - startet/stopt Kamera-Grabbing
+        - schreibt ggf. Bilder auf Platte
+        - füllt Debug-Listen ("t_diff_list", "img_timestamp_last", "sleep_time_list")
+        - füllt "img_list"
+        - setzt/liest "handler"-State
+"""
 def BackGroundLoopSample():
     global frame, save_dir, t_last, t_diff_list, img_timestamp_list, sleep_time_list, img_counter
     if img_list_on:
         global img_list
-    handler = camera._ImageHandler()
+    handler = camera_handler._ImageHandler() # handler = ImageHandler()
     # register with the pylon loop
     cam.RegisterImageEventHandler(handler, py.RegistrationMode_ReplaceAll, py.Cleanup_None)
 
@@ -352,7 +383,7 @@ def BackGroundLoopSample():
                         t_diff_list.append(t_diff)
 
                     # ==== Grab image ====
-                    img_mono_raw, timestamp = camera.get_latest_frame()
+                    img_mono_raw, timestamp = camera.pop_latest()
 
                     img_mono_raw = handler.img # handler wird hier gelesen
                     timestamp_img = handler.timestamp
@@ -407,6 +438,11 @@ def BackGroundLoopSample():
         cam.DeregisterImageEventHandler(handler)
 
     return 0
+
+
+
+
+
 
 def CV_stange(img, pos_t, x_line, idx_stange, img_plot_messpunkte_gray):
     # Line entlang stangenmitte
