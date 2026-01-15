@@ -357,6 +357,9 @@ Output:
         - füllt Debug-Listen ("t_diff_list", "img_timestamp_last", "sleep_time_list")
         - füllt "img_list"
         - setzt/liest "handler"-State
+WICHTIG:
+    - live:     verarbeitet fortlaufend neue frames
+    - offline:  "read_img(Path) lädt gespeicherte Bilder und ruft für jedes Bild ebenfalls 
 """
 def BackGroundLoopSample():
     global frame, save_dir, t_last, t_diff_list, img_timestamp_list, sleep_time_list, img_counter
@@ -365,11 +368,9 @@ def BackGroundLoopSample():
     handler = camera_handler._ImageHandler() # handler = ImageHandler()
     # register with the pylon loop
     cam.RegisterImageEventHandler(handler, py.RegistrationMode_ReplaceAll, py.Cleanup_None)
-
     # cam.StartGrabbingMax( 100, py.GrabStrategy_LatestImages, py.GrabLoop_ProvidedByInstantCamera) # fetch n images with background loop
     cam.StartGrabbing(py.GrabStrategy_LatestImages, py.GrabLoop_ProvidedByInstantCamera) # startet grabbing bis abbruch
     threading.Thread(target=stop_grabbing, args=(cam,), daemon=True).start() # thread um Messung über enter zu beenden
-
     try:
         while cam.IsGrabbing():
             start_time = time.perf_counter()
@@ -384,10 +385,8 @@ def BackGroundLoopSample():
 
                     # ==== Grab image ====
                     img_mono_raw, timestamp = camera.pop_latest()
-
                     img_mono_raw = handler.img # handler wird hier gelesen
                     timestamp_img = handler.timestamp
-
                     if debug_on:
                         img_timestamp_list.append(timestamp_img)
 
@@ -395,13 +394,11 @@ def BackGroundLoopSample():
                     # H neu bestimmen: TODO
                     # img_mono = cv2.remap(img_mono_raw, map1, map2, cv2.INTER_LINEAR)
                     # get_H(img_mono)
-
                     # Kombinierte Transformation Kamera-Kalibrierung + Homographie
                     if linear_interpolation_on:
                         img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR)
                     else:
                         img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_NEAREST)
-
                     # Bild direkt speichern
                     if save_img_in_loop:
                         img_rgb = cv2.cvtColor(img_mono_raw, cv2.COLOR_BAYER_RG2RGB)
@@ -417,10 +414,8 @@ def BackGroundLoopSample():
 
                     # ==== CV für ein Bild ====
                     run_cv(img_mono, timestamp_img)
-
                     if img_list_on:
                         img_list.append(img_mono_raw)
-
                     handler.new_image = False # hier wird handler.new image zurückgesetzt
 
                     # TODO ist das überhaupt nötig?? Reicht handler.new_image?
@@ -436,8 +431,7 @@ def BackGroundLoopSample():
     finally:
         cam.StopGrabbing()
         cam.DeregisterImageEventHandler(handler)
-
-    return 0
+    #return 0
 
 
 
