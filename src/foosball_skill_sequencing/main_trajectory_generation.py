@@ -123,6 +123,110 @@ def _cli() -> None:
         max_frames=args.max_frames,
     )
 
+'''
+ich möchte pro run:
+- eine run_id generieren
+- einen Ordner mit der run_id erstellen
+- subordner:
+    - images/
+    - measurements_raw/
+    - measurements_csv/
+    - metadata.json
+    - logs/, plots/, artifacts/ (Model-Outputs, etc)
+'''
+    # from __future__ import annotations
+    #
+    # import json
+    # import os
+    # import secrets
+    # from dataclasses import dataclass, asdict
+    # from datetime import datetime, timezone
+    # from pathlib import Path
+    # from typing import Any, Dict, Optional
+    #
+    # @dataclass(frozen=True)
+    # class RunPaths:
+    #     run_dir: Path
+    #     images_dir: Path
+    #     meas_raw_dir: Path
+    #     meas_csv_dir: Path
+    #     metadata_path: Path
+    #     logs_dir: Path
+    #
+    # def generate_run_id(prefix: str = "", tz_utc: bool = False) -> str:
+    #     tz = timezone.utc if tz_utc else None
+    #     ts = datetime.now(tz=tz).strftime("%Y-%m-%d_%H-%M-%S")
+    #     rnd = secrets.token_hex(4)  # 8 hex chars
+    #     if prefix:
+    #         return f"{prefix}{ts}__{rnd}"
+    #     return f"{ts}__{rnd}"
+    #
+    # def init_run(
+    #     data_root: Path = Path("data"),
+    #     runs_subdir: str = "runs",
+    #     run_id: Optional[str] = None,
+    #     metadata: Optional[Dict[str, Any]] = None,
+    # ) -> RunPaths:
+    #     """
+    #     Creates a new run directory under data/runs/<run_id>/ with standard subfolders
+    #     and writes metadata.json.
+    #
+    #     data_root is expected to be a symlink to external storage, but can also be a normal folder.
+    #     """
+    #     data_root = data_root.resolve() if data_root.exists() else data_root  # keep relative if not existing
+    #     if run_id is None:
+    #         run_id = generate_run_id()
+    #
+    #     base = Path("data") / runs_subdir  # keep it relative to repo for transparency
+    #     run_dir = (base / run_id)
+    #
+    #     # Safety: ensure we are not accidentally writing outside repo's logical data anchor
+    #     # (Symlink target will be external, but path begins with "data/...")
+    #     if run_dir.parts[0] != "data":
+    #         raise RuntimeError("Run directory must be under the logical 'data/' anchor.")
+    #
+    #     # Create directory tree
+    #     images_dir = run_dir / "images"
+    #     meas_raw_dir = run_dir / "measurements_raw"
+    #     meas_csv_dir = run_dir / "measurements_csv"
+    #     logs_dir = run_dir / "logs"
+    #     metadata_path = run_dir / "metadata.json"
+    #
+    #     for p in [images_dir, meas_raw_dir, meas_csv_dir, logs_dir]:
+    #         p.mkdir(parents=True, exist_ok=False)  # fail if collision
+    #
+    #     # Minimal metadata (extend as needed)
+    #     meta: Dict[str, Any] = {
+    #         "run_id": run_id,
+    #         "created_at": datetime.now(timezone.utc).isoformat(),
+    #         "host": os.uname().nodename if hasattr(os, "uname") else os.environ.get("COMPUTERNAME", "unknown"),
+    #         "paths": {
+    #             "run_dir": str(run_dir),
+    #             "images_dir": str(images_dir),
+    #             "measurements_raw_dir": str(meas_raw_dir),
+    #             "measurements_csv_dir": str(meas_csv_dir),
+    #             "logs_dir": str(logs_dir),
+    #         },
+    #     }
+    #     if metadata:
+    #         # user-supplied metadata wins on conflicts
+    #         meta.update(metadata)
+    #
+    #     metadata_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    #     return RunPaths(
+    #         run_dir=run_dir,
+    #         images_dir=images_dir,
+    #         meas_raw_dir=meas_raw_dir,
+    #         meas_csv_dir=meas_csv_dir,
+    #         metadata_path=metadata_path,
+    #         logs_dir=logs_dir,
+    #     )
+    #
+    # # Example usage:
+    # # paths = init_run(metadata={"experiment": {"fps": 250, "exposure_us": 3500}})
+    # # print(paths.run_dir)
+
+
 
 if __name__ == "__main__":
     _cli()

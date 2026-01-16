@@ -36,7 +36,7 @@ import foosball_skill_sequencing.calibration.__cv_functions
 
 
 
-#####################----- Flags -----##################################################
+##############----- Flags -----#####################################
 use_cam_on = true # Bilder über Kamera
 use_corr_on = true # korrelation für translation
 if use_corr_on: corr_on = True
@@ -74,20 +74,25 @@ show_barcode_on = False
 
 
 
+##########----- schleifen-beginner -----############################
+count_img_messpunkte = 0
+count_show_angle = 0
+show_angle = 0
 
 
 
 
 
 
-#####################----- pop-up kamera-bild? -----###############################
+
+#########----- pop-up kamera-bild? -----#############################
 # Bilddarstellung - show_img(img, name = " ")
 scale = 0.5  # Größe
 gamma = 1  # 0.3 # Hellikeit < 1 heller, > 1 dunkler
 
 
 
-#####################-----setup detection -----########################################
+##########-----setup detection -----##################################
 if yolo_on:
     object_detection = {
         'model': 'yolov11',
@@ -113,7 +118,7 @@ if yolo_on:
 
 
 
-##################----- kreuzkorrelation -----###################################
+#########----- kreuzkorrelation -----###############################
 # Marker referenz für Kreuzkorrelation (Referenzsignal)
 ref_marker = np.array(
     [17.875, 18.25, 22.375, 33.375, 53.75, 76.5, 84.75, 87.5, 80.375, 55., 21.875, 18., 22., 29.875, 49., 74.5, 85.625,
@@ -128,7 +133,7 @@ line_width = 10 # breite über die gemittelt wird (zur bestimmung der pixelreihe
 
 
 
-###################----- gray-code -----###########################################
+############----- gray-code -----##############################
 # Parameter Graycode
 # y offset zwischen mittelpunkt translations- und Rotationsmarker
 o_m_list_mid = [230, 105 + 43.75, 94 + 43.75, 78 + 43.75, 106 + 43.75] # Halbe Höhe Translations Marker (Offset Korrelationsmessug)
@@ -144,11 +149,11 @@ T_s_1 = 16  # Signalperiode des musters des 5. bits des graxcode in px (benötig
 
 
 
-################################################################################
-############## MAPPING #########################################################
-################################################################################
+#######################################################################
+############## MAPPING ################################################
+#######################################################################
 
-####################----- camera-einstellungen -----############################
+############----- camera-einstellungen -----############################
 cam_px_width = 1432 # Auflösung Kamera
 cam_px_height = 900 # Auflösung Kamera
 fps = 250
@@ -156,7 +161,7 @@ frame = 0 # ???????????????????????????????
 t_last = time.perf_counter() # ??????????????
 
 
-##################----- parameter kamera-kalibrierung -----########################
+###########----- parameter kamera-kalibrierung -----#####################
 # bestimmt wie in https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html
 
 # intrinsische Matrix
@@ -174,17 +179,18 @@ camera_mtx, roi = cv2.getOptimalNewCameraMatrix(
     mtx,
     dist,
     (w, h),
-    0,
+    0,# cv2.CV_32FC1 -> map 1 & 2 -> x, y Koordinaten in float 32 -> für kombination mit Homographiecv2
     (w, h))
 
 # Precomputed Map zur Zeitoptimierung
 map1, map2 = cv2.initUndistortRectifyMap(
-    mtx,
-    dist,
-    None,
-    camera_mtx,
-    (w, h),
-    cv2.CV_32FC1)  # cv2.CV_32FC1 -> map 1 & 2 -> x, y Koordinaten in float 32 -> für kombination mit Homographie
+    cameraMatrix=mtx,
+    distCoeffs=dist,
+    R=None,
+    newCameraMatrix=camera_mtx,
+    size=(w,h),
+    cv2.CV_32FC1
+) # cv2.CV_32FC1 -> map 1 & 2 -> x, y Koordinaten in float 32 -> für kombination mit Homographie
 
 xx, yy = np.meshgrid(np.arange(w), np.arange(h))
 dst_coords = np.stack([xx, yy, np.ones_like(xx)], axis=-1)  # in homogenen Koordinaten
@@ -214,7 +220,7 @@ else:
 
 
 
-####################----- KAMERA VERBINDEN -----################################
+###########----- KAMERA VERBINDEN -----############################
 # if use_cam_on and not PYLON_AVAILABLE:
 #     raise RuntimeError("Pylon nicht verfügbar – lokaler Testmodus line 246")
 cam = py.InstantCamera(py.TlFactory.GetInstance().CreateFirstDevice())
@@ -236,11 +242,11 @@ cam.OffsetY.Value = 96
 
 
 
-#################################################################################
-################## STATE ESTIMATION? ############################################
-#################################################################################
+########################################################################
+################## STATE ESTIMATION? ####################################
+#########################################################################
 
-#######################----- pbservations -----###################################
+##############----- observations -----###################################
 observable_rods = {
     "Keeper_B": 1,
     "Defense_B": 2,
@@ -264,7 +270,7 @@ stangen_namen_arr = ["Keeper_W",
                      ]
 
 
-####################----- debug-parameter -----###################################
+###########----- debug-parameter -----##############################
 debug_on = True
 t_diff_list = []
 img_timestamp_list = []
@@ -272,7 +278,7 @@ sleep_time_list = []
 
 
 
-###################----- output angaben -----###################################
+############----- output angaben -----##############################
 # Messwerte für CSV
 messwerte_namen_arr = [#"angle_true",
                        "angle_mess",
@@ -288,5 +294,11 @@ messwerte_namen_arr = [#"angle_true",
 messwerte_stangen = {name: {messwerte: [] for messwerte in messwerte_namen_arr} for name in stangen_namen_arr} # Array in dem für jede stange jeweils ein Array für alle messwerte liegt
 
 ### kamera output
-save_dir = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img" # TODO
-save_dir_messpunkte = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img_messpunkte" # TODO
+# save_dir = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img" # TODO
+# save_dir_messpunkte = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img_messpunkte" # TODO
+from pathlib import Path
+import json
+from foosball_skill_sequencing._scripts.json_handler import config_path, cfg, runs_dir
+
+save_dir = runs_dir / "img_saving" # path_img_saving
+save_dir_messpunkte = runs_dir / "meas_saving" # path_meas_saving

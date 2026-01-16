@@ -39,7 +39,7 @@ corr_interpolation_on = True
 # interpolationsmethode für Bildtransformation (Mapping)
 # False: Nächste-Nachbar-Interpolation
 # True: Lineare Interpolation
-linear_interpolation_on = False
+linear_interpolation_on = True #False
 
 if yolo_on:
     object_detection = {
@@ -230,8 +230,17 @@ else:
 # ==== Konfiguration Kamera ====
 
 fps = 250
-save_dir = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img" # TODO
-save_dir_messpunkte = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img_messpunkte" # TODO
+# save_dir = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img" # TODO
+# save_dir_messpunkte = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img_messpunkte" # TODO
+
+from foosball_skill_sequencing._scripts.json_handler import runs_dir
+
+save_dir = runs_dir / "img_saving" # path_img_saving
+# save_dir = str(save_dir_path)
+save_dir_messpunkte = runs_dir / "mess_saving" # path_meas_saving
+# save_dir_messpunkte = str(save_dir_messpunkte_path)
+
+
 frame = 0
 t_last = time.perf_counter()
 
@@ -333,7 +342,8 @@ def BackGroundLoopSample():
                         else:
                             img_rgb = cv2.remap(img_rgb, map1_combined, map2_combined, cv2.INTER_NEAREST)
 
-                        pfad = r"C:\Users\schwerdtfeger\Desktop"
+                        # pfad = r"C:\Users\schwerdtfeger\Desktop"
+                        pfad = save_dir
                         name_img_sve = f"img_{img_counter}.png"
                         cv2.imwrite(os.path.join(pfad, name_img_sve), img_rgb)
                         img_counter += 1
@@ -556,7 +566,8 @@ def run_cv(img, timestamp_img):
     # T_s = get_T_s(img)
     # x_lines = pick_lines_cv2(img, 5)  # n anzahl zu wählender linien # x position der stangen auswählen
     # points = pick_points(img, 4)
-    # H = get_H(img)
+    H = get_H(img)
+    print(H)
 
     img_plot_messpunkte_gray = np.array([[]])
     if show_messpunkte_img_on:
@@ -765,7 +776,9 @@ def find_barcode(line, barcode_pattern):
 # Messergebnisse in csv datei speichern
 def speichere_stangen_messwerte(stange_name, messwerte_stangen, messwerte_namen_arr):
     zeit_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    dateiname = rf"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\messwerte_{stange_name}_{zeit_str}.csv" # TODO speicherort csv datei
+    datei_mess_pfad = save_dir_messpunkte
+    dateiname = datei_mess_pfad + "\messwerte_{stange_name}_{zeit_str}.csv"
+    # dateiname = rf"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\messwerte_{stange_name}_{zeit_str}.csv" # TODO speicherort csv datei
     werte_dict = messwerte_stangen[stange_name]
     zeilen_anzahl = max(len(liste) for liste in werte_dict.values())
 
@@ -856,7 +869,8 @@ if use_cam_on:
     cam.StopGrabbing()
 else:
     # bilder aus ordner laden
-    read_img(r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
+    read_img(save_dir / "img_20260116_111115")
+    #read_img(r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
 
 # bilder und messergebnisse speichern
 if save_img:

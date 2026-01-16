@@ -279,7 +279,10 @@ from __cv_functions import *
 # if use_cam_on and not PYLON_AVAILABLE:
 #     raise RuntimeError("Pylon nicht verfügbar – lokaler Testmodus")
 # # ...weiter
-
+#
+# count_img_messpunkte = 0
+# count_show_angle = 0
+# show_angle = 0
 
 import foosball_skill_sequencing.calibration.io_hardware.camera as camera_handler
 
@@ -444,7 +447,12 @@ def BackGroundLoopSample():
 
 
 
-def CV_stange(img, pos_t, x_line, idx_stange, img_plot_messpunkte_gray):
+def CV_stange(
+        img,
+        pos_t,
+        x_line,
+        idx_stange,
+        img_plot_messpunkte_gray):
     # Line entlang stangenmitte
     line = img[:,
            x_line - line_width // 2: x_line + line_width // 2]
@@ -470,7 +478,15 @@ def CV_stange(img, pos_t, x_line, idx_stange, img_plot_messpunkte_gray):
 # adaptive binarization using the threshold (Tmin + Tmax)/2
 # result sampled from Bm in the center of each bit space at i = 3Sm/2, 5Sm/2, . . . , (Nb + 0.5)Sm and the sample’s grayscale value (B(i)) is binarized to obtain the binary code value Cm
 # absolute angular position αlpha_m is then obtained using the look-up table for the Gray code decoder (decoding table is provided in Table 2).
-def cv_rot_trans(line, y_trans, img, x_line, idx_stange, img_plot_messpunkte_gray):
+
+
+def cv_rot_trans(
+        line,
+        y_trans,
+        img,
+        x_line,
+        idx_stange,
+        img_plot_messpunkte_gray):
     # Translationsbestimmung über Kreuzkorrelation
     if corr_on:
         global ref_marker
@@ -586,9 +602,7 @@ def combine_angle_gray_phase_v4(gray_code, phase):
 
     return angle_combined, phase_corrected
 
-count_img_messpunkte = 0
-count_show_angle = 0
-show_angle = 0
+
 
 # Bildverarbeitung von img
 def run_cv(img, timestamp_img):
