@@ -1,3 +1,16 @@
+
+
+def show_img(img, name=" "):
+    # global scale, \
+    #     gamma
+    h, w = img.shape[:2]
+    img_scaled = cv2.resize(img, (int(w * setup.scale), int(h * setup.scale)))
+    look_up = np.array([((i / 255.0) ** setup.gamma) * 255 for i in range(256)]).astype("uint8")
+    img_bright = cv2.LUT(img_scaled, look_up)
+    cv2.imshow(name, img_bright)
+
+
+
 """Block 1: Mapping (Undistortion + Homography)
 
 This module isolates geometric image mapping from the legacy monolith.

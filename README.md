@@ -1,3 +1,9 @@
+# ToDo zur Verwendung
+ - eigenen /data/-Ordner anlegen mit folgender Struktur:
+
+
+
+# Ordner-Struktur
 /calibration/
   README.md
 
