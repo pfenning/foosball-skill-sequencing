@@ -1,3 +1,70 @@
+
+# Erstellt plots der Ergebnisse
+def plot_angle(name_stange):
+    global stangen_namen_arr, messwerte_stangen, messwerte_stangen
+    angle_mess = np.array(messwerte_stangen[name_stange]["angle_mess"])
+    angle_gray = np.array(messwerte_stangen[name_stange]["angle_gray"])
+    angle_gray_cut = np.array(messwerte_stangen[name_stange]["angle_gray_cut"])
+    trans_mess = np.array(messwerte_stangen[name_stange]["trans_mess"])
+    translation_corr_interpoliert = np.array(messwerte_stangen[name_stange]["translation_corr_interpoliert"])
+
+    fig, (ax3, ax1) = plt.subplots(2, 1)
+
+    ax1.plot(angle_gray, label="angle_gray")
+    ax1.plot(angle_gray_cut, label="angle_gray_cut")
+    ax1.plot(angle_mess, label="angle_final")
+    ax1.legend()
+    ax1.grid(True)
+
+    if yolo_on:
+        ax3.plot(trans_mess, label="Translation Yolo")
+    if corr_on:
+        #ax3.plot(translation_corr, label="Translation Korrelation")
+        ax3.plot(translation_corr_interpoliert, label="Translation Korrelation")
+    # ax3.plot(1, label="test")
+    ax3.legend()
+    ax3.grid(True)
+
+def speichere_stangen_messwerte(stange_name, messwerte_stangen, messwerte_namen_arr):
+    zeit_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dateiname = rf"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\messwerte_{stange_name}_{zeit_str}.csv" # TODO speicherort csv datei
+    werte_dict = messwerte_stangen[stange_name]
+    zeilen_anzahl = max(len(liste) for liste in werte_dict.values())
+
+    with open(dateiname, "w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(messwerte_namen_arr) # Spaltennamen
+
+        for i in range(zeilen_anzahl):
+            row = []
+            for messwert in messwerte_namen_arr:
+                if i < len(werte_dict[messwert]):
+                    row.append(werte_dict[messwert][i])
+                else:
+                    row.append("")
+            writer.writerow(row)
+
+
+
+"""
+Mein Output-Logging-Wunsch:
+    > /runs/
+        > /<run-id>_<time_stamp>_<name_of_run>/
+            > images/               # DATEN
+            > measurements_raw/     # DATEN
+            > run_metadata.json/    # METADATEN (globale Metadaten [who/when/what/why/software])
+            > config_snapshot/      # METADATEN (Kopie der verwendeten configs)
+            > results               # DATEN !!!! (Analyseergebnisse)
+            > artifacts/            # ! nur abgeleitete, illustrative Produkte
+                > Plots/
+                > debug-frames/
+                > reports/
+                > videos/
+"""
+
+
+
+
 """Block 4: Output logging (CSV + optional images)
 
 This module keeps outputs deterministic and separated from acquisition/CV.

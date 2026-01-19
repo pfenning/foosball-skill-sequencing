@@ -273,6 +273,7 @@ dependencies = [
     { name = "opencv-python-headless" },
     { name = "pandas" },
     { name = "pydantic" },
+    { name = "pypylon" },
     { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "scipy", version = "1.17.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
@@ -286,6 +287,7 @@ requires-dist = [
     { name = "opencv-python-headless", specifier = ">=4.11.0.86" },
     { name = "pandas", specifier = ">=2.3.3" },
     { name = "pydantic", specifier = ">=2.12.5" },
+    { name = "pypylon", specifier = ">=4.2.0" },
     { name = "scipy", specifier = ">=1.15.3" },
 ]
 
@@ -845,6 +847,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/33/c1/1d9de9aeaa1b89b0186e5fe23294ff6517fce1bc69149185577cd31016b2/pyparsing-3.3.1.tar.gz", hash = "sha256:47fad0f17ac1e2cad3de3b458570fbc9b03560aa029ed5e16ee5554da9a2251c", size = 1550512, upload-time = "2025-12-23T03:14:04.391Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8b/40/2614036cdd416452f5bf98ec037f38a1afb17f327cb8e6b652d4729e0af8/pyparsing-3.3.1-py3-none-any.whl", hash = "sha256:023b5e7e5520ad96642e2c6db4cb683d3970bd640cdf7115049a6e9c3682df82", size = 121793, upload-time = "2025-12-23T03:14:02.103Z" },
+]
+
+[[package]]
+name = "pypylon"
+version = "4.2.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1d/1d/f7e2237566bd4bd0bd38e3a6fb1a6c7ef88e19884290f258b33bdba5d8c5/pypylon-4.2.0-cp39-abi3-macosx_14_0_arm64.whl", hash = "sha256:ee1c89eff3caba2212b29cc3b86ff589b0b1ca131e635a225ae4c37249cf9838", size = 31361506, upload-time = "2025-06-02T11:24:28.14Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/19/ae12f9402fa65b4b653e1f7c3e7e7a7332c816ba08dd7ee8ccce9b6f01a8/pypylon-4.2.0-cp39-abi3-macosx_14_0_x86_64.whl", hash = "sha256:75383fb9c6ed0d484e327f7bbe4047123f1e704a23a5c658eca1710a901c8bfe", size = 31444669, upload-time = "2025-06-02T11:24:31.902Z" },
+    { url = "https://files.pythonhosted.org/packages/34/3c/4cfae184eb81c225769d25f38a686de529f5fc3759822b9d86095b8b7bc7/pypylon-4.2.0-cp39-abi3-manylinux_2_31_aarch64.whl", hash = "sha256:3a4ba03737d8f70d734577875a387e086ae74ecd165650c0f1141d37bcaf2468", size = 77101763, upload-time = "2025-06-02T11:26:15.436Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/cc/2d06b6f3c73808d8e7aff5de954e3ee9ce7a2532be9ea6b62427ac01eece/pypylon-4.2.0-cp39-abi3-manylinux_2_31_x86_64.whl", hash = "sha256:d66b7367e1ddd0b312b785bbc9688de5a2d5f4f083e095084bf5a4a978729d8f", size = 88565547, upload-time = "2025-06-02T11:25:42.34Z" },
+    { url = "https://files.pythonhosted.org/packages/9e/85/fb75dafe3ad1b928930efb753c97aec79efe74fbdc1a590516e5e96e01ca/pypylon-4.2.0-cp39-abi3-win_amd64.whl", hash = "sha256:a7a13978f1a8e352b9cecc1334eef06e0bb0262e58dfa4de9bc317c5b8afaf1d", size = 95812459, upload-time = "2025-06-02T11:27:31.648Z" },
 ]
 
 [[package]]

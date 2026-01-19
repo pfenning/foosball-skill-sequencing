@@ -113,7 +113,7 @@ show_messpunkte_img_on = True  # kostet ca 0.5 ms #TODO
 show_barcode_on = False
 
 # Bilddarstellung - show_img(img, name = " ")
-scale = 0.5  # Größe
+scale = 0.7  # Größe
 gamma = 1  # 0.3 # Hellikeit < 1 heller, > 1 dunkler
 
 # ==== Einstellungen Kamera ====
@@ -567,9 +567,9 @@ def run_cv(img, timestamp_img):
     # TODO Funktionen um einzelne parameter neu zu bestimmen (nicht dokumentiert)
     # o_m, s_m = get_bitbreite_graycode(img)
     # T_s = get_T_s(img)
-    # x_lines = pick_lines_cv2(img, 5)  # n anzahl zu wählender linien # x position der stangen auswählen
+    x_lines = pick_lines_cv2(img, 5)  # n anzahl zu wählender linien # x position der stangen auswählen
     # points = pick_points(img, 4)
-    # H = get_H(img)
+    H = get_H(img)
 
     img_plot_messpunkte_gray = np.array([[]])
     if show_messpunkte_img_on:
@@ -657,36 +657,36 @@ def get_H(img_mono):
     return H
 
 # n punkte in img wähle
-def pick_points(img, n):
-    pos = []
-    scale = 0.5
-
-    # Callback-Funktion für Mausklicks
-    def onclick(event, x, y, flags, param):
-        if event == cv2.EVENT_LBUTTONDOWN:
-            pos.append((x, y))
-            # punkte einzeichnen
-            cv2.circle(display_img, (x, y), radius=2, color=(0, 255, 0), thickness=2)
-            cv2.imshow("get_bitbreite_graycode", display_img)
-
-    display_img = cv2.resize(img.copy(), None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    cv2.imshow("get_bitbreite_graycode", bright)
-    cv2.setMouseCallback("get_bitbreite_graycode", onclick)
-
-    # Warten, bis n Linien ausgewählt wurden
-    while len(pos) < n:
-        cv2.waitKey(1)  # kleine Pause, um Events zu verarbeiten
-
-    cv2.destroyAllWindows()
-
-    return pos
+# def pick_points(img, n):
+#     pos = []
+#     scale = 0.5
+#
+#     # Callback-Funktion für Mausklicks
+#     def onclick(event, x, y, flags, param):
+#         if event == cv2.EVENT_LBUTTONDOWN:
+#             pos.append((x, y))
+#             # punkte einzeichnen
+#             cv2.circle(display_img, (x, y), radius=2, color=(0, 255, 0), thickness=2)
+#             cv2.imshow("get_bitbreite_graycode", display_img)
+#
+#     display_img = cv2.resize(img.copy(), None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+#     cv2.imshow("get_bitbreite_graycode", bright)
+#     cv2.setMouseCallback("get_bitbreite_graycode", onclick)
+#
+#     # Warten, bis n Linien ausgewählt wurden
+#     while len(pos) < n:
+#         cv2.waitKey(1)  # kleine Pause, um Events zu verarbeiten
+#
+#     cv2.destroyAllWindows()
+#
+#     return pos
 
 def pick_points(img, n):
     """
     Zeigt das Bild auf 50% Größe und erlaubt dem Benutzer, n Punkte auszuwählen.
     Gibt eine Liste von (x, y)-Koordinaten im Originalbild zurück.
     """
-    scale = 0.5
+    scale = 0.7
     h, w = img.shape[:2]
     img_small = cv2.resize(img, (int(w * scale), int(h * scale)))
     points = []
