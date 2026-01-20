@@ -5,22 +5,19 @@ Ziel:
     > Stats plausibel sind (produce ~ delivered, dropped abhängig von Buffer/Delay)
 """
 
-# temporary local test (e.g., in a notebook or quick file)
-# from foosball_skill_sequencing.camera_1 import FrameGrabber, MockCameraDevice
-from foosball_skill_sequencing.camera_1.frame_grabber import FrameGrabber
-from foosball_skill_sequencing.camera_1.simulation import MockCameraDevice
-from foosball_skill_sequencing.camera_1.basler_device import BaslerDevice
+# import threading
+from pathlib import Path
 
-# dev = MockCameraDevice(width=320, height=240, fps=20.0)
+from foosball_skill_sequencing.common.config_loader import select_domain_config
+from foosball_skill_sequencing.common.camera_config import load_camera_config
 
-import threading
 from foosball_skill_sequencing.camera_1.frame_grabber import FrameGrabber
 from foosball_skill_sequencing.camera_1.basler_device import BaslerDevice
 
 
 import threading
 import time
-
+import argparse
 import cv2
 
 
@@ -31,20 +28,40 @@ def _stop_on_enter(grabber: FrameGrabber) -> None:
 
 
 def main() -> None:
-    camera_cfg = {
-        "serial_number": None,  # setze hier ggf. deine Seriennummer als String
-        "pixel_format": "Mono8",
-        "exposure_time_us": 2500.0,
-        "acquisition_fps": 70.0,
-        "roi": {"width": 1432, "height": 900, "offset_x": 24, "offset_y": 96},
-        "buffer_count": 10,
-        "debug_on": True,
-    }
+    # config_path = get_config_path_from_repo_root("configs/camera/basler_default.yaml")
+    # print("path of config file:", config_path)
 
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--camera-config",
+        default=None,
+        help="Override filename inside configs/camera/, e.g. basler_fast.yaml",
+    )
+    args = ap.parse_args()
+
+    configs_root = Path("configs")
+
+    selection = select_domain_config(
+        configs_root,
+        "camera",
+        override_filename=args.camera_config,
+        strict_active=True,
+    )
+
+    print(f"[CONFIG] camera source   : {selection.source}")
+    print(f"[CONFIG] camera active   : {selection.active_file}")
+    print(f"[CONFIG] camera resolved : {selection.resolved_file}")
+
+    camera_cfg = load_camera_config(selection.resolved_file)
+    # camera_cfg = load_camera_config(Path("configs/camera/basler_default.yaml"))
     dev = BaslerDevice(camera_cfg)
 
     try:
-        with FrameGrabber(dev, buffer_count=camera_cfg["buffer_count"], drop_policy="drop_oldest") as grabber:
+        with FrameGrabber(
+                dev,
+                buffer_count=camera_cfg.buffer_count,
+                drop_policy=camera_cfg.drop_policy,
+        ) as grabber:
             threading.Thread(target=_stop_on_enter, args=(grabber,), daemon=True).start()
 
             print("is_running right after start:", grabber.is_running())
@@ -96,3 +113,10 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# default:
+#     python src/foosball_skill_sequencing/tests/camera_test.py
+# override: (ohne active.yaml anzufassen)
+#     python src/foosball_skill_sequencing/tests/camera_test.py --camera-config basler_fast.yaml
+

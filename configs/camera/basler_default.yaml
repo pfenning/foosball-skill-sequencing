@@ -1,6 +1,5 @@
 schema_version: "1.0.0"
 name: "basler_default"
-
 kind: "basler_pylon"
 serial_number: null
 
@@ -11,13 +10,13 @@ acquisition_fps: 70.0
 roi:
   width: 1432
   height: 900
-  offset_x: 0
-  offset_y: 0
+  offset_x: 24
+  offset_y: 96
 
 timestamp_source: "host"
 
 buffer_count: 10
 drop_policy: "drop_oldest"
 
-preview: false
-debug_on: false
+preview: true
+debug_on: true
