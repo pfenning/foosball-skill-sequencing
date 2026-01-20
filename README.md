@@ -1,68 +1,144 @@
-# ToDo zur Verwendung
- - eigenen /data/-Ordner anlegen mit folgender Struktur:
+# Ordnerstruktur
 
-
-
-# Ordner-Struktur
-/calibration/
-  README.md
-
-  /src/                          # Kalibrier-Pipeline (Code, importierbar)
-    __init__.py
-    main_calibration.py          # Orchestrierung (CLI / Einstieg)
-    mapping.py                   # Undistortion + Homography mapping
-    diagnostics.py               # Debug/Diagnose-Workflows (optional, interaktiv)
-    io_acquisition.py            # Snapshot / dataset loader abstrahiert
-    state_estimation.py          # falls Kalibrierung auch states auswertet
-    utils/                       # kleine Hilfsfunktionen (pure)
-
-  /configs/                      # deklarative Konfigurationen (keine Ergebnisse)
-    config.schema.json           # JSON Schema (Validierung)
-    default.yaml                 # Default-Parameter (portable)
-    setups/
-      table_default.yaml         # Tisch-Setup: x_lines, rods, marker layout, etc.
-      camera_default.yaml        # Kamera defaults (fps/exposure/roi etc.)
-
-  /data/                         # Daten nach Zustandsstufen (nicht Code!)
-    /raw/                        # unverändert: Rohbilder/-videos/-frames
-      /camera_snapshots/         # Einzelbilder für calibration/diagnostics
-      /calibration_sequences/    # Bildserien (z.B. Schachbrett, Marker, etc.)
-    /interim/                    # abgeleitet, aber nicht final (z.B. undistorted)
-      /undistorted/
-      /warped/
-    /processed/                  # „final“ im Sinne von pipeline-intern fertig
-      /reference_frames/         # Referenzbilder, die für Auswertung fix sind
-      /derived_masks/            # falls genutzt
-    /external/                   # externe Inputs (z.B. gelieferte CAD/Layouts)
-
-  /artifacts/                    # Ergebnisse (Maschinen-lesbar, versionierbar)
-    /camera_intrinsics/          # mtx/dist + quality metrics
-    /homography/                 # H + supporting info (points, reproj error)
-    /rod_geometry/               # x_lines, rod order, offsets, ROI definitions
-    /graycode_phase/             # bitbreite, periods, sampling settings
-    /runs/                       # jedes Ausführen schreibt hierhin
-      /YYYY-MM-DD_HHMMSS_run-<id>/
-        run_config_resolved.yaml # *alle* Parameter, vollständig aufgelöst
-        provenance.json          # git commit, hostname, libs, timestamps
-        metrics.json             # errors, residuals, success flags
-        outputs/
-          camera_intrinsics.json
-          homography.json
-          table_setup.json
-        plots/
-        logs/
-
-  /reports/                      # menschen-lesbar (pdf/md), interpretativ
-    /figures/
-    /tables/
-    calibration_report.md        # Kurzbericht: was wurde wann wie bestimmt?
-
-  /tests/                        # Regression: bekannte Inputs -> stabile Outputs
-    /fixtures/                   # kleine Testbilder / Mini-Sequenzen
-    test_mapping.py
-    test_homography.py
-
-  /docs/                         # technische Doku zur Pipeline
-    pipeline_overview.md
-    parameter_definitions.md
-    troubleshooting.md
+PROJECT_ROOT/
+├─ pyproject.toml
+├─ README.md
+├─ LICENSE
+├─ CITATION.cff
+├─ .gitignore
+│
+├─ configs/
+│  ├─ camera/
+│  │  ├─ basler_default.yaml
+│  │  └─ roi_1432x900.yaml
+│  ├─ calibration/
+│  │  ├─ intrinsics_template.yaml
+│  │  └─ board_definition.yaml
+│  ├─ cv/
+│  │  ├─ rods_and_markers.yaml
+│  │  ├─ graycode.yaml
+│  │  └─ detection_yolo.yaml
+│  ├─ acquisition/
+│  │  ├─ run_template.yaml
+│  │  └─ storage_policy.yaml
+│  └─ paths_local.example.yaml
+│
+├─ data/
+│  ├─ raw/                                      # unverändert, nur append-only
+│  │    └─ <project>/<date>/<run_id>/
+│  │        ├─ raw_frames/
+│  │        │  ├─ frame_000001.png              # optional; oder chunked video/container
+│  │        │  └─ ...
+│  │        ├─ raw_stream/
+│  │        │  ├─ camera_packets.bin             # optional (wenn du device-level sichern willst)
+│  │        │  └─ ...
+│  │        ├─ manifests/
+│  │        │  ├─ checksums.sha256
+│  │        │  └─ file_inventory.csv
+│  │        └─ metadata/
+│  │           ├─ run_metadata.json
+│  │           ├─ config_snapshot.yaml          # exakt verwendete Config (frozen)
+│  │            └─ environment.json             # python, pip freeze, git hash, hostname, os
+│  ├─ interim/                                  # temporär / Zwischenergebnisse (optional)
+│  ├─ processed/                                # bereinigte/kalibrierte Signale
+│  └─ derived/                                  # Features, Trajektorien, Dataset-Splits, etc.
+│       └─ <project>/<date>/<run_id>/
+│           ├─ tables/
+│           │  ├─ frames.parquet                # frame-level metadata (ts, exposure, dropped?)
+│           │  ├─ rods.parquet                  # pro frame x rod: angle, translation, qc metrics
+│           │  ├─ ball.parquet                  # ball detections
+│           │  └─ events.parquet                # segmentation, actions, labels (später)
+│           └─ metadata/
+│              └─ schema_version.json
+│
+├─ artifacts/
+│  ├─ calibrations/                             # H, map1/map2, mtx/dist, ROI, Checks
+│  │    ├─ intrinsics_mtx.npy
+│  │    ├─ dist.npy
+│  │    ├─ homography_H.npy
+│  │    ├─ undistort_map1.npy
+│  │    ├─ undistort_map2.npy
+│  │    └─ combined_map.npy
+│  ├─ models/                                   # z.B. YOLO weights (oder nur pointer)
+│  ├─ figures/                                  # Plots aus Runs
+│  ├─ reports/                                  # automatisch generierte Run-Reports
+│  └─ logs/                                     # Laufzeit-Logs, Profiling, Debug
+│       ├─ pipeline.jsonl
+│       └─ profiling.pstats
+│  ├─ qc/
+│       ├─ calibration_report.md
+│       ├─ cv_qc_summary.json
+│       ├─ pipeline.jsonl
+│       └─ figures/
+│  └─ previews/
+│       ├─ annotated_video.mp4        # optional
+│       ├─ pipeline.jsonl
+│       └─ sample_frames/
+│
+├─ scripts/
+│  ├─ run_camera_stream.py
+│  ├─ run_calibration.py
+│  ├─ run_cv_live.py
+│  ├─ run_cv_offline.py
+│  ├─ run_acquisition.py
+│  └─ export_fdm_package.py
+│
+├─ docs/
+│  ├─ data_management_plan.md
+│  ├─ metadata_schema.md
+│  └─ interface_specs.md
+│
+├─ notebooks/                    # optional, nie „Source of Truth“
+│
+└─ src/
+   └─ foosball_skill_sequencing/
+        ├─ __init__.py
+        ├─ common/
+        │  ├─ config_models.py           # Pydantic/Dataclasses für Config-Schemas
+        │  ├─ io.py                      # einheitliche Reader/Writer (img, csv, parquet)
+        │  ├─ timebase.py                # timestamps, sync, monotonic vs. device time
+        │  ├─ logging.py                 # strukturierte Logs (jsonl)
+        │  ├─ typing.py                  # gemeinsame Types (Frame, Observation, etc.)
+        │  └─ provenance.py              # Run-ID, git hash, env capture
+        ├─ camera/
+        │  ├─ __init__.py
+        │  ├─ basler_device.py           # Device-Adapter (pypylon)
+        │  ├─ frame_grabber.py           # Loop + Backpressure + Drop-Policy
+        │  ├─ triggers.py                # software/hardware trigger abstraction
+        │  └─ simulation.py              # Mock-Kamera (für Tests/offline dev)
+        ├─ calibration/
+        │  ├─ __init__.py
+        │  ├─ intrinsics.py              # mtx/dist Schätzung + QC
+        │  ├─ homography.py              # H schätzen (z.B. 4 Punkte) + QC
+        │  ├─ rectification.py           # map1/map2 + combined maps
+        │  ├─ roi_and_axes.py            # x_lines / line_width / coordinate frames
+        │  └─ artifacts.py               # Save/Load der Kalibrierartefakte
+        ├─ computer_vision/
+        │  ├─ __init__.py
+        │  ├─ preprocessing.py           # gamma/scale/undistort/warp (pipeline)
+        │  ├─ rods/
+        │  │  ├─ translation.py          # cross-corr (ref_marker) / alternative methods
+        │  │  ├─ rotation_graycode.py    # graycode + phase (DFT)
+        │  │  └─ model.py                # RodObservation Schema + validity checks
+        │  ├─ ball/
+        │  │  ├─ yolo_detector.py        # optional; kapselt weights, classes, thresholds
+        │  │  └─ model.py                # BallObservation
+        │  ├─ cv_engine.py               # „run_cv“ als zustandsloser Service
+        │  └─ qc.py                      # CV-Qualitätsmetriken (SNR, corr-peak, etc.)
+        ├─ acquisition/
+        │  ├─ __init__.py
+        │  ├─ pipeline.py                # Orchestrierung: camera -> preprocess -> cv -> store
+        │  ├─ dataset_writer.py          # raw_data + derived tables + manifests
+        │  ├─ buffering.py               # Ringbuffer, chunking, batching
+        │  ├─ schemas.py                 # Tabellenschemata (frames, rods, ball, events)
+        │  └─ run_controller.py          # Start/Stop, keyboard, duration, fps targets
+        ├─ data_management/
+        │  ├─ __init__.py
+        │  ├─ fdm_layout.py              # Pfadkonventionen, Run-Verzeichnisstruktur
+        │  ├─ metadata.py                # metadata.json/yaml writer + validation
+        │  ├─ rocrate.py                 # optional: RO-Crate Export (FDM best practice)
+        │  └─ checksums.py               # sha256 manifests
+        └─ tests/
+           ├─ test_cv_offline.py
+           ├─ test_calibration_io.py
+           └─ test_dataset_writer.py

@@ -1,18 +1,10 @@
 import threading
 import pypylon.pylon as py
-import numpy as np
-import matplotlib.pyplot as plt
 import traceback
-import time
-import random
 import os
-import cv2
-import cProfile
-import torch
 from datetime import datetime
 import csv
 # from scipy.signal import triang
-import math
 
 
 from external.legacy_leoni_schwerdtfeger.cv_functions import *
@@ -233,7 +225,7 @@ fps = 250
 # save_dir = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img" # TODO
 # save_dir_messpunkte = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img_messpunkte" # TODO
 
-from foosball_skill_sequencing._scripts.json_handler import runs_dir
+from foosball_skill_sequencing.v0_1_evtl_verwerfen._scripts.json_handler import runs_dir
 
 save_dir = runs_dir / "img_saving" # path_img_saving
 # save_dir = str(save_dir_path)

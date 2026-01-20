@@ -11,5 +11,5 @@ wheels/
 .env
 /isaac_sim.pth
 /history/
-/src/foosball_skill_sequencing/tests/
+/src/foosball_skill_sequencing/v0_1_evtl_verwerfen/tests/
 /configs/paths_local.json

@@ -1,0 +1,40 @@
+schema_version: "1.0.0"
+name: "cv_rods_default"
+rods:
+  - rod_name: "TORWART"
+    x_line: 120
+    line_width_px: 5
+  - rod_name: "ABWEHR"
+    x_line: 260
+    line_width_px: 5
+  - rod_name: "MITTELFELD"
+    x_line: 520
+    line_width_px: 5
+  - rod_name: "STURM"
+    x_line: 880
+    line_width_px: 5
+
+translation:
+  method: "cross_correlation"
+  corr_interpolation: true
+  ref_marker: "mid"
+
+graycode:
+  enabled: true
+  n_bits: 7
+  n_phases: 3
+  s_m: 1
+  offsets_mid: [0, 0, 0, 0]
+  dft_window: 64
+  dft_window_phase: 64
+  sample_period_s: 0.014
+  n_periods: 1
+
+detection:
+  enabled: false
+  kind: "none"
+
+qc_enabled: true
+save_debug_images: false
+plot_enabled: false
+plot_corr_enabled: false

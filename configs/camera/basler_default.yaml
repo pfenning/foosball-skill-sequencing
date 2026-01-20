@@ -1,0 +1,23 @@
+schema_version: "1.0.0"
+name: "basler_default"
+
+kind: "basler_pylon"
+serial_number: null
+
+pixel_format: "Mono8"
+exposure_time_us: 2500.0
+acquisition_fps: 70.0
+
+roi:
+  width: 1432
+  height: 900
+  offset_x: 0
+  offset_y: 0
+
+timestamp_source: "host"
+
+buffer_count: 10
+drop_policy: "drop_oldest"
+
+preview: false
+debug_on: false

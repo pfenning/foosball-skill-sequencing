@@ -1,0 +1,7 @@
+schema_version: "1.0.0"
+name: "experiment_default"
+
+camera: { ... }         # Inhalt aus basler_default.yaml
+calibration: { ... }    # Inhalt aus active_calibration.yaml
+cv: { ... }             # Inhalt aus rods_and_markers.yaml
+acquisition: { ... }    # Inhalt aus run_template.yaml

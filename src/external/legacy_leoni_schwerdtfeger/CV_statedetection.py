@@ -258,7 +258,7 @@ cam.AcquisitionFrameRateEnable.Value = True
 cam.AcquisitionFrameRate.Value = fps
 cam.PixelFormat.Value = 'Mono8' # bildformat für übertragung an pc 'BayerRG8' # 'RGB8' # 'Mono8'
 
-# RIO Kamera setzten
+# ROI Kamera setzten
 cam.Width.Value = 1432
 cam.Height.Value = 900
 cam.OffsetX.Value = 24

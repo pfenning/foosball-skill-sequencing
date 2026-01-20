@@ -1,3 +1,8 @@
+"""
+Funktionen alle wieder raus, aber dafür die legacy ber import einbinden und dann hier einfach nur die Funktionen sinnvoll aufrufen!!
+"""
+
+
 # Funktion um H neu zu bestimmen
 def get_H(img_mono):
     global cam_px_height, cam_px_width

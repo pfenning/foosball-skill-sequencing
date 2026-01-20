@@ -1,0 +1,10 @@
+schema_version: "1.0.0"
+name: "active_calibration"
+active:
+  calib_id: "2026-01-20_calib_A"
+  artifacts_dir: "artifacts/calibrations"
+undistort: true
+apply_homography: true
+interpolation: "linear"
+
+# noch nicht ganz klar, ob das hier so richtig liegt

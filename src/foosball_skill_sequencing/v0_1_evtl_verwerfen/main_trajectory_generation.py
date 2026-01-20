@@ -1,7 +1,5 @@
-from _scripts.json_handler import load_cfg_json
-from foosball_skill_sequencing.legacy_blocks.state_estimation import run_cv
-
-from legacy_blocks import state_estimation
+from foosball_skill_sequencing.v0_1_evtl_verwerfen._scripts.json_handler import load_cfg_json
+from foosball_skill_sequencing.v0_1_evtl_verwerfen.legacy_blocks.state_estimation import run_cv
 
 from dotenv import load_dotenv
 load_dotenv()

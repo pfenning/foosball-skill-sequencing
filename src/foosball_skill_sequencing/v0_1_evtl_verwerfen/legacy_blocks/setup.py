@@ -1,20 +1,10 @@
-import threading
 # import pypylon.pylon as py # VON LEONI, WAR DRIN!!
 import numpy as np
-import matplotlib.pyplot as plt
-import traceback
 import time
-import random
-import os
 import cv2
-import cProfile
-# import torch # HAB ICH AUSKOMMENTIERT, WAR EIG DRIN!!
-from datetime import datetime
-import csv
-# from scipy.signal import triang
-import math
 
-from external.legacy_leoni_schwerdtfeger.CV_statedetection_KURZ import corr_interpolation_on
+# import torch # HAB ICH AUSKOMMENTIERT, WAR EIG DRIN!!
+# from scipy.signal import triang
 
 # verbesserter Import, nicht mehr Original (Original oben auskommentiert)
 try:
@@ -30,7 +20,6 @@ except ImportError:
     from scipy.signal.windows import tukey, triang
 
 # meine funktionen
-import foosball_skill_sequencing.calibration.__cv_functions
 # from __cv_functions import *
 #from utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
 
@@ -227,6 +216,7 @@ cam = py.InstantCamera(py.TlFactory.GetInstance().CreateFirstDevice())
 cam.Open()
 cam.UserSetSelector.Value = "Default"
 cam.UserSetLoad.Execute()
+
 cam.ExposureTime.Value = 3500  # Belichtungszeit in Mikrosekunden TODO
 cam.AcquisitionFrameRateEnable.Value = True
 cam.AcquisitionFrameRate.Value = fps
@@ -236,7 +226,8 @@ cam.Width.Value = 1432
 cam.Height.Value = 900
 cam.OffsetX.Value = 24
 cam.OffsetY.Value = 96
-
+# width/height müssen ein Vielfaches von 2/4/8 sein
+# offsets müssen step-size erfüllen
 
 
 
@@ -296,9 +287,7 @@ messwerte_stangen = {name: {messwerte: [] for messwerte in messwerte_namen_arr} 
 ### kamera output
 # save_dir = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img" # TODO
 # save_dir_messpunkte = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img_messpunkte" # TODO
-from pathlib import Path
-import json
-from foosball_skill_sequencing._scripts.json_handler import config_path, cfg, runs_dir
+from foosball_skill_sequencing.v0_1_evtl_verwerfen._scripts.json_handler import runs_dir
 
 save_dir = runs_dir / "img_saving" # path_img_saving
 save_dir_messpunkte = runs_dir / "meas_saving" # path_meas_saving

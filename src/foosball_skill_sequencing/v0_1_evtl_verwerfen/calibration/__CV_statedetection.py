@@ -1,18 +1,6 @@
-import threading
 # import pypylon.pylon as py # VON LEONI, WAR DRIN!!
-import numpy as np
-import matplotlib.pyplot as plt
-import traceback
-import time
-import random
-import os
-import cv2
-import cProfile
 # import torch # HAB ICH AUSKOMMENTIERT, WAR EIG DRIN!!
-from datetime import datetime
-import csv
 # from scipy.signal import triang
-import math
 
 
 # from dotenv import load_dotenv
@@ -32,8 +20,6 @@ except ImportError:
     from scipy.signal.windows import tukey, triang
 
 # meine funktionen
-import foosball_skill_sequencing.calibration.__cv_functions
-from __cv_functions import *
 #from utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
 
 
@@ -287,8 +273,6 @@ from __cv_functions import *
 # count_img_messpunkte = 0
 # count_show_angle = 0
 # show_angle = 0
-
-import foosball_skill_sequencing.calibration.io_hardware.camera as camera_handler
 
 # """
 # Pylon-Callback-Handler
