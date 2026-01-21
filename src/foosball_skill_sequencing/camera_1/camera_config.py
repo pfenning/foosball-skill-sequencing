@@ -1,10 +1,9 @@
 from pathlib import Path
 from typing import Literal, Optional, Any
-
 import yaml
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+# PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 class CameraROI(BaseModel):
     model_config = ConfigDict(extra="forbid") # typos stopped

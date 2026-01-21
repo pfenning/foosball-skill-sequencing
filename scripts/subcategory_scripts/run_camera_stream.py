@@ -1,29 +1,21 @@
-"""
-Ziel:
-    > verifizieren, dass ``MockCameraDevice`` + ``FrameGrabber`` zusammen arbeiten
-    > sicherstellen, dass Frames kommen, IDs steigen, Shapes stimmen
-    > Stats plausibel sind (produce ~ delivered, dropped abhängig von Buffer/Delay)
-"""
-
-# import threading
 from pathlib import Path
-
-from foosball_skill_sequencing.common.config_loader import select_domain_config
-from foosball_skill_sequencing.common.camera_config import load_camera_config
-
-from foosball_skill_sequencing.camera_1.frame_grabber import FrameGrabber
-from foosball_skill_sequencing.camera_1.basler_device import BaslerDevice
-
-
 import threading
 import time
 import argparse
 import cv2
 
+# loading src-scripts
+from foosball_skill_sequencing.common.config_loader import select_domain_config
+from foosball_skill_sequencing.camera_1.camera_config import load_camera_config
+from foosball_skill_sequencing.camera_1.frame_grabber import FrameGrabber
+from foosball_skill_sequencing.camera_1.basler_device import BaslerDevice
+
+
+
 
 
 def _stop_on_enter(grabber: FrameGrabber) -> None:
-    input("Press 'q'' to stop acquisition...\n")
+    input("Press 'q' to stop acquisition...\n")
     grabber.stop()
 
 
@@ -113,10 +105,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
-# default:
-#     python src/foosball_skill_sequencing/tests/camera_test.py
-# override: (ohne active.yaml anzufassen)
-#     python src/foosball_skill_sequencing/tests/camera_test.py --camera-config basler_fast.yaml
-

@@ -21,7 +21,7 @@ Bounded Queue:
 """
 import queue
 import threading
-import time
+# import time
 from dataclasses import dataclass
 from typing import Iterator, Literal, Optional, Protocol
 
@@ -102,6 +102,9 @@ class FrameGrabber:
         self._thread: Optional[threading.Thread] = None
         self.stats = GrabberStats()
 
+        self._producer_exc: Exception | None = None
+        self._producer_exc_str: str | None = None
+
     def start(self) -> None:
         if self._thread is not None:
             raise RuntimeError("FrameGrabber already started")
@@ -165,8 +168,10 @@ class FrameGrabber:
         while not self._stop.is_set():
             try:
                 frame = self._device.grab()
-            except Exception:
+            except Exception as e:
                 # In a production system, log + stop.
+                self._producer_exc = e
+                self._producer_exc_str = repr(e)
                 self._stop.set()
                 break
 
@@ -197,43 +202,5 @@ class FrameGrabber:
                 self._q.put_nowait(frame)
             except queue.Full:
                 # race condition fallback
-                self.stats.frames_dropped += 1
-                continue
-
-    def _producer_loop(self) -> None:
-        while not self._stop.is_set():
-            try:
-                frame = self._device.grab()
-            except Exception as e:
-                # NICHT schlucken: Fehler merken und stop setzen
-                self._producer_exc = e
-                self._producer_exc_str = repr(e)
-                self._stop.set()
-                break
-
-            self.stats.frames_produced += 1
-            self.stats.last_ts_host_s = frame.ts_host_s
-
-            if self._drop_policy == "block":
-                self._q.put(frame)
-                continue
-
-            if self._drop_policy == "drop_newest":
-                if self._q.full():
-                    self.stats.frames_dropped += 1
-                    continue
-                self._q.put(frame)
-                continue
-
-            # drop_oldest
-            if self._q.full():
-                try:
-                    _ = self._q.get_nowait()
-                    self.stats.frames_dropped += 1
-                except queue.Empty:
-                    pass
-            try:
-                self._q.put_nowait(frame)
-            except queue.Full:
                 self.stats.frames_dropped += 1
                 continue

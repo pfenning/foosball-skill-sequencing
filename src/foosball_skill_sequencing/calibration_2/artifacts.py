@@ -1,3 +1,0 @@
-"""
-Save/Load der Kalibrierartefakte
-"""
