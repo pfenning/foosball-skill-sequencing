@@ -21,3 +21,9 @@ __all__ = [
     "GrabberStats",
     "MockCameraDevice",
 ]
+from .calibrated_device import CalibratedDevice
+
+__all__.append("CalibratedDevice")
+
+from .factory import build_device
+__all__.append("build_device")

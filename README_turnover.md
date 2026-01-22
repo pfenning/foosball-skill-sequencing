@@ -21,13 +21,25 @@ PROJECT_ROOT/
 │  └─ config_selection.json
 │
 ├─ artifacts/
-│  ├─ calibrations/                             # H, map1/map2, mtx/dist, ROI, Checks
-│  │    ├─ intrinsics_mtx.npy
-│  │    ├─ dist.npy
-│  │    ├─ homography_H.npy
-│  │    ├─ undistort_map1.npy
-│  │    ├─ undistort_map2.npy
-│  │    └─ combined_map.npy
+│  ├─ calibrations/
+│  │    ├─ <CALIB_ID>
+│  │    │    ├─ base_calibrated.png
+│  │    │    ├─ base_raw.png
+│  │    │    ├─ camera_mtx.npy
+│  │    │    ├─ combined_map.npy
+│  │    │    ├─ dist.npy
+│  │    │    ├─ H_points.json
+│  │    │    ├─ homography_H.json
+│  │    │    ├─ homography_H.npy
+│  │    │    ├─ intrinsics_mtx.npy
+│  │    │    ├─ metadata.json
+│  │    │    ├─ metadata.yaml
+│  │    │    ├─ preview_overlay.png
+│  │    │    ├─ roi.json
+│  │    │    ├─ undistort_map1.npy
+│  │    │    ├─ undistort_map2.npy
+│  │    │    └─ x_lines.json
+│  │    └─ ACTIVE.json
 │  ├─ models/
 │  ├─ figures/
 │  ├─ reports/

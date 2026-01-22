@@ -123,6 +123,19 @@ def save_metadata(a: CalibrationArtifacts, meta: CalibrationMetadata) -> None:
     save_json(a.metadata_json, payload)
     save_yaml(a.metadata_yaml, payload)
 
+def _normalize_H_points(H_points):
+    hp: list[list[int]] = []
+    for pt in H_points or []:
+        # erwarteter Fall: [x, y]
+        if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+            hp.append([int(pt[0]), int(pt[1])])
+        # optional tolerieren: {"x":..., "y":...}
+        elif isinstance(pt, dict) and "x" in pt and "y" in pt:
+            hp.append([int(pt["x"]), int(pt["y"])])
+        else:
+            raise TypeError(f"Invalid H_point entry: {pt!r}")
+    return hp
+
 
 def load_calibration_product(calib_dir: Path) -> CalibrationProduct:
     """
@@ -142,6 +155,7 @@ def load_calibration_product(calib_dir: Path) -> CalibrationProduct:
     x_lines = json.loads(a.x_lines_json.read_text(encoding="utf-8"))["x_lines"]
 
     H_points = json.loads(a.H_points_json.read_text(encoding="utf-8")).get("H_points", [])
+    H_points = _normalize_H_points(H_points)
 
     undistort_map1 = np.load(a.undistort_map1)
     undistort_map2 = np.load(a.undistort_map2)
@@ -152,7 +166,7 @@ def load_calibration_product(calib_dir: Path) -> CalibrationProduct:
         artifacts_dir=str(a.root),
         H=H,
         x_lines=list(map(int, x_lines)),
-        H_points=list(map(int, H_points)),
+        H_points=H_points,
         intrinsics_mtx=intrinsics_mtx,
         dist=dist,
         camera_mtx=camera_mtx,

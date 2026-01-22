@@ -125,7 +125,10 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-#
+
+# python scripts/subcategory_scripts/run_calibration.py --make-active
+
+
 # python scripts/run_calibration.py \
 #   --legacy-cv-statedetection src/foosball_skill_sequencing/calibration/legacy_leoni/CV_statedetection.py \
 #   --legacy-cv-functions src/foosball_skill_sequencing/calibration/legacy_leoni/cv_functions.py \

@@ -1,12 +1,17 @@
 """
 Ziel: Live-Loop lädt “aktive” Kalibrierung ohne Pfad-Hardcoding.
-    set_active(calibration_id)
-    get_active() -> calibration_id
-    schreibt/liest z. B. artifacts/calibrations/ACTIVE oder configs/calibration/active.yaml (wie in README vorgesehen)
 
-RUN:
-     python .\src\foosball_skill_sequencing\tests\test_calibration.py --calib-dir artifacts/calibrations/<CALIB_ID>
+Konvention (Turnover / FDM)
+---------------------------
+- artifacts/calibrations/<CALIB_ID>/ ... (Kalibrierungsprodukt)
+- artifacts/registry/active_calibration_pointer.json  (Pointer auf aktive Kalibrierung)
+
+Wichtig:
+- Schreiben und Lesen müssen dieselbe Pointer-Datei verwenden.
+  (Historisch gab es hier im Repo zwei konkurrierende Pfade.)
 """
+
+from __future__ import annotations
 
 import json
 from dataclasses import dataclass
@@ -24,22 +29,17 @@ from foosball_skill_sequencing.common.paths import (
 class ActiveCalibrationPointer:
     calib_id: str
 
-from pathlib import Path
-import json
-
-def active_pointer_path() -> Path:
-    # Repo-konventionell: artifacts/calibrations/ACTIVE.json
-    # Falls du einen zentralen Path-Resolver hast, kannst du den hier verwenden.
-    return Path("artifacts") / "calibrations" / "ACTIVE.json"
 
 def write_active_calibration_pointer(calib_id: str) -> Path:
-    p = active_pointer_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"calib_id": calib_id}, indent=2), encoding="utf-8")
+    """Setzt die aktive Kalibrierung (Pointer-Datei)."""
+    p = active_calibration_pointer_path()
+    ensure_dir(p.parent)
+    p.write_text(json.dumps({"calib_id": str(calib_id)}, indent=2, ensure_ascii=False), encoding="utf-8")
     return p
 
 
 def read_active_calibration_pointer() -> Optional[ActiveCalibrationPointer]:
+    """Liest die aktive Kalibrierung aus der Pointer-Datei."""
     p = active_calibration_pointer_path()
     if not p.exists():
         return None
@@ -56,6 +56,7 @@ def list_calibration_ids() -> List[str]:
 
 
 def resolve_active_calibration_dir() -> Optional[Path]:
+    """Gibt artifacts/calibrations/<calib_id> zurück, falls gesetzt und existent."""
     ptr = read_active_calibration_pointer()
     if ptr is None:
         return None
