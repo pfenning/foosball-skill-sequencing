@@ -33,8 +33,8 @@ intrinsics:
 
 # Legacy-Import (repo-relativ): keine CLI-Pfade mehr nötig
 legacy:
-  cv_statedetection_py: src/external/legacy_leoni_schwerdtfeger/CV_statedetection.py
-  cv_functions_py: src/external/legacy_leoni_schwerdtfeger/cv_functions.py
+  cv_statedetection_py: "src/external/legacy_leoni_schwerdtfeger/CV_statedetection.py"
+  cv_functions_py: "src/external/legacy_leoni_schwerdtfeger/cv_functions.py"
 
 # Optional: Metadaten/Notizen, werden in artifacts metadata geschrieben
 notes: "Manual homography + x_lines (Legacy UI), generation of combined_map for live remap"

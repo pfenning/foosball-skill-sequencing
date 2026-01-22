@@ -85,6 +85,27 @@ def build_undistort_maps(
     return map1, map2, camera_mtx, roi_dict
 
 
+def undistort_points_px(raw_pts_xy: np.ndarray, K: np.ndarray, dist: np.ndarray, newK: np.ndarray) -> np.ndarray:
+    pts = raw_pts_xy.reshape(-1, 1, 2).astype(np.float32)
+    und = cv2.undistortPoints(pts, K, dist, P=newK)   # zurück in Pixelkoordinaten des undistorted Bildes
+    return und.reshape(-1, 2)
+
+
+def apply_homography_pts(pts_xy: np.ndarray, H: np.ndarray) -> np.ndarray:
+    pts = pts_xy.reshape(-1, 1, 2).astype(np.float32)
+    out = cv2.perspectiveTransform(pts, H)
+    return out.reshape(-1, 2)
+
+
+def draw_points(img_bgr: np.ndarray, pts: List[List[float]], prefix: str = "P") -> np.ndarray:
+    out = img_bgr.copy()
+    for i, (x, y) in enumerate(pts):
+        xi, yi = int(round(x)), int(round(y))
+        cv2.circle(out, (xi, yi), 6, (0, 255, 255), 2)
+        cv2.putText(out, f"{prefix}{i+1}", (xi + 8, yi - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+    return out
+
+
 def build_combined_map_like_legacy(
     *,
     map1: np.ndarray,
@@ -201,12 +222,6 @@ class CalibrationRunner:
         base_raw = base_frame_image
         save_image(a.base_raw_image, base_raw)
 
-        # 2) Load intrinsics/dist
-        intrinsics_mtx, dist = self._load_intrinsics()
-        # intrinsics_mtx, dist = self._load_intrinsics(
-        #     default_intrinsics_path=default_intrinsics_path,
-        #     default_dist_path=default_dist_path,
-        # )
 
         # 3) Load legacy modules
         legacy = legacy_import or self.run_spec.legacy
@@ -214,11 +229,14 @@ class CalibrationRunner:
             raise ValueError("Missing legacy import spec (paths or modules).")
 
         statedet, cvfuncs = load_legacy_modules(
-            cv_statedetection_path=legacy.cv_statedetection_path,
-            cv_functions_path=legacy.cv_functions_path,
-            cv_statedetection_module=legacy.cv_statedetection_module,
-            cv_functions_module=legacy.cv_functions_module,
+            cv_statedetection_path=legacy.get("cv_statedetection_path"),
+            cv_functions_path=legacy.get("cv_functions_path"),
+            cv_statedetection_module=legacy.get("cv_statedetection_module"),
+            cv_functions_module=legacy.get("cv_functions_module"),
         )
+
+        if not legacy.get("cv_statedetection_path") or not legacy.get("cv_functions_path"):
+            raise ValueError(f"Legacy import spec incomplete: {legacy}")
 
         safe_import_info = {}
         if getattr(statedet, "__safe_import__", False):
@@ -235,15 +253,64 @@ class CalibrationRunner:
         # print("has pick_lines_cv2 =", hasattr(cvfuncs, "pick_lines_cv2"))
         # print("statedet.__file__ =", statedet.__file__)
 
+        # 2.1) Load intrinsics/dist
+        intrinsics_mtx, dist = self._load_intrinsics()
 
-        # Reihenfolge von H und x_lines mathematisch unabhängig!
-        # 4) Pick x_lines
-        img_bgr = _ensure_bgr(base_raw)
-        x_lines = pick_x_lines_via_legacy(cvfuncs, img_bgr, self.run_spec.n_lines)
-
-        # 5) Compute H
+        # 2.2) image shape
         img_gray = _ensure_gray(base_raw)
-        H, H_points = compute_H_via_legacy_get_H(statedet, img_gray)
+        h, w = img_gray.shape[:2]
+
+        # 2.3) Undistort maps + camera_mtx früh bauen (für Punkt-Transformation)
+        map1, map2, camera_mtx, roi = build_undistort_maps(
+            mtx=intrinsics_mtx,
+            dist=dist,
+            image_shape_hw=(h, w),
+        )
+
+        H_raw, H_points = compute_H_via_legacy_get_H(statedet, img_gray)
+
+        # raw overlay speichern
+        raw_points_img = draw_points(_ensure_bgr(base_raw), H_points, prefix="P")
+        save_image(a.raw_points_image, raw_points_img)
+
+        # undistorted points in Pixelkoordinaten des undistorted Bildes
+        raw_pts = np.asarray(H_points, dtype=np.float32)
+        und_pts = undistort_points_px(raw_pts, intrinsics_mtx, dist, camera_mtx)
+
+        # Zielpunkte definieren: Output-Rechteck (hier: volle Bildfläche)
+        dst_pts = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float32)
+        # Falls ihr ein anderes Zielrechteck wollt (z. B. Top-View mit anderer Größe), muss dst_pts entsprechend gesetzt werden.
+
+        # Homography: undistorted -> calibrated
+        H = cv2.getPerspectiveTransform(und_pts.astype(np.float32), dst_pts)
+
+        combined_map = build_combined_map_like_legacy(
+            map1=map1,
+            map2=map2,
+            H=H,
+            image_shape_hw=(h, w),
+            interpolation=self.run_spec.interpolation,
+        )
+
+        base_cal = apply_calibration_via_combined_map(base_raw, combined_map, self.run_spec.interpolation)
+        save_image(a.base_calibrated_image, base_cal)
+
+        cal_pts = apply_homography_pts(und_pts, H)  # -> calibrated Pixel
+
+        cal_points_img = draw_points(_ensure_bgr(base_cal), cal_pts.tolist(), prefix="P")
+        save_image(a.calibrated_points_image, cal_points_img)
+
+        x_lines = pick_x_lines_via_legacy(cvfuncs, _ensure_bgr(base_cal), self.run_spec.n_lines)
+        cal_x = draw_preview_overlay(_ensure_bgr(base_cal), x_lines, None)
+        save_image(a.calibrated_x_lines_image, cal_x)
+
+        # # Reihenfolge von H und x_lines mathematisch unabhängig!
+        # # 4) Pick x_lines
+        # img_bgr = _ensure_bgr(base_raw)
+        # x_lines = pick_x_lines_via_legacy(cvfuncs, img_bgr, self.run_spec.n_lines)
+
+        final_preview = draw_preview_overlay(_ensure_bgr(base_cal), x_lines, cal_pts.tolist())
+        save_image(a.preview_overlay_image, final_preview)
 
 
         # QC
@@ -255,28 +322,28 @@ class CalibrationRunner:
         if not qcx.ok:
             raise RuntimeError(f"QC failed for x_lines: {qcx.messages}")
 
-        # 6) Undistort maps + combined map (legacy-equivalent)
-        map1, map2, camera_mtx, roi = build_undistort_maps(
-            mtx=intrinsics_mtx,
-            dist=dist,
-            image_shape_hw=(h, w),
-        )
-
-        combined_map = build_combined_map_like_legacy(
-            map1=map1,
-            map2=map2,
-            H=H,
-            image_shape_hw=(h, w),
-            interpolation=self.run_spec.interpolation,
-        )
-
-        # 7) Apply calibration once to base image
-        base_cal = apply_calibration_via_combined_map(base_raw, combined_map, self.run_spec.interpolation)
-        save_image(a.base_calibrated_image, base_cal)
-
-        # 8) Preview overlay on calibrated image (x_lines)
-        preview = draw_preview_overlay(_ensure_bgr(base_cal), x_lines, H_points)
-        save_image(a.preview_overlay_image, preview)
+        # # 6) Undistort maps + combined map (legacy-equivalent)
+        # map1, map2, camera_mtx, roi = build_undistort_maps(
+        #     mtx=intrinsics_mtx,
+        #     dist=dist,
+        #     image_shape_hw=(h, w),
+        # )
+        #
+        # combined_map = build_combined_map_like_legacy(
+        #     map1=map1,
+        #     map2=map2,
+        #     H=H,
+        #     image_shape_hw=(h, w),
+        #     interpolation=self.run_spec.interpolation,
+        # )
+        #
+        # # 7) Apply calibration once to base image
+        # base_cal = apply_calibration_via_combined_map(base_raw, combined_map, self.run_spec.interpolation)
+        # save_image(a.base_calibrated_image, base_cal)
+        #
+        # # 8) Preview overlay on calibrated image (x_lines)
+        # preview = draw_preview_overlay(_ensure_bgr(base_cal), x_lines, H_points)
+        # save_image(a.preview_overlay_image, preview)
 
         # 9) Persist all arrays + metadata
         save_calibration_arrays(
@@ -305,6 +372,10 @@ class CalibrationRunner:
             extra={
                 "qc": {"H": qcH.messages, "x_lines": qcx.messages},
                 "H_points": H_points,
+                "H_points_raw": H_points,
+                "H_points_calibrated": cal_pts.tolist(),
+                "homography_H_npy": "arrays/homography_H.npy",
+                "homography_H_json": "json/homography_H.json",
                 **safe_import_info,
             },
         )

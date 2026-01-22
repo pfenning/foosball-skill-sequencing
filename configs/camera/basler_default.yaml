@@ -5,7 +5,7 @@ serial_number: null
 
 pixel_format: "Mono8"
 exposure_time_us: 2500.0
-acquisition_fps: 70.0
+acquisition_fps: 250.0
 
 roi:
   width: 1432
