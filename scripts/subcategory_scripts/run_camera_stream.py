@@ -1,529 +1,365 @@
-# #
-# # # Nur Metadate + Calibration snapshot + Manifest #######################################
-# # #     python scripts/subcategory_scripts/run_camera_stream.py --record
-# # ########################################################################################
-# #
-# # # Zusätzliche Frames speicher (ACHTUNG DATENMENGE)
-# # #     python scripts/subcategory_scripts/run_camera_stream.py --record --save-images --save-every-n 5
-# # # Raw aufnehmen (inkl. Manifest/Provenance)
-# # #     python scripts/subcategory_scripts/run_camera_stream.py --record --raw
-# #
-# # # SPEICHERORT ÄNDERN:
-# # #     --out - root < PFAD >
-# # # =>  python run_camera_stream.py --record --out-root artifacts/debug_runs
-#
-# from pathlib import Path
-# import time
-# import argparse
-# import cv2
-# import json
-# import shutil
-# from datetime import datetime
-# import yaml
-#
-# from foosball_skill_sequencing.common.config_loader import select_domain_config
-# from foosball_skill_sequencing.camera_1.camera_config import load_camera_config
-# from foosball_skill_sequencing.camera_1.frame_grabber import FrameGrabber
-# from foosball_skill_sequencing.camera_1.factory import build_device
-# from foosball_skill_sequencing.calibration_2.registry import read_active_calibration_pointer
-#
-#
-# def save_png_unicode_safe(path: Path, img) -> None:
-#     """
-#     UNC/Unicode-safe writing: OpenCV encodes, Python writes bytes.
-#     """
-#     path.parent.mkdir(parents=True, exist_ok=True)
-#     ok, buf = cv2.imencode(".png", img)
-#     if not ok:
-#         raise RuntimeError("cv2.imencode failed for PNG")
-#     path.write_bytes(buf.tobytes())
-#
-#
-# def main() -> None:
-#     ap = argparse.ArgumentParser()
-#     ap.add_argument(
-#         "--camera-config",
-#         default=None,
-#         help="Override filename inside configs/camera/, e.g. basler_fast.yaml",
-#     )
-#     ap.add_argument(
-#         "--raw",
-#         action="store_true",
-#         help="Show raw (uncalibrated) frames. Default is calibrated output if an active calibration exists.",
-#     )
-#     ap.add_argument(
-#         "--record",
-#         action="store_true",
-#         help="Record a run folder with manifest, calibration snapshot and per-frame metadata.",
-#     )
-#     ap.add_argument(
-#         "--save-every-n",
-#         type=int,
-#         default=1,
-#         help="Save every Nth frame (default: 1).",
-#     )
-#     ap.add_argument(
-#         "--no-frames-abort-s",
-#         type=float,
-#         default=10.0,
-#         help="Abort after N seconds without any frames (default: 10s).",
-#     )
-#     args = ap.parse_args()
-#
-#     configs_root = Path("configs")
-#
-#     # --- Resolve network run paths from configs/paths_local.yaml ---
-#     paths_local_file = configs_root / "paths_local.yaml"
-#     with paths_local_file.open("r", encoding="utf-8") as f:
-#         paths_local = yaml.safe_load(f)
-#
-#     repo_img = paths_local["local_repo_image"]
-#     data_root = Path(repo_img["data_root"])
-#     raw_root = data_root / repo_img.get("raw_subdir", "raw")
-#     runs_root = raw_root / "runs"
-#
-#     selection = select_domain_config(
-#         configs_root,
-#         "camera",
-#         override_filename=args.camera_config,
-#         strict_active=True,
-#     )
-#
-#     print(f"[CONFIG] camera source   : {selection.source}")
-#     print(f"[CONFIG] camera active   : {selection.active_file}")
-#     print(f"[CONFIG] camera resolved : {selection.resolved_file}")
-#
-#     camera_cfg = load_camera_config(selection.resolved_file)
-#
-#     # Device bauen (kalibriert default, raw über --raw)
-#     dev = build_device(camera_cfg, calibrated=not args.raw)
-#
-#     # --- Recording setup (FDM run folder) ---
-#     run_root = None
-#     run_artifacts_dir = None
-#     run_imgs_dir = None
-#     frames_csv = None
-#
-#     if args.record:
-#         run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-#         run_root = runs_root / run_id
-#
-#         run_artifacts_dir = run_root / "artifacts"
-#         run_artifacts_dir.mkdir(parents=True, exist_ok=False)
-#
-#         run_imgs_dir = run_root / "imgs"
-#         run_imgs_dir.mkdir(parents=True, exist_ok=True)
-#
-#         print(f"[RECORD] run_root      = {run_root}")
-#         print(f"[RECORD] artifacts_dir = {run_artifacts_dir}")
-#         print(f"[RECORD] imgs_dir      = {run_imgs_dir}")
-#
-#         # 1) Kamera-Config als Kopie sichern
-#         camera_cfg_copy = run_artifacts_dir / "camera_config_resolved.yaml"
-#         shutil.copy2(selection.resolved_file, camera_cfg_copy)
-#
-#         # 2) Calibration snapshot (wenn aktiv vorhanden)
-#         calib_info = {"active_pointer": None, "snapshot_copied": False, "calib_dir": None}
-#         try:
-#             ptr = read_active_calibration_pointer()
-#             calib_id = ptr.get("calib_id") if isinstance(ptr, dict) else getattr(ptr, "calib_id", None)
-#             calib_info["active_pointer"] = {"calib_id": calib_id}
-#
-#             if not calib_id:
-#                 raise RuntimeError("Active calibration pointer has no calib_id")
-#
-#             calib_dir = Path("artifacts") / "calibrations" / calib_id  # Repo: artifacts/calibrations/<calib_id>
-#             calib_info["calib_dir"] = str(calib_dir)
-#
-#             snapshot_dir = run_artifacts_dir / "calibration_snapshot"
-#             shutil.copytree(calib_dir, snapshot_dir)
-#             calib_info["snapshot_copied"] = True
-#         except Exception as e:
-#             calib_info["error"] = repr(e)
-#
-#         # 3) Manifest schreiben
-#         manifest = {
-#             "run_id": run_id,
-#             "created_local": datetime.now().isoformat(timespec="seconds"),
-#             "mode": {"raw": bool(args.raw), "calibrated_default": not bool(args.raw)},
-#             "paths": {
-#                 "run_root": str(run_root),
-#                 "artifacts_dir": str(run_artifacts_dir),
-#                 "imgs_dir": str(run_imgs_dir),
-#             },
-#             "camera_config": {
-#                 "source": selection.source,
-#                 "active_file": str(selection.active_file) if selection.active_file else None,
-#                 "resolved_file": str(selection.resolved_file),
-#                 "copied_to": str(camera_cfg_copy),
-#             },
-#             "calibration": calib_info,
-#         }
-#
-#         (run_artifacts_dir / "manifest.json").write_text(
-#             json.dumps(manifest, indent=2),
-#             encoding="utf-8",
-#         )
-#
-#         # 4) frames.csv Header
-#         frames_csv = run_artifacts_dir / "frames.csv"
-#         frames_csv.write_text("wall_time_iso,frame_id,calib_applied,calib_id\n", encoding="utf-8")
-#
-#     # --- Acquire loop ---
-#     try:
-#         with FrameGrabber(
-#             dev,
-#             buffer_count=camera_cfg.buffer_count,
-#             drop_policy=camera_cfg.drop_policy,
-#         ) as grabber:
-#             print("[DEBUG] entered FrameGrabber context")
-#             print("[DEBUG] grabber.is_running() =", grabber.is_running())
-#             print("[DEBUG] stats =", grabber.stats.snapshot())
-#
-#             if not grabber.is_running():
-#                 print("[DEBUG] Grabber not running immediately after enter.")
-#                 raise RuntimeError("FrameGrabber is not running. Device did not start grabbing.")
-#
-#             frames_iter = grabber.frames(timeout_s=2.0)
-#
-#             win = "Basler Preview (Mono8)"
-#             cv2.namedWindow(win, cv2.WINDOW_NORMAL)
-#             cv2.resizeWindow(win, 1200, 800)
-#             cv2.moveWindow(win, 50, 50)
-#             cv2.waitKey(1)
-#
-#             last_print = time.time()
-#             first_frame_seen = False
-#             t_no_frame_start = time.time()
-#             timeout_count = 0
-#
-#             # if not grabber.is_running():
-#             #     print("[DEBUG] Grabber not running immediately after enter.")
-#             #     print("[DEBUG] stats =", grabber.stats.snapshot())
-#             #     # Hard fail so we don't silently exit:
-#             #     raise RuntimeError("FrameGrabber is not running. Device did not start grabbing.")
-#
-#             while True:
-#                 if not grabber.is_running():
-#                     print("[DEBUG] grabber stopped. stats=", grabber.stats.snapshot())
-#                     break
-#
-#                 try:
-#                     frame = next(frames_iter)
-#                     if not first_frame_seen:
-#                         first_frame_seen = True
-#                         print("[FRAME] first frame:", frame.image.shape, frame.image.dtype)
-#                 except TimeoutError as e:
-#                     timeout_count += 1
-#                     print(f"[TIMEOUT #{timeout_count}] {e} | stats={grabber.stats.snapshot()}")
-#
-#                     if not first_frame_seen and (time.time() - t_no_frame_start) > float(args.no_frames_abort_s):
-#                         print(f"[ABORT] no frames for {args.no_frames_abort_s:.1f}s -> stopping")
-#                         grabber.stop()
-#                         break
-#                     continue
-#                 except RuntimeError as e:
-#                     print(f"[RUNTIME ERROR] {e}")
-#                     break
-#                 except Exception as e:
-#                     import traceback
-#                     print("[UNEXPECTED ERROR]", repr(e))
-#                     traceback.print_exc()
-#                     break
-#
-#                 img = frame.image
-#                 if img is None or (hasattr(img, "size") and img.size == 0):
-#                     print("[WARN] empty frame received")
-#                     continue
-#
-#                 # Optional: ensure uint8 contiguous for encoding
-#                 if img.dtype != "uint8":
-#                     img_to_save = img.astype("uint8", copy=False)
-#                 else:
-#                     img_to_save = img
-#
-#                 if not img_to_save.flags["C_CONTIGUOUS"]:
-#                     img_to_save = img_to_save.copy()
-#
-#                 # Save images
-#                 if args.record and run_imgs_dir is not None:
-#                     if (frame.frame_id % max(1, args.save_every_n)) == 0:
-#                         out_path = run_imgs_dir / f"frame_{frame.frame_id:06d}.png"
-#                         try:
-#                             save_png_unicode_safe(out_path, img_to_save)
-#                         except Exception as e:
-#                             print(f"[WRITE ERROR] {out_path} | {e!r}")
-#
-#                 # overlay minimal info (on displayed image)
-#                 disp = img_to_save.copy()
-#                 cv2.putText(disp, f"id={frame.frame_id}", (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 1.0, 255, 2)
-#                 cal = (frame.camera_meta or {}).get("calibration", {})
-#                 if isinstance(cal, dict) and cal.get("applied", False):
-#                     cv2.putText(disp, f"calib={cal.get('calib_id','?')}", (20, 65), cv2.FONT_HERSHEY_SIMPLEX, 0.8, 255, 2)
-#                 else:
-#                     cv2.putText(disp, "calib=OFF/NA", (20, 65), cv2.FONT_HERSHEY_SIMPLEX, 0.8, 255, 2)
-#
-#                 # per-frame metadata
-#                 if frames_csv is not None:
-#                     wall_time = datetime.now().isoformat(timespec="milliseconds")
-#                     cal = (frame.camera_meta or {}).get("calibration", {})
-#                     calib_applied = int(bool(isinstance(cal, dict) and cal.get("applied", False)))
-#                     calib_id = cal.get("calib_id", "") if isinstance(cal, dict) else ""
-#                     with frames_csv.open("a", encoding="utf-8") as f:
-#                         f.write(f"{wall_time},{frame.frame_id},{calib_applied},{calib_id}\n")
-#
-#                 cv2.imshow(win, disp)
-#
-#                 # 'q' to quit
-#                 if (cv2.waitKey(1) & 0xFF) == ord("q"):
-#                     grabber.stop()
-#                     break
-#
-#                 # periodic stats
-#                 if time.time() - last_print > 2.0:
-#                     print("[STATS]", grabber.stats.snapshot())
-#                     last_print = time.time()
-#
-#     except KeyboardInterrupt:
-#         print("KeyboardInterrupt -> stopping.")
-#     except RuntimeError as e:
-#         print(f"[RUNTIME ERROR] {e}")
-#     finally:
-#         cv2.destroyAllWindows()
-#
-#
-# if __name__ == "__main__":
-#     main()
-
 """
-run_camera_stream.py (angepasst, minimaler Overhead)
+run_camera_stream.py — Legacy-nahe Acquisition mit "Batch-Saving" (RAM-Puffer)
+===========================================================================
+Ziel (nach deiner Vorgabe):
+- Möglichst nahe an Legacy-Philosophie: Während der Aufnahme keine teuren Disk-Operationen.
+- Default-Recording: PNGs + frames.csv + snapshots (camera_config + calibration_snapshot + manifest).
+- Optional: zusätzlich Raw-Dump (sensor-/array-nah) für Audit/Debug, ohne Default-Overhead.
+- Zusätzlich: Timestamp-/Budget-Messung (dt_host_ms, proc_ms, dt_dev_raw) wie bisher.
 
-Ziele
------
-1) Reinen Kamera-Stream (raw oder kalibriert) laufen lassen, ohne Metadaten-I/O.
-2) Wissenschaftlich sauberes Timing-Monitoring:
-   - dt_host_ms: Interarrival-Zeit der beim Consumer ankommenden Frames (Host)
-   - proc_ms: Processing-Zeit im Consumer (Host)
-   - optional dt_dev_raw: Delta der device_timestamp_raw (Raw-Ticks, falls verfügbar)
-   - GrabberStats: produced/delivered/dropped (Drop-Truth für die neue Architektur)
-3) Display ist optional und standardmäßig AUS (weil UI jitter/overhead erzeugen kann).
+Warum Batch-Saving?
+- Direkte PNG-Speicherung pro Frame killt 250 fps (Encoding + I/O).
+- Batch-Saving entspricht dem Legacy-Muster (img_list sammeln, danach speichern), ist aber
+  RAM-effizient als Chunk-Buffer implementiert (reduziert Python-Objekt-Overhead).
 
-Wichtig
--------
-- Dieses Script schreibt standardmäßig NICHTS auf Disk (keine manifests, keine CSVs, keine PNGs).
-- Für echte "4 ms @ 250 fps" Validierung ist proc_ms entscheidend:
-  Wenn deine per-frame Operationen > 4 ms brauchen, ist 250 fps seriell nicht haltbar.
+Voraussetzungen:
+- OpenCV (cv2), NumPy, PyYAML
+- Projektmodule wie in Existing_code.zip:
+  - foosball_skill_sequencing.camera_1.*
+  - foosball_skill_sequencing.common.config_loader
+  - foosball_skill_sequencing.calibration_2.registry.read_active_calibration_pointer
+
+Hinweis:
+- Dieses Script nimmt MONO8 (uint8, 2D) an. Falls du später 16-bit nutzt, bitte anpassen.
 """
-
-from __future__ import annotations
 
 import argparse
-import threading
+import csv
+import json
+import shutil
 import time
-from collections import deque
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional, List, Tuple
+import threading
+import sys
+
 
 import cv2
+import numpy as np
+import yaml
+from collections import deque
+from statistics import mean
+
 
 from foosball_skill_sequencing.common.config_loader import select_domain_config
 from foosball_skill_sequencing.camera_1.camera_config import load_camera_config
 from foosball_skill_sequencing.camera_1.factory import build_device
 from foosball_skill_sequencing.camera_1.frame_grabber import FrameGrabber
 
+from foosball_skill_sequencing.calibration_2.registry import read_active_calibration_pointer
 
-# ----------------------------
-# Timing / Benchmark Utilities
-# ----------------------------
 
-class TimingStats:
-    __slots__ = ("dt_host_ms", "proc_ms", "dt_dev_raw", "over_budget_dt", "over_budget_proc")
+# -----------------------------
+# Helpers
+# -----------------------------
 
+def now_iso_ms() -> str:
+    return datetime.now().isoformat(timespec="milliseconds")
+
+
+def safe_mkdir(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=False)
+
+
+def encode_and_write(path: Path, img_u8: np.ndarray, fmt: str, jpg_quality: int) -> None:
+    """
+    Unicode/UNC-safe: cv2.imencode -> bytes write.
+    fmt: "png" or "jpg"
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    if fmt == "png":
+        ok, buf = cv2.imencode(".png", img_u8)
+    elif fmt == "jpg":
+        ok, buf = cv2.imencode(".jpg", img_u8, [int(cv2.IMWRITE_JPEG_QUALITY), int(jpg_quality)])
+    else:
+        raise ValueError(f"Unsupported fmt={fmt!r}")
+
+    if not ok:
+        raise RuntimeError(f"cv2.imencode failed (fmt={fmt})")
+    path.write_bytes(buf.tobytes())
+
+
+# -----------------------------
+# RAM buffer (chunked)
+# -----------------------------
+
+@dataclass
+class Block:
+    frames: np.ndarray  # (block_size, H, W), uint8
+    filled: int         # used slots
+
+
+class ChunkBuffer:
+    """
+    Speicher-effizienter RAM-Puffer:
+    - Speichert Frames in Blöcken fester Größe (zusammenhängender Speicher)
+    - Minimiert Python-Listen- und Objekt-Overhead
+    """
+
+    def __init__(self, block_size: int, height: int, width: int) -> None:
+        self.block_size = int(block_size)
+        self.h = int(height)
+        self.w = int(width)
+        self.blocks: List[Block] = []
+        self.total_frames = 0
+
+    def append(self, img_u8: np.ndarray) -> int:
+        if img_u8.dtype != np.uint8:
+            raise ValueError("Expected uint8 image")
+        if img_u8.shape != (self.h, self.w):
+            raise ValueError(f"Unexpected shape {img_u8.shape}, expected {(self.h, self.w)}")
+        if not img_u8.flags["C_CONTIGUOUS"]:
+            img_u8 = img_u8.copy()
+
+        if (not self.blocks) or (self.blocks[-1].filled >= self.block_size):
+            arr = np.empty((self.block_size, self.h, self.w), dtype=np.uint8)
+            self.blocks.append(Block(frames=arr, filled=0))
+
+        b = self.blocks[-1]
+        i = b.filled
+        b.frames[i, :, :] = img_u8  # memcpy
+        b.filled += 1
+        idx = self.total_frames
+        self.total_frames += 1
+        return idx
+
+    def iter_frames(self):
+        for b in self.blocks:
+            for i in range(b.filled):
+                yield b.frames[i]
+
+
+
+class RollingStats:
+    """
+    Rollendes Fenster für dt_host_ms, proc_ms, dt_dev_raw.
+    Liefert robuste Kennzahlen (mean, p50, p90, p99, max) + Over-Budget-Rate.
+    """
     def __init__(self, maxlen: int) -> None:
-        self.dt_host_ms = deque(maxlen=maxlen)   # type: deque[float]
-        self.proc_ms = deque(maxlen=maxlen)      # type: deque[float]
-        self.dt_dev_raw = deque(maxlen=maxlen)   # type: deque[int]
-        self.over_budget_dt = 0
-        self.over_budget_proc = 0
+        self.dt_host_ms = deque(maxlen=maxlen)
+        self.proc_ms = deque(maxlen=maxlen)
+        self.dt_dev_raw = deque(maxlen=maxlen)
 
-    def add(
-        self,
-        *,
-        dt_host_ms: Optional[float],
-        proc_ms: float,
-        dt_dev_raw: Optional[int],
-        budget_ms: float,
-    ) -> None:
+    def add(self, dt_host_ms: float | None, proc_ms: float, dt_dev_raw: int | None) -> None:
         if dt_host_ms is not None:
-            self.dt_host_ms.append(dt_host_ms)
-            if dt_host_ms > budget_ms:
-                self.over_budget_dt += 1
-
-        self.proc_ms.append(proc_ms)
-        if proc_ms > budget_ms:
-            self.over_budget_proc += 1
-
+            self.dt_host_ms.append(float(dt_host_ms))
+        self.proc_ms.append(float(proc_ms))
         if dt_dev_raw is not None:
-            self.dt_dev_raw.append(dt_dev_raw)
+            self.dt_dev_raw.append(int(dt_dev_raw))
 
-
-def _pct_over(n_over: int, n_total: int) -> float:
-    return 0.0 if n_total <= 0 else (100.0 * n_over / n_total)
-
-
-def _summarize_ms(xs: deque[float]) -> dict:
+def _quantiles(xs: list[float], ps: tuple[float, ...]) -> dict[float, float]:
+    """
+    Simple order-stat quantiles (nearest-rank over sorted list).
+    """
     if not xs:
-        return {"n": 0}
+        return {p: float("nan") for p in ps}
     s = sorted(xs)
     n = len(s)
-
-    def q(p: float) -> float:
+    out: dict[float, float] = {}
+    for p in ps:
         idx = int(round((n - 1) * p))
-        return float(s[idx])
+        out[p] = float(s[idx])
+    return out
 
-    mean = float(sum(s) / n)
-    return {
-        "n": n,
-        "mean": mean,
-        "p50": q(0.50),
-        "p90": q(0.90),
-        "p99": q(0.99),
-        "max": float(s[-1]),
-    }
-
-
-def _summarize_int(xs: deque[int]) -> dict:
+def _summarize_float(xs_deque: deque[float]) -> dict[str, float]:
+    xs = list(xs_deque)
     if not xs:
-        return {"n": 0}
-    s = sorted(xs)
-    n = len(s)
-
-    def q(p: float) -> int:
-        idx = int(round((n - 1) * p))
-        return int(s[idx])
-
-    mean = int(round(sum(s) / n))
+        return {"n": 0.0, "mean": float("nan"), "p50": float("nan"), "p90": float("nan"), "p99": float("nan"), "max": float("nan")}
+    qs = _quantiles(xs, (0.50, 0.90, 0.99))
     return {
-        "n": n,
-        "mean": mean,
-        "p50": q(0.50),
-        "p90": q(0.90),
-        "p99": q(0.99),
-        "max": int(s[-1]),
+        "n": float(len(xs)),
+        "mean": float(mean(xs)),
+        "p50": qs[0.50],
+        "p90": qs[0.90],
+        "p99": qs[0.99],
+        "max": float(max(xs)),
     }
 
+def _summarize_int(xs_deque: deque[int]) -> dict[str, float]:
+    xs = list(xs_deque)
+    if not xs:
+        return {"n": 0.0, "mean": float("nan"), "p50": float("nan"), "p90": float("nan"), "p99": float("nan"), "max": float("nan")}
+    xs_f = [float(v) for v in xs]
+    qs = _quantiles(xs_f, (0.50, 0.90, 0.99))
+    return {
+        "n": float(len(xs)),
+        "mean": float(mean(xs_f)),
+        "p50": qs[0.50],
+        "p90": qs[0.90],
+        "p99": qs[0.99],
+        "max": float(max(xs_f)),
+    }
 
-# ----------------------------
-# Stop handling (optional)
-# ----------------------------
+def _over_budget_rate(xs_deque: deque[float], budget_ms: float) -> float:
+    xs = list(xs_deque)
+    if not xs:
+        return float("nan")
+    over = sum(1 for v in xs if v > budget_ms)
+    return 100.0 * over / len(xs)
 
-def _stop_on_enter(grabber: FrameGrabber) -> None:
+
+
+# -----------------------------
+# Raw-dump writer (optional)
+# -----------------------------
+
+def write_raw_dump(
+    raw_path: Path,
+    buf: ChunkBuffer,
+    *,
+    height: int,
+    width: int,
+) -> None:
     """
-    Stoppt den Grabber, sobald ENTER gedrückt wird.
-    Wenn stdin nicht verfügbar ist (z.B. manche IDE-Konstellationen), läuft es einfach weiter.
+    Schreibt einen sehr einfachen Raw-Dump:
+    - Header separat als JSON neben der .raw Datei
+    - .raw enthält die Frame-by-frame uint8 Bytes in Aufnahme-Reihenfolge
     """
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    with raw_path.open("wb") as f:
+        for img in buf.iter_frames():
+            f.write(img.tobytes(order="C"))
+
+    header = {
+        "format": "uint8_mono_frames",
+        "height": int(height),
+        "width": int(width),
+        "dtype": "uint8",
+        "layout": "frames_concatenated_C_order",
+        "frames": int(buf.total_frames),
+        "byte_order": "native",
+    }
+    raw_path.with_suffix(".raw.json").write_text(json.dumps(header, indent=2), encoding="utf-8")
+
+
+# -----------------------------
+# Stop-Event & Key-Listener
+# -----------------------------
+def _key_stop_listener(stop_event: threading.Event, stop_key: str = "q") -> None:
+    """
+    Einfacher Key-Listener für Terminal:
+    - Windows: nutzt msvcrt.getwch()
+    - Unix: nutzt sys.stdin.read(1) (blockierend); funktioniert gut in einem echten Terminal.
+    Stoppt bei Taste `stop_key` oder bei ESC.
+    """
+    stop_key = (stop_key or "q").lower()
+
+    # Windows
     try:
-        input("Press ENTER to stop streaming...\n")
-    except EOFError:
-        print("[INFO] No stdin available (EOF). Stop-on-enter disabled.")
+        import msvcrt  # type: ignore
+        while not stop_event.is_set():
+            if msvcrt.kbhit():
+                ch = msvcrt.getwch()
+                if ch:
+                    c = ch.lower()
+                    if c == stop_key or ord(ch) == 27:  # ESC
+                        stop_event.set()
+                        return
+            time.sleep(0.01)
+    except Exception:
+        pass
+
+    # Unix/Linux/macOS
+    try:
+        while not stop_event.is_set():
+            ch = sys.stdin.read(1)  # blockierend
+            if not ch:
+                continue
+            c = ch.lower()
+            if c == stop_key or ord(ch) == 27:
+                stop_event.set()
+                return
+    except Exception:
+        # Wenn stdin nicht interaktiv ist, einfach nichts tun
         return
-    grabber.stop()
 
 
-# ----------------------------
+
+
+
+# -----------------------------
 # Main
-# ----------------------------
+# -----------------------------
 
 def main() -> None:
     ap = argparse.ArgumentParser()
 
-    ap.add_argument(
-        "--camera-config",
-        default=None,
-        help="Override filename inside configs/camera/, e.g. basler_fast.yaml. If omitted, configs/camera/active.yaml is used.",
-    )
-    ap.add_argument(
-        "--raw",
-        action="store_true",
-        help="Show raw (uncalibrated) frames. Default: calibrated output if active calibration exists.",
-    )
+    # Camera selection
+    ap.add_argument("--camera-config", default=None)
+    ap.add_argument("--raw", action="store_true", help="Acquire raw (uncalibrated). Default: calibrated (if active).")
 
-    # Display: default OFF
-    ap.add_argument(
-        "--display",
-        action="store_true",
-        help="Enable OpenCV preview window (adds overhead). Default: off.",
-    )
-    ap.add_argument(
-        "--display-every-n",
-        type=int,
-        default=10,
-        help="Show only every Nth frame (default: 10).",
-    )
-    ap.add_argument(
-        "--display-scale",
-        type=float,
-        default=1.0,
-        help="Scale preview for display only (e.g. 0.5). Default: 1.0.",
-    )
+    # Run control (Legacy-like: finite run recommended)
+    ap.add_argument("--duration-s", type=float, default=30.0, help="Record duration in seconds (default: 30).")
+    ap.add_argument("--max-frames", type=int, default=0, help="Stop after N delivered frames (0 disables).")
 
-    # Benchmark: default OFF
-    ap.add_argument(
-        "--bench",
-        action="store_true",
-        help="Collect dt_host_ms/proc_ms + drop stats in RAM and print summary periodically.",
-    )
-    ap.add_argument(
-        "--bench-window",
-        type=int,
-        default=2000,
-        help="Number of samples kept for percentile summary (default: 2000).",
-    )
-    ap.add_argument(
-        "--budget-ms",
-        type=float,
-        default=4.0,
-        help="Realtime budget per frame in ms (default: 4.0).",
-    )
-    ap.add_argument(
-        "--report-every-s",
-        type=float,
-        default=2.0,
-        help="Print benchmark summary every N seconds (default: 2.0).",
-    )
+    # Recording outputs (DEFAULT: PNG + frames.csv + snapshots)
+    ap.add_argument("--record", action="store_true", help="Enable run folder + PNG + frames.csv + snapshots.")
+    ap.add_argument("--runs-subdir", default="runs")
+    ap.add_argument("--img-format", choices=["png", "jpg"], default="png")
+    ap.add_argument("--jpg-quality", type=int, default=95)
+    ap.add_argument("--block-size", type=int, default=256, help="Frames per RAM block (default: 256).")
 
-    # Run control
-    ap.add_argument(
-        "--duration-s",
-        type=float,
-        default=0.0,
-        help="If >0, stop after this many seconds (default: 0 => run until stop).",
-    )
-    ap.add_argument(
-        "--timeout-s",
-        type=float,
-        default=1.0,
-        help="Consumer timeout for FrameGrabber.frames() (default: 1.0).",
-    )
-    ap.add_argument(
-        "--stop-on-enter",
-        action="store_true",
-        help="Stop streaming when ENTER is pressed (if stdin available).",
-    )
+    # Recording only csv, NO images
+    ap.add_argument("--no-images", action="store_true", help="Record metadata CSV + snapshots, but do NOT save images (and do not buffer images in RAM).")
+    ap.add_argument("--csv-only", action="store_true", help="Alias for --record --no-images (metadata-only run).")
 
-    # Safety: ensure no recording happens from this script
-    ap.add_argument(
-        "--no-record",
-        action="store_true",
-        help="Hard safety switch (this script never records anyway). Kept for clarity/consistency.",
-    )
+    # Optional Raw dump (OFF by default)
+    ap.add_argument("--raw-dump", action="store_true", help="Additionally write .raw dump after run (optional).")
+
+    # Benchmark/timestamps (keine Disk-I/O während Run)
+    ap.add_argument("--bench", action="store_true", help="Print periodic BENCH lines during acquisition.")
+    ap.add_argument("--budget-ms", type=float, default=4.0)
+    ap.add_argument("--report-every-s", type=float, default=2.0)
+    ap.add_argument("--bench-window", type=int, default=2000,
+                    help="Rolling window size for BENCH stats (default: 2000).")
+
+    # Stop-Event + Key-Listener
+    ap.add_argument("--stop-key", type=str, default="q", help="Press this key to stop early (default: q).")
+    ap.add_argument("--stop-on-key", action="store_true", help="Enable key shortcut to stop early.")
+
+    # Grabber
+    ap.add_argument("--timeout-s", type=float, default=1.0)
 
     args = ap.parse_args()
 
+    if args.csv_only:
+        args.record = True
+        args.no_images = True
+
+    if not args.record:
+        # In deinem Workflow ist "Trajektorien aufnehmen" praktisch immer record.
+        # Trotzdem lassen wir die Option offen; ohne record läuft es als reiner Stream-Test.
+        print("[INFO] --record is OFF: will not save any files, only (optional) bench output.")
+
     # ----------------------------
-    # Load configs (camera domain)
+    # Stop-Event
+    # ----------------------------
+    stop_event = threading.Event()
+    if args.stop_on_key:
+        print(f"[INFO] Stop-on-key enabled. Press '{args.stop_key}' (or ESC) to stop early.")
+        t = threading.Thread(target=_key_stop_listener, args=(stop_event, args.stop_key), daemon=True)
+        t.start()
+
+    # ----------------------------
+    # Resolve data_root (wie im Project)
     # ----------------------------
     configs_root = Path("configs")
+    paths_local_file = configs_root / "paths_local.yaml"
+    with paths_local_file.open("r", encoding="utf-8") as f:
+        paths_local = yaml.safe_load(f)
+
+    repo_img = paths_local["local_repo_image"]
+    data_root = Path(repo_img["data_root"])
+    raw_root = data_root / repo_img.get("raw_subdir", "raw")
+    runs_root = raw_root / args.runs_subdir
+    runs_root.mkdir(parents=True, exist_ok=True)
+
+    # ----------------------------
+    # Resolve camera config
+    # ----------------------------
     selection = select_domain_config(
         configs_root=configs_root,
         domain="camera",
@@ -532,70 +368,109 @@ def main() -> None:
     )
     camera_cfg = load_camera_config(selection.resolved_file)
 
-    # ----------------------------
-    # Build device + grabber
-    # ----------------------------
     calibrated = not args.raw
-    device = build_device(camera_cfg, calibrated=calibrated, calib_dir=None)
+    device = build_device(camera_cfg, calibrated=calibrated)
 
-    grabber = FrameGrabber(
-        device=device,
-        buffer_count=int(camera_cfg.buffer_count),
-        drop_policy=camera_cfg.drop_policy,
-    )
-    grabber.start()
+    # ----------------------------
+    # Acquisition buffers (RAM)
+    # ----------------------------
+    chunk_buf: Optional[ChunkBuffer] = None
+    h = w = None  # set after first frame
 
-    # Optional stop-on-enter thread
-    if args.stop_on_enter:
-        threading.Thread(target=_stop_on_enter, args=(grabber,), daemon=True).start()
+    # Per-frame metadata (stored in RAM, written after run)
+    frame_ids: List[int] = []
+    ts_host_s_list: List[float] = []
+    dev_raw_list: List[Optional[int]] = []
+    calib_applied_list: List[int] = []
+    calib_id_list: List[str] = []
 
-    # Display window
-    win = "camera_stream" if calibrated else "camera_stream_raw"
-    if args.display:
-        cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+    # Timing (optional)
+    dt_host_ms_list: List[Optional[float]] = []
+    dt_dev_raw_list: List[Optional[int]] = []
+    proc_ms_list: List[float] = []
 
-    # Benchmark
-    stats = TimingStats(maxlen=int(args.bench_window)) if args.bench else None
-
-    # Loop state
     prev_ts_host_s: Optional[float] = None
     prev_dev_raw: Optional[int] = None
-    frame_counter = 0
+    rolling = RollingStats(maxlen=int(args.bench_window)) if args.bench else None
+
+    # ----------------------------
+    # Acquire (no disk I/O)
+    # ----------------------------
+    run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    print(f"[RUN] id={run_id} mode={'raw' if args.raw else 'calibrated'} duration_s={args.duration_s}")
 
     t_start = time.perf_counter()
     t_last_report = t_start
+    delivered = 0
 
-    try:
-        for frame in grabber.frames(timeout_s=float(args.timeout_s)):
-            now = time.perf_counter()
-            if args.duration_s and (now - t_start) >= float(args.duration_s):
-                grabber.stop()
+
+
+    # ----------------------------
+    # FRAME - LOOP
+    # ----------------------------
+    with FrameGrabber(
+        device=device,
+        buffer_count=int(camera_cfg.buffer_count),
+        drop_policy=camera_cfg.drop_policy,
+    ) as grabber:
+        frames_iter = grabber.frames(timeout_s=float(args.timeout_s))
+
+        while True:
+            # Stop by key
+            if stop_event.is_set():
                 break
 
-            # ----------------------------
-            # Consumer critical section:
-            # keep minimal for fair timing
-            # ----------------------------
+            # Stop by duration
+            if args.duration_s > 0.0 and (time.perf_counter() - t_start) >= float(args.duration_s):
+                break
+            # Stop by max frames
+            if args.max_frames > 0 and delivered >= int(args.max_frames):
+                break
+
+            try:
+                frame = next(frames_iter)
+            except TimeoutError:
+                now = time.perf_counter()
+                if now - t_last_report >= float(args.report_every_s):
+                    snap = grabber.stats.snapshot()
+                    print(f"[STATS] produced={snap['frames_produced']} delivered={snap['frames_delivered']} dropped={snap['frames_dropped']}")
+                    t_last_report = now
+                continue
+
             t0 = time.perf_counter()
 
             img = frame.image
             if img is None or getattr(img, "size", 0) == 0:
                 continue
 
-            # Place for future per-frame ops:
-            # - calibration is already applied by CalibratedDevice when calibrated=True
-            # - CV should be inserted here for measurement, but keep display/I/O separate
+            # Expect mono8; ensure contiguous uint8
+            if img.dtype != np.uint8:
+                img_u8 = img.astype(np.uint8, copy=False)
+            else:
+                img_u8 = img
+            if not img_u8.flags["C_CONTIGUOUS"]:
+                img_u8 = img_u8.copy()
+
+            if chunk_buf is None:
+                if img_u8.ndim != 2:
+                    raise RuntimeError(f"Expected mono image 2D, got shape={img_u8.shape}")
+                h, w = img_u8.shape
+                chunk_buf = ChunkBuffer(block_size=int(args.block_size), height=int(h), width=int(w))
+                print(f"[RAM] buffer init H={h} W={w} block_size={args.block_size}")
+
+            # Store frame pixels in RAM (critical path: memcpy only)
+            frame_index = chunk_buf.append(img_u8)
 
             t1 = time.perf_counter()
             proc_ms = (t1 - t0) * 1000.0
 
-            # Host interarrival dt (what the consumer actually receives)
+            # Host dt
             dt_host_ms: Optional[float] = None
             if prev_ts_host_s is not None:
                 dt_host_ms = (frame.ts_host_s - prev_ts_host_s) * 1000.0
             prev_ts_host_s = frame.ts_host_s
 
-            # Device timestamp delta (raw ticks, if present)
+            # Device timestamp raw
             dev_raw = None
             try:
                 dev_raw = (frame.camera_meta or {}).get("device_timestamp_raw", None)
@@ -608,86 +483,241 @@ def main() -> None:
             if isinstance(dev_raw, int):
                 prev_dev_raw = dev_raw
 
-            if stats is not None:
-                stats.add(
-                    dt_host_ms=dt_host_ms,
-                    proc_ms=proc_ms,
-                    dt_dev_raw=dt_dev_raw,
-                    budget_ms=float(args.budget_ms),
-                )
+            # Calibration meta
+            cal = (frame.camera_meta or {}).get("calibration", {})
+            applied = int(bool(isinstance(cal, dict) and cal.get("applied", False)))
+            cid = ""
+            if isinstance(cal, dict):
+                cid = str(cal.get("calib_id") or "")
 
-            # ----------------------------
-            # Display (optional, decimated)
-            # ----------------------------
-            if args.display and (frame_counter % max(1, int(args.display_every_n)) == 0):
-                disp = img
-                if float(args.display_scale) != 1.0:
-                    disp = cv2.resize(
-                        disp,
-                        dsize=None,
-                        fx=float(args.display_scale),
-                        fy=float(args.display_scale),
-                        interpolation=cv2.INTER_NEAREST,
-                    )
+            # Store meta in RAM (align by frame_index)
+            # (frame_index ist fortlaufend; wir nutzen es später für img_file)
+            frame_ids.append(int(frame.frame_id))
+            ts_host_s_list.append(float(frame.ts_host_s))
+            dev_raw_list.append(int(dev_raw) if isinstance(dev_raw, int) else None)
+            calib_applied_list.append(applied)
+            calib_id_list.append(cid)
 
-                cv2.imshow(win, disp)
-                key = cv2.waitKey(1) & 0xFF
-                if key == ord("q"):
-                    grabber.stop()
-                    break
+            if args.bench:
+                dt_host_ms_list.append(dt_host_ms)
+                dt_dev_raw_list.append(dt_dev_raw)
+                proc_ms_list.append(proc_ms)
 
-            frame_counter += 1
+            if rolling is not None:
+                rolling.add(dt_host_ms=dt_host_ms, proc_ms=proc_ms, dt_dev_raw=dt_dev_raw)
 
-            # ----------------------------
-            # Periodic report (no per-frame prints)
-            # ----------------------------
-            if stats is not None and (now - t_last_report) >= float(args.report_every_s):
+            delivered += 1
+
+            now = time.perf_counter()
+            if now - t_last_report >= float(args.report_every_s):
                 snap = grabber.stats.snapshot()
 
-                dt_sum = _summarize_ms(stats.dt_host_ms)
-                proc_sum = _summarize_ms(stats.proc_ms)
-                dev_sum = _summarize_int(stats.dt_dev_raw)
+                if rolling is not None:
+                    dt_sum = _summarize_float(rolling.dt_host_ms)
+                    pr_sum = _summarize_float(rolling.proc_ms)
+                    dv_sum = _summarize_int(rolling.dt_dev_raw)
 
-                dt_over = _pct_over(stats.over_budget_dt, max(1, len(stats.dt_host_ms)))
-                proc_over = _pct_over(stats.over_budget_proc, max(1, len(stats.proc_ms)))
+                    over_rate = _over_budget_rate(rolling.dt_host_ms, float(args.budget_ms))
 
-                msg = (
-                    "[BENCH] "
-                    f"mode={'calibrated' if calibrated else 'raw'} | "
-                    f"produced={snap['frames_produced']} delivered={snap['frames_delivered']} dropped={snap['frames_dropped']} | "
-                    f"dt_host_ms(n={dt_sum.get('n',0)} mean={dt_sum.get('mean',0):.3f} p50={dt_sum.get('p50',0):.3f} "
-                    f"p90={dt_sum.get('p90',0):.3f} p99={dt_sum.get('p99',0):.3f} max={dt_sum.get('max',0):.3f}) | "
-                    f"proc_ms(n={proc_sum.get('n',0)} mean={proc_sum.get('mean',0):.3f} p50={proc_sum.get('p50',0):.3f} "
-                    f"p90={proc_sum.get('p90',0):.3f} p99={proc_sum.get('p99',0):.3f} max={proc_sum.get('max',0):.3f}) | "
-                    f"over_budget(dt={dt_over:.1f}% proc={proc_over:.1f}%)"
-                )
-                # Device timestamp summary is optional; only show if present
-                if dev_sum.get("n", 0) > 0:
-                    msg += (
-                        f" | dt_dev_raw(n={dev_sum['n']} mean={dev_sum['mean']} p50={dev_sum['p50']} "
-                        f"p90={dev_sum['p90']} p99={dev_sum['p99']} max={dev_sum['max']})"
+                    msg = (
+                        "[BENCH] "
+                        f"mode={'raw' if args.raw else 'calibrated'}"
+                        f" | produced={snap['frames_produced']} delivered={snap['frames_delivered']} dropped={snap['frames_dropped']}"
+                        f" | dt_host_ms(n={int(dt_sum['n'])} mean={dt_sum['mean']:.3f} p50={dt_sum['p50']:.3f} p90={dt_sum['p90']:.3f} p99={dt_sum['p99']:.3f} max={dt_sum['max']:.3f})"
+                        f" | proc_ms(n={int(pr_sum['n'])} mean={pr_sum['mean']:.3f} p90={pr_sum['p90']:.3f} p99={pr_sum['p99']:.3f} max={pr_sum['max']:.3f})"
+                        f" | over_budget(dt>{args.budget_ms:.2f}ms)={over_rate:.1f}%"
                     )
 
-                print(msg)
+                    # Device timestamp delta ist optional; nur ausgeben, wenn vorhanden
+                    if int(dv_sum["n"]) > 0:
+                        msg += (
+                            f" | dt_dev_raw(n={int(dv_sum['n'])} mean={dv_sum['mean']:.0f} "
+                            f"p50={dv_sum['p50']:.0f} p90={dv_sum['p90']:.0f} p99={dv_sum['p99']:.0f} max={dv_sum['max']:.0f})"
+                        )
+
+                    print(msg)
+                else:
+                    print(
+                        f"[STATS] produced={snap['frames_produced']} delivered={snap['frames_delivered']} dropped={snap['frames_dropped']}")
+
                 t_last_report = now
 
-    except KeyboardInterrupt:
-        grabber.stop()
-    finally:
-        try:
-            grabber.stop()
-        except Exception:
-            pass
-        try:
-            grabber.join(timeout_s=2.0)
-        except Exception:
-            pass
-        try:
-            if args.display:
-                cv2.destroyAllWindows()
-        except Exception:
-            pass
+    print(f"[DONE] acquired frames (RAM) = {delivered}")
+
+    if not args.record:
+        return
+
+    if chunk_buf is None or chunk_buf.total_frames != delivered:
+        # Should usually match; if not, still proceed with what we have.
+        print(f"[WARN] chunk_buf_frames={0 if chunk_buf is None else chunk_buf.total_frames} meta_frames={delivered}")
+
+    assert chunk_buf is not None and h is not None and w is not None
+
+    # ----------------------------
+    # Create run folder AFTER acquisition (disk I/O allowed now)
+    # ----------------------------
+    run_root = runs_root / run_id
+    imgs_dir = run_root / "imgs"
+    artifacts_dir = run_root / "artifacts"
+
+    safe_mkdir(run_root)
+    imgs_dir.mkdir(parents=True, exist_ok=True)
+    artifacts_dir.mkdir(parents=True, exist_ok=True)
+
+    # Copy resolved camera config
+    shutil.copy2(selection.resolved_file, artifacts_dir / "camera_config_resolved.yaml")
+
+    # Calibration snapshot (if active)
+    calib_info: Dict[str, Any] = {"active_pointer": None, "snapshot_copied": False, "calib_dir": None}
+    try:
+        ptr = read_active_calibration_pointer()
+        calib_id = ptr.get("calib_id") if isinstance(ptr, dict) else getattr(ptr, "calib_id", None)
+        calib_info["active_pointer"] = {"calib_id": calib_id}
+        if calib_id:
+            calib_dir = Path("artifacts") / "calibrations" / str(calib_id)
+            calib_info["calib_dir"] = str(calib_dir)
+            snapshot_dir = artifacts_dir / "calibration_snapshot"
+            shutil.copytree(calib_dir, snapshot_dir)
+            calib_info["snapshot_copied"] = True
+    except Exception as e:
+        calib_info["error"] = repr(e)
+
+    # Manifest
+    manifest = {
+        "run_id": run_id,
+        "created_local": datetime.now().isoformat(timespec="seconds"),
+        "mode": {"raw": bool(args.raw), "calibrated": bool(calibrated)},
+        "paths": {
+            "data_root": str(data_root),
+            "raw_root": str(raw_root),
+            "run_root": str(run_root),
+            "imgs_dir": str(imgs_dir),
+            "artifacts_dir": str(artifacts_dir),
+        },
+        "camera_config": {
+            "source": selection.source,
+            "active_file": str(selection.active_file) if selection.active_file else None,
+            "resolved_file": str(selection.resolved_file),
+        },
+        "calibration": calib_info,
+        "recording": {
+            "batch_to_ram": (not args.no_images),
+            "frames": int(delivered),
+            "height": int(h) if h is not None else None,
+            "width": int(w) if w is not None else None,
+            "dtype": "uint8",
+            "img_format": None if args.no_images else args.img_format,
+            "jpg_quality": int(args.jpg_quality),
+            "raw_dump_enabled": bool(args.raw_dump),
+            "images_saved": (not args.no_images),
+            "csv_saved": True,
+        },
+        "benchmark": {"enabled": bool(args.bench), "budget_ms": float(args.budget_ms)},
+    }
+    (artifacts_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    # frames.csv (nach Run; enthält Timing-Spalten, falls bench aktiv war)
+    frames_csv = artifacts_dir / "frames.csv"
+    with frames_csv.open("w", encoding="utf-8", newline="") as f:
+        w_csv = csv.writer(f)
+        w_csv.writerow([
+            "frame_index",           # 0..N-1 (korrespondiert zu Bilddateinamen)
+            "frame_id",              # original frame_id (Device/Grabber)
+            "ts_host_s",
+            "device_timestamp_raw",
+            "dt_host_ms",
+            "dt_dev_raw",
+            "proc_ms",
+            "calib_applied",
+            "calib_id",
+            # --- Trajectory / pose placeholders (to be filled later) ---
+            "tx_m", "ty_m", "tz_m",
+            "rx_rad", "ry_rad", "rz_rad",
+            "vx_mps", "vy_mps", "vz_mps",
+            "wx_radps", "wy_radps", "wz_radps",
+            "quality_score",
+            # --- link to image file (empty if --no-images) ---
+            "img_file",
+        ])
+
+        n = chunk_buf.total_frames
+        for i in range(n):
+            img_file = "" if args.no_images else f"frame_{i:06d}.{args.img_format}"
+
+            dt_host = "" if (not args.bench or i >= len(dt_host_ms_list) or dt_host_ms_list[i] is None) else f"{dt_host_ms_list[i]:.6f}"
+            dt_dev = "" if (not args.bench or i >= len(dt_dev_raw_list) or dt_dev_raw_list[i] is None) else str(dt_dev_raw_list[i])
+            proc = "" if (not args.bench or i >= len(proc_ms_list)) else f"{proc_ms_list[i]:.6f}"
+
+            dev_raw = "" if dev_raw_list[i] is None else str(dev_raw_list[i])
+
+            w_csv.writerow([
+                i,
+                frame_ids[i],
+                f"{ts_host_s_list[i]:.9f}",
+                "" if dev_raw_list[i] is None else str(dev_raw_list[i]),
+                "" if (not args.bench or i >= len(dt_host_ms_list) or dt_host_ms_list[
+                    i] is None) else f"{dt_host_ms_list[i]:.6f}",
+                "" if (not args.bench or i >= len(dt_dev_raw_list) or dt_dev_raw_list[i] is None) else str(
+                    dt_dev_raw_list[i]),
+                "" if (not args.bench or i >= len(proc_ms_list)) else f"{proc_ms_list[i]:.6f}",
+                calib_applied_list[i],
+                calib_id_list[i],
+                # placeholders:
+                "", "", "",
+                "", "", "",
+                "", "", "",
+                "", "", "",
+                "",
+                img_file,
+            ])
+
+    # Optional raw dump
+    if args.raw_dump and args.no_images:
+        print("[WARN] --raw-dump requested but --no-images is enabled; skipping raw dump.")
+    elif args.raw_dump:
+        raw_path = artifacts_dir / "frames.raw"
+        print(f"[SAVE] writing raw dump: {raw_path}")
+        write_raw_dump(raw_path, chunk_buf, height=int(h), width=int(w))
+
+    # Batch save images (after run)
+    if args.no_images:
+        print("[SAVE] --no-images enabled: skipping image export.")
+    else:
+        assert chunk_buf is not None
+        print(f"[SAVE] writing {chunk_buf.total_frames} images as {args.img_format} to: {imgs_dir}")
+
+        i_img = 0
+        for img_arr in chunk_buf.iter_frames():
+            out_path = imgs_dir / f"frame_{i_img:06d}.{args.img_format}"
+            encode_and_write(out_path, img_arr, args.img_format, int(args.jpg_quality))
+            i_img += 1
+            if i_img % 500 == 0:
+                print(f"[SAVE] {i_img}/{chunk_buf.total_frames} written")
+
+        print("[SAVE] done.")
 
 
 if __name__ == "__main__":
     main()
+
+
+# ------------------------
+# DEFAULT THIS ONE
+# ------------------------
+#   python scripts/subcategory_scripts/run_camera_stream.py  --record --bench --duration-s 30 --stop-on-key --stop-key q
+
+# run-struktur + csv + snapshots, OHNE IMAGES
+#   --csv-only --duration-s 30 --bench
+
+# PNG + CSV + snapshots + optional raw dump
+#   --record --raw-dump --duration-s 30 --bench
+
+
+# Standard (dein Default): PNG + frames.csv + snapshots, 30 s @ 250 fps
+# python run_camera_stream.py --record --duration-s 30 --bench
+#
+# Optionaler Audit-Run mit zusätzlichem Raw-Dump
+# python run_camera_stream.py --record --duration-s 30 --bench --raw-dump
+#
+# Falls du später Speicher/Schreibzeit reduzieren willst (ohne Informationsverlust für Geometrie meist okay):
+# python run_camera_stream.py --record --duration-s 30 --bench --img-format jpg --jpg-quality 95
