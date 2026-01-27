@@ -1,0 +1,9 @@
+schema_version: "1.0.0"
+enabled: false #true #(„enabled“ kann auf false, wenn das Legacy-YOLO/Weights gerade nicht verfügbar ist.)
+kind: "legacy_object_detector"   # oder: "none"
+
+object_detection:
+  model: "yolov11"
+  checkpoint: "utilities/system_interfaces/foosball/detection_models/Yolo11n_V3.pt"
+  object_classes: [0, 1]  # 0: marker, 1: ball
+  save_results: false

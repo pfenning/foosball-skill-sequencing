@@ -81,25 +81,64 @@ def find_repo_root(start: Optional[Path] = None) -> Path:
 def project_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
+
 def configs_dir() -> Path:
     return project_root() / "configs"
+
 
 def artifacts_dir() -> Path:
     return project_root() / "artifacts"
 
+
 def ensure_dir(p: Path) -> None:
     p.mkdir(parents=True, exist_ok=True)
+
 
 def calibration_artifacts_dir() -> Path:
     # gemäß README_turnover.md: artifacts/calibrations/
     return artifacts_dir() / "calibrations"
 
+
 def registry_dir() -> Path:
     return artifacts_dir() / "registry"
+
 
 def active_calibration_pointer_path() -> Path:
     return registry_dir() / "active_calibration_pointer.json"
 
+
 def load_paths_local() -> dict:
     p = configs_dir() / "paths_local.yaml"
     return yaml.safe_load(p.read_text(encoding="utf-8"))
+
+
+# ----------------------------------
+# --- Erweriterung für CV (muss noch mit oben angepasst werden)
+# ----------------------------------
+
+class PathsLocalConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    data_root: Path = Field(...)
+
+    @staticmethod
+    def load(config_path: Path) -> "PathsLocalConfig":
+        payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+
+        # 1) Direkt
+        if isinstance(payload, dict) and "data_root" in payload:
+            return PathsLocalConfig(data_root=Path(payload["data_root"]))
+
+        # 2) Verschachtelt: local_data_path.data_root
+        if isinstance(payload, dict) and "local_data_path" in payload:
+            ldp = payload["local_data_path"]
+            if isinstance(ldp, dict) and "data_root" in ldp:
+                return PathsLocalConfig(data_root=Path(ldp["data_root"]))
+
+        # 3) Legacy/Varianten: local_repo_image.data_root
+        if isinstance(payload, dict) and "local_repo_image" in payload:
+            lri = payload["local_repo_image"]
+            if isinstance(lri, dict) and "data_root" in lri:
+                return PathsLocalConfig(data_root=Path(lri["data_root"]))
+
+        raise KeyError(
+            f"paths_local.yaml enthält kein 'data_root' (weder top-level noch unter local_data_path/local_repo_image): {config_path}")

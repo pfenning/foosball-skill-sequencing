@@ -82,17 +82,17 @@ def resolve_calibration_config(repo_root: Path) -> ResolvedCalibrationConfig:
 
     intrinsics_mtx, dist = _validate_intrinsics_values(mtx_val, dist_val)
 
-    # --- legacy paths (relative to repo_root) ---
-    legacy = cfg.get("legacy", {}) or {}
-    cv_state_rel = legacy.get("cv_statedetection_py")
-    cv_func_rel = legacy.get("cv_functions_py")
-    if not cv_state_rel or not cv_func_rel:
-        raise ValueError("Missing legacy.cv_statedetection_py or legacy.cv_functions_py in calibration config.")
-
-    legacy_import: LegacyImportSpec = LegacyImportSpec(
-        cv_statedetection_path=str((repo_root / str(cv_state_rel)).resolve()),
-        cv_functions_path=str((repo_root / str(cv_func_rel)).resolve()),
-    )
+    # # --- legacy paths (relative to repo_root) ---
+    # legacy = cfg.get("legacy", {}) or {}
+    # cv_state_rel = legacy.get("cv_statedetection_py")
+    # cv_func_rel = legacy.get("cv_functions_py")
+    # if not cv_state_rel or not cv_func_rel:
+    #     raise ValueError("Missing legacy.cv_statedetection_py or legacy.cv_functions_py in calibration config.")
+    #
+    # legacy_import: LegacyImportSpec = LegacyImportSpec(
+    #     cv_statedetection_path=str((repo_root / str(cv_state_rel)).resolve()),
+    #     cv_functions_path=str((repo_root / str(cv_func_rel)).resolve()),
+    # )
 
     notes = cfg.get("notes")
     notes_str = str(notes) if notes is not None else None
@@ -103,7 +103,7 @@ def resolve_calibration_config(repo_root: Path) -> ResolvedCalibrationConfig:
         n_lines=n_lines,
         intrinsics_mtx=intrinsics_mtx,
         dist=dist,
-        legacy=legacy_import,
+        # legacy=legacy_import,
     )
 
     source_files = {
@@ -113,7 +113,7 @@ def resolve_calibration_config(repo_root: Path) -> ResolvedCalibrationConfig:
 
     return ResolvedCalibrationConfig(
         run_spec=run_spec,
-        legacy_import=legacy_import,
+        # legacy_import=legacy_import,
         notes=notes_str,
         source_files=source_files,
     )

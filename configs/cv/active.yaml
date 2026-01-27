@@ -1,0 +1,4 @@
+schema_version: "1.0.0"
+cv_config: "rods_and_markers.yaml"
+detection_config: "detection_yolo.yaml"
+io_config: "io.yaml"

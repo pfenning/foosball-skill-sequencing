@@ -25,6 +25,16 @@ from pathlib import Path
 import json
 import sys
 
+from foosball_skill_sequencing.common.legacy_config import load_legacy_config
+from foosball_skill_sequencing.calibration_2.legacy_bridge_calib import load_legacy_calib_modules
+
+legacy_cfg = load_legacy_config(Path("configs"))
+
+statedet, cvfuncs = load_legacy_calib_modules(
+    cv_statedetection_path=legacy_cfg.legacy.cv_statedetection_py,
+    cv_functions_path=legacy_cfg.legacy.cv_functions_py,
+)
+
 
 def _utc_timestamp_id(prefix: str = "calib") -> str:
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ")

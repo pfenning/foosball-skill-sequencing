@@ -1,0 +1,13 @@
+schema_version: "1.0.0"
+save_arrays: true
+
+save_frame_by_frame_docs: true
+docs_every_n: 1                # 1 = jedes Frame dokumentieren, 10 = jedes 10te, etc.
+
+save_processed_frames: false   # processed frames zusätzlich abspeichern?
+save_summary_json: true
+
+write_local_registry: true
+write_local_previews: true
+local_preview_jpeg_quality: 70
+local_preview_max_width: 1280

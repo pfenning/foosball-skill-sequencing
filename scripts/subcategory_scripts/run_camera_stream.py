@@ -1,4 +1,40 @@
 """
+ACHTUNG: SPÄTER ALS LIVESTREAM NUTZEN, MUSS DANN ABER NOCH ÜBERARBEITET WERDEN!!!
+
+
+                                         ___
+                                        |   |
+                                        |   |
+                                        |   |
+                                        |   |
+                                        |___|
+
+                                          __
+                                        /   \
+                                        \___/
+
+
+                    ---------------     ACHTUNG     -----------------
+
+                                         ___
+                                        |   |
+                                        |   |
+                                        |   |
+                                        |   |
+                                        |___|
+
+                                          __
+                                        /   \
+                                        \___/
+
+
+
+
+
+
+
+
+
 run_camera_stream.py — Legacy-nahe Acquisition mit "Batch-Saving" (RAM-Puffer)
 ===========================================================================
 Ziel (nach deiner Vorgabe):
