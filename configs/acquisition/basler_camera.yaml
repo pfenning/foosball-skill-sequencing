@@ -1,0 +1,142 @@
+schema_version: "1"  # project-specific: fsss schema versioning
+
+kind: "basler_pylon"  # project-specific vocabulary
+
+identification:
+  model: "acA1440-220uc"           # standard: GenICam device model string (concept)
+  serial_number: null              # standard: GenICam DeviceInfo SerialNumber (concept)
+  sensor: "Sony IMX273"            # vendor spec (Basler)
+
+sensor_characteristics:
+  shutter: "global"                # vendor spec
+  scan_type: "progressive"         # vendor spec
+  pixel_size_um_x: 3.45            # vendor spec
+  pixel_size_um_y: 3.45            # vendor spec
+  adc_bit_depth: "TODO"            # TODO: verify via nodes/datasheet
+  output_bit_depth_supported: [10, 12]  # vendor spec (depends on PixelFormat)
+
+acquisition:
+  user_set:
+    selector: "Default"            # standard: GenICam UserSetSelector (concept)
+    load: true                     # standard: GenICam UserSetLoad (concept)
+
+  pixel_format: "Mono8"            # standard: GenICam SFNC PixelFormat (concept)
+  exposure_time_us: 3500.0         # standard: GenICam SFNC ExposureTime (concept)
+  gain_db: null                    # standard: GenICam SFNC Gain (concept) | TODO if used
+  gamma: null                      # standard: GenICam SFNC Gamma (concept) | TODO if used
+
+  acquisition_frame_rate_enable: true   # standard: GenICam SFNC AcquisitionFrameRateEnable (concept)
+  acquisition_fps: 250.0                # standard: GenICam SFNC AcquisitionFrameRate (concept)
+
+  roi:
+    width: 1432                    # standard: GenICam SFNC Width (concept)
+    height: 900                    # standard: GenICam SFNC Height (concept)
+    offset_x: 24                   # standard: GenICam SFNC OffsetX (concept)
+    offset_y: 96                   # standard: GenICam SFNC OffsetY (concept)
+
+transport:
+  interface: "USB3 Vision"         # vendor/spec
+  host_buffer_count: 64            # implementation-specific: pylon host buffering
+  device_link_throughput_limit: "TODO"  # TODO if tuning needed
+
+timestamps:
+  enable_chunk_data: true          # standard: GenICam ChunkDataControl (concept)
+  chunk_timestamp: "TODO"          # standard: ChunkTimestamp concept | TODO if used
+
+
+
+calibration_reference:
+  intrinsic_mtx: null              # standard: OpenCV camera calibration model (informal)
+  distortion_coeffs: null          # standard: OpenCV camera calibration model (informal)
+  calibration_date_utc: null       # standard: RFC 3339 (ISO 8601 profile)
+  calibration_method: null         # project-specific
+
+environment_context:
+  lighting: "TODO"                 # project-specific (required by your dataset spec)
+  table_state: "TODO"              # project-specific
+  marker_state: "TODO"             # project-specific
+  mechanical_pretension: "TODO"    # project-specific
+  temperature_c: "TODO"            # project-specific
+
+
+#
+#schema_version: "1"  # project-specific: fsss schema versioning
+#
+#device:
+#  kind: "basler_pylon"               # project-specific vocabulary
+#
+#  identification:
+#    model: "acA1440-220uc"           # standard: GenICam device model string (concept)
+#    serial_number: null              # standard: GenICam DeviceInfo SerialNumber (concept) | TODO if fixed
+#    sensor: "Sony IMX273"            # vendor spec (Basler) :contentReference[oaicite:7]{index=7}
+#
+#  sensor_characteristics:
+#    shutter: "global"                # vendor spec :contentReference[oaicite:8]{index=8}
+#    scan_type: "progressive"         # vendor spec :contentReference[oaicite:9]{index=9}
+#    pixel_size_um:
+#      x: 3.45                        # vendor spec :contentReference[oaicite:10]{index=10}
+#      y: 3.45                        # vendor spec :contentReference[oaicite:11]{index=11}
+#    adc_bit_depth: "TODO"            # TODO: verify via camera node/official datasheet
+#    output_bit_depth_supported:      # vendor spec (depends on PixelFormat) :contentReference[oaicite:12]{index=12}
+#      - 10
+#      - 12
+#
+#  acquisition:
+#    # Start from deterministic baseline
+#    user_set:
+#      selector: "Default"            # standard: GenICam UserSetSelector (concept)
+#      load: true                     # standard: GenICam UserSetLoad (concept)
+#
+#    # Stream parameters (GenICam SFNC concepts)
+#    pixel_format: "Mono8"            # standard: GenICam SFNC PixelFormat (concept)
+#    exposure_time_us: 3500           # standard: GenICam SFNC ExposureTime (concept, µs normalized)
+#    gain_db: "TODO"                  # standard: GenICam SFNC Gain (concept) | TODO if used
+#    gamma: "TODO"                    # standard: GenICam SFNC Gamma (concept) | TODO if used
+#
+#    acquisition_frame_rate_enable: true  # standard: GenICam SFNC AcquisitionFrameRateEnable (concept)
+#    acquisition_fps: 250                # standard: GenICam SFNC AcquisitionFrameRate (concept)
+#    # Note: camera spec is ~227 fps at default full res; 250 may require ROI/min exposure. :contentReference[oaicite:13]{index=13}
+#
+#    roi:
+#      width: 1432                     # standard: GenICam SFNC Width (concept)
+#      height: 900                     # standard: GenICam SFNC Height (concept)
+#      offset_x: 24                    # standard: GenICam SFNC OffsetX (concept)
+#      offset_y: 96                    # standard: GenICam SFNC OffsetY (concept)
+#
+#  transport:
+#    interface: "USB3 Vision"          # vendor/spec :contentReference[oaicite:14]{index=14}
+#    device_link_throughput_limit: "TODO" # TODO: tune if needed (Basler docs mention throughput limits in some contexts)
+#    host_buffer_count: 64             # implementation-specific: pylon host buffering
+#
+#timestamps:
+#  enable_chunk_data: "TODO"           # standard: GenICam ChunkDataControl (concept) :contentReference[oaicite:15]{index=15}
+#  chunk_timestamp: "TODO"             # standard: Basler/Pylon chunk timestamp concept :contentReference[oaicite:16]{index=16}
+#
+#calibration_reference:
+#  intrinsic_mtx: "TODO_PATH_OR_NULL"  # standard: OpenCV camera calibration model (informal)
+#  distortion_coeffs: "TODO_PATH_OR_NULL" # standard: OpenCV camera calibration model (informal)
+#  calibration_date_utc: "TODO"        # standard: RFC 3339 (ISO 8601 profile)
+#  calibration_method: "TODO"          # project-specific; e.g. OpenCV chessboard
+#
+#environment_context:
+#  lighting: "TODO"                    # project-specific (but required by your dataset spec)
+#  table_state: "TODO"                 # project-specific
+#  marker_state: "TODO"                # project-specific
+#  mechanical_pretension: "TODO"       # project-specific
+#  temperature_c: "TODO"               # project-specific
+#
+##schema_version: "1.0.0"
+##name: "basler_default"
+##kind: "basler_pylon"
+##serial_number: null
+##
+##pixel_format: "Mono8"
+##exposure_time_value: 3500.0
+##acquisition_fps: 250.0
+##
+##roi:
+##  width: 1432
+##  height: 900
+##  offset_x: 24
+##  offset_y: 96
+#

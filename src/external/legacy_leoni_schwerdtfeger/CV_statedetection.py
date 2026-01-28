@@ -16,8 +16,7 @@ import math
 
 # meine funktionen
 from cv_functions import *
-
-# from utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
+#from utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
 
 # ==== Einstellungen CV ====
 
@@ -72,25 +71,25 @@ n_detected_rods = 5
 # ==== Einstellungen Output ====
 
 # Plot einschalten
-plot_on = True  # Rotations und translation über zeit
-plot_corr_on = False  # plot der korrelation, für jedes bild und jede stange im bild
+plot_on = True # Rotations und translation über zeit
+plot_corr_on = False # plot der korrelation, für jedes bild und jede stange im bild
 
 # ergebnisse in csv datei speichern
 save_messergebnisse = True  # wenn True muss auch plot_on true sein
 
 # nur für Yolo:
-show_ball_pos = False  # BB von einem ball anzeigen
-show_all_balls = False  # BB von allen Bällen anzeigen
+show_ball_pos = False # BB von einem ball anzeigen
+show_all_balls = False # BB von allen Bällen anzeigen
 
 # Bilder speichern
-img_list_on = True  # liste aller Bilder
+img_list_on = True # liste aller Bilder
 if img_list_on:
     img_list = []
-save_img = True  # wenn true muss auch img_list_on true sein
-save_img_messpunkte = False  # speichert zusätzlich jedes bild mit auslesepunkten des rotationsmarkers
+save_img = True # wenn true muss auch img_list_on true sein
+save_img_messpunkte = False # speichert zusätzlich jedes bild mit auslesepunkten des rotationsmarkers
 if save_img_messpunkte:
     img_messpunkte_list = []
-save_img_in_loop = False  # Bilder direkt im grabbing-Loop speichern (nicht in liste zwischenspeichern)
+save_img_in_loop = False # Bilder direkt im grabbing-Loop speichern (nicht in liste zwischenspeichern)
 img_counter = 0
 
 # Live Video mit Markierung der Auslesepunlte des Gray-Codes
@@ -104,8 +103,8 @@ scale = 0.5  # Größe
 gamma = 1  # 0.3 # Hellikeit < 1 heller, > 1 dunkler
 
 # ==== Einstellungen Kamera ====
-cam_px_width = 1432  # Auflösung Kamera
-cam_px_height = 900  # Auflösung Kamera
+cam_px_width = 1432 # Auflösung Kamera
+cam_px_height = 900 # Auflösung Kamera
 
 # ==== Debug Parameter ====
 
@@ -127,20 +126,20 @@ stangen_namen_arr = ["Keeper_W",
                      ]
 
 # Messwerte für CSV
-messwerte_namen_arr = [  # "angle_true",
-    "angle_mess",
-    # "angle_vernier",
-    "angle_gray",
-    "angle_gray_cut",
-    # "phase_1",
-    # "phase_2",
-    "trans_mess",
-    # "translation_corr",
-    "translation_corr_interpoliert",
-    "time"]
+messwerte_namen_arr = [#"angle_true",
+                       "angle_mess",
+                       #"angle_vernier",
+                       "angle_gray",
+                       "angle_gray_cut",
+                       #"phase_1",
+                       #"phase_2",
+                       "trans_mess",
+                       #"translation_corr",
+                       "translation_corr_interpoliert",
+                       "time"]
 
 messwerte_stangen = {name: {messwerte: [] for messwerte in messwerte_namen_arr} for name in
-                     stangen_namen_arr}  # Array in dem für jede stange jeweils ein Array für alle messwerte liegt
+                     stangen_namen_arr} # Array in dem für jede stange jeweils ein Array für alle messwerte liegt
 
 # Marker referenz für Kreuzkorrelation (Referenzsignal)
 ref_marker = np.array(
@@ -151,9 +150,9 @@ ref_marker = np.array(
      18.875, 22.75, 31.5, 51.5, 78.625, 85.5, 89.5, 89.25, 89.875, 90.25, 89.75, 88., 82., 57., 28.5, 27., 38.375])
 
 # X-Position der einzelnen Stangen (Mittelline der Stange) Reihenfolge wie stangen_namen_arr
-x_lines = [138, 466, 798, 1130, 1296]  # [132, 466, 800, 1128, 1296]
+x_lines = [ 138,  466,  798, 1130, 1296] # [132, 466, 800, 1128, 1296]
 
-line_width = 10  # breite über die gemittelt wird (zur bestimmung der pixelreihe entlang stangenmitte)
+line_width = 10 # breite über die gemittelt wird (zur bestimmung der pixelreihe entlang stangenmitte)
 
 # Parameter Graycode
 # y offset zwischen mittelpunkt translations- und Rotationsmarker
@@ -194,10 +193,10 @@ map1, map2 = cv2.initUndistortRectifyMap(mtx, dist, None, camera_mtx, (w, h),
                                          cv2.CV_32FC1)  # cv2.CV_32FC1 -> map 1 & 2 -> x, y Koordinaten in float 32 -> für kombination mit Homographie
 
 # Homographie
-H = np.array([[9.81229410e-01, 5.62657710e-03, -2.72841422e+00],
-              [-5.95571347e-03, 1.00104667e+00, 4.07303666e-01],
-              [-1.49578889e-05, 4.19580693e-06, 1.00000000e+00]], dtype=np.float64)
-# H = np.array([[1.02245593e+00, 1.88124298e-02, -1.56993272e+01],
+H = np.array([[ 9.81229410e-01,  5.62657710e-03, -2.72841422e+00],
+              [-5.95571347e-03,  1.00104667e+00,  4.07303666e-01],
+              [-1.49578889e-05,  4.19580693e-06,  1.00000000e+00]], dtype=np.float64)
+#H = np.array([[1.02245593e+00, 1.88124298e-02, -1.56993272e+01],
 #              [1.85308898e-03, 1.02371112e+00, -4.03306145e+00],
 #              [2.25162696e-06, 2.43380579e-05, 1.00000000e+00]], dtype=np.float64)
 
@@ -222,8 +221,8 @@ else:
 # ==== Konfiguration Kamera ====
 
 fps = 250
-save_dir = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img"  # TODO
-save_dir_messpunkte = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte"  # TODO
+save_dir = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img" # TODO
+save_dir_messpunkte = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte" # TODO
 frame = 0
 t_last = time.perf_counter()
 
@@ -239,7 +238,7 @@ cam.ExposureTime.Value = 3500  # Belichtungszeit in Mikrosekunden TODO
 
 cam.AcquisitionFrameRateEnable.Value = True
 cam.AcquisitionFrameRate.Value = fps
-cam.PixelFormat.Value = 'Mono8'  # bildformat für übertragung an pc 'BayerRG8' # 'RGB8' # 'Mono8'
+cam.PixelFormat.Value = 'Mono8' # bildformat für übertragung an pc 'BayerRG8' # 'RGB8' # 'Mono8'
 
 # RIO Kamera setzten
 cam.Width.Value = 1432
@@ -247,15 +246,14 @@ cam.Height.Value = 900
 cam.OffsetX.Value = 24
 cam.OffsetY.Value = 96
 
-
 # Klasse, die auf Ergebnisse der Kamera reagiert
 class ImageHandler(py.ImageEventHandler):
     def __init__(self):
-        super().__init__()  # ruft Konstruktor der Pylon-Basisklasse auf
-        self.img = None  # erzeugt Variable zum Speichern von BIldern
-        self.lock = threading.Lock()  # Sperre, um gleichzeitige Zugriffe von verschiedenen Threads zu verhindern
-        self.new_image = False  # wird true gesetzt sobald neues bild verfügbar ist # Flag, das anzeigt, ob neues ungelesenes Bild bereitsteht
-        self.exposure_start = 0  # Speichert Zeitstempel des letzten verarbeiteten Bildes
+        super().__init__() # ruft Konstruktor der Pylon-Basisklasse auf
+        self.img = None # erzeugt Variable zum Speichern von BIldern
+        self.lock = threading.Lock() # Sperre, um gleichzeitige Zugriffe von verschiedenen Threads zu verhindern
+        self.new_image = False # wird true gesetzt sobald neues bild verfügbar ist # Flag, das anzeigt, ob neues ungelesenes Bild bereitsteht
+        self.exposure_start = 0 #Speichert Zeitstempel des letzten verarbeiteten Bildes
 
     def OnImageGrabbed(self, camera, grabResult):
         """ we get called on every image
@@ -266,53 +264,49 @@ class ImageHandler(py.ImageEventHandler):
         """
         # Methode wird automatisch aufgerufen, sobald Kamera ein Bild rertig belichtet hat
         try:
-            if grabResult.GrabSucceeded():  # Prüft ob Bild fehlerfrei von Kamera übertragen
-                with self.lock:  # Sperrt Zugriff für andere Threads während die Daten kopiert werden
-                    exposure_start_now = grabResult.TimeStamp  # hardware-Zeitstempeö der aktuellen Belichtung
-                    if exposure_start_now != self.exposure_start:  # prüft, ob es sich wirklich um ein neues Bild handelt
+            if grabResult.GrabSucceeded(): #Prüft ob Bild fehlerfrei von Kamera übertragen
+                with self.lock: #Sperrt Zugriff für andere Threads während die Daten kopiert werden
+                    exposure_start_now = grabResult.TimeStamp # hardware-Zeitstempeö der aktuellen Belichtung
+                    if exposure_start_now != self.exposure_start: #prüft, ob es sich wirklich um ein neues Bild handelt
                         # check image contents
-                        self.img = grabResult.Array  # kopiert Pixel-DAten des Bildes in die Variable self.img
-                        self.new_image = True  # markiert, dass Pixeldaten zur Verarbeitung bereit liegen
-                        self.exposure_start = exposure_start_now  # aktualisiert Zeitsempel für den nächsten Vergleich
-                        self.timestamp = grabResult.TimeStamp  # speichert Zeitstempel für die spätere Auswertung im Hauptthread
+                        self.img = grabResult.Array #kopiert Pixel-DAten des Bildes in die Variable self.img
+                        self.new_image = True # markiert, dass Pixeldaten zur Verarbeitung bereit liegen
+                        self.exposure_start = exposure_start_now #aktualisiert Zeitsempel für den nächsten Vergleich
+                        self.timestamp = grabResult.TimeStamp #speichert Zeitstempel für die spätere Auswertung im Hauptthread
         except Exception as e:
-            traceback.print_exc()  # Fehlermeldung, falls was schiefgelaufen ist
-
+            traceback.print_exc() #Fehlermeldung, falls was schiefgelaufen ist
 
 def BackGroundLoopSample():
     # Hauptschleife für die Bidlaufnahme und -verarbeitung
-    global frame, save_dir, t_last, t_diff_list, img_timestamp_list, sleep_time_list, img_counter  # deklariert globale Variablen, die innerhalb der Funktion genutzt oder verändert werden
+    global frame, save_dir, t_last, t_diff_list, img_timestamp_list, sleep_time_list, img_counter #deklariert globale Variablen, die innerhalb der Funktion genutzt oder verändert werden
     if img_list_on:
-        global img_list  # macht die Liste für die Bildspeicherung global und verfügbar, falls aktiviert
-    handler = ImageHandler()  # erzeugt Instanz des oben definierten Handlers
+        global img_list #macht die Liste für die Bildspeicherung global und verfügbar, falls aktiviert
+    handler = ImageHandler() #erzeugt Instanz des oben definierten Handlers
     # register with the pylon loop
-    cam.RegisterImageEventHandler(handler, py.RegistrationMode_ReplaceAll,
-                                  py.Cleanup_None)  # registriert den HAndler bei der Kamera, damit "OnImageGrabbed" aufgerufen wird
+    cam.RegisterImageEventHandler(handler, py.RegistrationMode_ReplaceAll, py.Cleanup_None) #registriert den HAndler bei der Kamera, damit "OnImageGrabbed" aufgerufen wird
 
     # cam.StartGrabbingMax( 100, py.GrabStrategy_LatestImages, py.GrabLoop_ProvidedByInstantCamera) # fetch n images with background loop
-    cam.StartGrabbing(py.GrabStrategy_LatestImages,
-                      py.GrabLoop_ProvidedByInstantCamera)  # startet grabbing bis abbruch # startet kontinuierlichen Aufnahmeprozess der Kamera im Hintergrund
-    threading.Thread(target=stop_grabbing, args=(cam,),
-                     daemon=True).start()  # thread um Messung über enter zu beenden #starten separaten Thread, der auf die Enter-Taste wartet, um die Messung zu stoppen
+    cam.StartGrabbing(py.GrabStrategy_LatestImages, py.GrabLoop_ProvidedByInstantCamera) # startet grabbing bis abbruch # startet kontinuierlichen Aufnahmeprozess der Kamera im Hintergrund
+    threading.Thread(target=stop_grabbing, args=(cam,), daemon=True).start() # thread um Messung über enter zu beenden #starten separaten Thread, der auf die Enter-Taste wartet, um die Messung zu stoppen
 
-    try:  # startet Hauptblock für die Verarbeitungsschleifen
-        while cam.IsGrabbing():  # läuft so lange, wie die Kamera im AUfnahmemodus ist
-            start_time = time.perf_counter()  # hält den exakten Startzeitpunkt dieses Schleifenduchlaufs fest
-            with handler.lock:  # sperrt Zugriff, um sicher auf die Daten des Hintergrund-Threads zuzugreifen (handler. = ImageHandler(), l.284
-                if handler.new_image:  # prüft, ob Handler nSEIT DEM LETZTEN DURCHLAUF ein neues Bild empfangen hat
+    try: #startet Hauptblock für die Verarbeitungsschleifen
+        while cam.IsGrabbing(): # läuft so lange, wie die Kamera im AUfnahmemodus ist
+            start_time = time.perf_counter() # hält den exakten Startzeitpunkt dieses Schleifenduchlaufs fest
+            with handler.lock: #sperrt Zugriff, um sicher auf die Daten des Hintergrund-Threads zuzugreifen (handler. = ImageHandler(), l.284
+                if handler.new_image: #prüft, ob Handler nSEIT DEM LETZTEN DURCHLAUF ein neues Bild empfangen hat
                     # Debug Timestamps
                     if debug_on:
-                        t_now = time.perf_counter()  # nimmt die aktuelle Zeit für Debugging-Zwecke auf
-                        t_diff = t_now - t_last  # Zykluszeit zwischen dem letzten und dem aktuellen Bild
-                        t_last = t_now  # aktuelle Zeit für nächsten Durchlauf
-                        t_diff_list.append(t_diff)  # fügt ZyklusZEIT zur Liste für spätere Analyse hinzu
+                        t_now = time.perf_counter() #nimmt die aktuelle Zeit für Debugging-Zwecke auf
+                        t_diff = t_now - t_last # Zykluszeit zwischen dem letzten und dem aktuellen Bild
+                        t_last = t_now #aktuelle Zeit für nächsten Durchlauf
+                        t_diff_list.append(t_diff) #fügt ZyklusZEIT zur Liste für spätere Analyse hinzu
 
                     # ==== Grab image ====
-                    img_mono_raw = handler.img  # holt rohen Pixeldaten aus dem HAndler ab
+                    img_mono_raw = handler.img #holt rohen Pixeldaten aus dem HAndler ab
 
-                    timestamp_img = handler.timestamp  # kopiert den Hardware-ZEitstempel des aktuellen Bildes
+                    timestamp_img = handler.timestamp #kopiert den Hardware-ZEitstempel des aktuellen Bildes
                     if debug_on:
-                        img_timestamp_list.append(timestamp_img)  # speichert hardware-zeitstempel in globaler Liste
+                        img_timestamp_list.append(timestamp_img) # speichert hardware-zeitstempel in globaler Liste
 
                     # ==== Mapping ====
                     # H neu bestimmen: TODO
@@ -339,36 +333,34 @@ def BackGroundLoopSample():
 
                         pfad = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger"
                         name_img_sve = f"img_{img_counter}.png"
-                        cv2.imwrite(os.path.join(pfad, name_img_sve), img_rgb)  # schreibt das Bild auf Festplatte
-                        img_counter += 1  # counter wird benutzt, damit nicht "auffällt", wenn frames gedropped wurden. Sonst hätte man ja auch frame-index nutzen können
+                        cv2.imwrite(os.path.join(pfad, name_img_sve), img_rgb) #schreibt das Bild auf Festplatte
+                        img_counter += 1 # counter wird benutzt, damit nicht "auffällt", wenn frames gedropped wurden. Sonst hätte man ja auch frame-index nutzen können
                         # DIESE BILDER WERDEN NICHT GLEICHZEITIG AUCH BILD-VERARBEITET!!! (nur remapped)
 
                     # ==== CV für ein Bild ====
-                    run_cv(img_mono, timestamp_img)  # eigentliche Bildverarbeitungs-Logik (YOLO, Graycode)
+                    run_cv(img_mono, timestamp_img) # eigentliche Bildverarbeitungs-Logik (YOLO, Graycode)
 
                     if img_list_on:
-                        img_list.append(
-                            img_mono_raw)  # hier werden die ROHBILDER dann in Liste gespeichert!! Nicht das bereits gemappte Bild!!
+                        img_list.append(img_mono_raw) # hier werden die ROHBILDER dann in Liste gespeichert!! Nicht das bereits gemappte Bild!!
 
-                    handler.new_image = False  # setzt das Flag zurück, damit auf das nächste Bild gewartet wird
+                    handler.new_image = False # setzt das Flag zurück, damit auf das nächste Bild gewartet wird
 
                     # berechnet wie lange die bisherige Verarbeitung gedauert hat
                     # TODO ist das überhaupt nötig?? Reicht handler.new_image?
                     dif_time = time.perf_counter() - start_time
-                    if dif_time < 1 / fps:  # prüft ob noch Zeit bis zur Ziel-Framerate übrig ist
-                        sleep_time = 1 / fps - dif_time  # berechnet die genauer Dauer, die gewartet werden muss
+                    if dif_time < 1 / fps: # prüft ob noch Zeit bis zur Ziel-Framerate übrig ist
+                        sleep_time = 1 / fps - dif_time # berechnet die genauer Dauer, die gewartet werden muss
                         # time.sleep(dif_time)
                         # time.sleep(sleep_time)
-                        perf_sleep(sleep_time)
-                        sleep_time_list.append(sleep_time)
+                        perf_sleep(sleep_time) # pausiert das Programm präzise, um die gewünschte FPS einzuhalten
+                        sleep_time_list.append(sleep_time) # protokolliert die Wartezeit
                     else:
-                        sleep_time_list.append(0)
+                        sleep_time_list.append(0) # protokolliert Null, falls Verarbeitung bereits zu lange dauert
     finally:
         cam.StopGrabbing()
         cam.DeregisterImageEventHandler(handler)
 
     return 0
-
 
 def CV_stange(img, pos_t, x_line, idx_stange, img_plot_messpunkte_gray):
     # Line entlang stangenmitte
@@ -386,7 +378,6 @@ def CV_stange(img, pos_t, x_line, idx_stange, img_plot_messpunkte_gray):
     angle_mess_corrected = np.mod(angle_mess - 307, 360)
     # TODO für jede stage Offsetkorrektur
     return angle_mess_corrected, angle_gray_corrected, angle_gray_cut_corrected, phase_corrected, translation_corr, translation_corr_interpoliert
-
 
 # [bosnakFastReliableAlternative2020]
 # o_m = 0 # offset distance between the origin of the marker sequence M and the origin of the angular pattern (cameraposition dependen -> calibration needed)
@@ -463,7 +454,6 @@ def cv_rot_trans(line, y_trans, img, x_line, idx_stange, img_plot_messpunkte_gra
     return decode_grycode(gray_code_cut) / (2 ** (n_ph - 2)) * 360, decode_grycode(gray_code) / (2 ** (
         n_ph)) * 360, phase_main_frequenz_1, angle_final, translation_corr, translation_corr_interpoliert  # , angle_vernier_2
 
-
 # Erstellt plots der Ergebnisse
 def plot_angle(name_stange):
     global stangen_namen_arr, messwerte_stangen, messwerte_stangen
@@ -484,21 +474,20 @@ def plot_angle(name_stange):
     if yolo_on:
         ax3.plot(trans_mess, label="Translation Yolo")
     if corr_on:
-        # ax3.plot(translation_corr, label="Translation Korrelation")
+        #ax3.plot(translation_corr, label="Translation Korrelation")
         ax3.plot(translation_corr_interpoliert, label="Translation Korrelation")
     # ax3.plot(1, label="test")
     ax3.legend()
     ax3.grid(True)
 
-
 # Kombiniert Ergebnis von Graycode mit Ergebnis der Phasenverschiebung (DFT)
 def combine_angle_gray_phase_v4(gray_code, phase):
-    gray_code_cut = gray_code >> 2  # 3 bit Graycode
-    angle_gray_cut = decode_grycode(gray_code_cut) / (2 ** n_b) * 360  # Skalierung
-    angle_gray = decode_grycode(gray_code) / (2 ** n_ph) * 360  # Skalierung
+    gray_code_cut = gray_code >> 2 # 3 bit Graycode
+    angle_gray_cut = decode_grycode(gray_code_cut) / (2 ** n_b) * 360 # Skalierung
+    angle_gray = decode_grycode(gray_code) / (2 ** n_ph) * 360 # Skalierung
 
-    phase_shift = phase + 3.7197203970856743  # korrektur verschiebung der Phase
-    phase_wraped = wrap_to(phase_shift, -8, 8)  # wrap auf gewünschten wertebereich
+    phase_shift = phase + 3.7197203970856743 # korrektur verschiebung der Phase
+    phase_wraped = wrap_to(phase_shift, -8, 8) # wrap auf gewünschten wertebereich
     phase_scaled = phase_wraped / 8 * 45 / 2  # skalierung phase
 
     # Korrektur falls winkel 45 grad zu groß ist
@@ -515,11 +504,9 @@ def combine_angle_gray_phase_v4(gray_code, phase):
 
     return angle_combined, phase_corrected
 
-
 count_img_messpunkte = 0
 count_show_angle = 0
 show_angle = 0
-
 
 # Bildverarbeitung von img
 def run_cv(img, timestamp_img):
@@ -611,7 +598,6 @@ def run_cv(img, timestamp_img):
             count_show_angle += 1
     count_img_messpunkte += 1
 
-
 # Funktion um H neu zu bestimmen
 def get_H(img_mono):
     global cam_px_height, cam_px_width
@@ -657,7 +643,6 @@ def get_H(img_mono):
 
     return H
 
-
 # n punkte in img wähle
 def pick_points(img, n):
     pos = []
@@ -682,7 +667,6 @@ def pick_points(img, n):
     cv2.destroyAllWindows()
 
     return pos
-
 
 def pick_points(img, n):
     """
@@ -715,7 +699,6 @@ def pick_points(img, n):
     cv2.destroyAllWindows()
     return points
 
-
 def show_img(img, name=" "):
     global scale, gamma
     h, w = img.shape[:2]
@@ -723,7 +706,6 @@ def show_img(img, name=" "):
     look_up = np.array([((i / 255.0) ** gamma) * 255 for i in range(256)]).astype("uint8")
     img_bright = cv2.LUT(img_scaled, look_up)
     cv2.imshow(name, img_bright)
-
 
 # Position Translationsmarker entlang line finden über Kreuzkorrelation
 def find_barcode(line, barcode_pattern):
@@ -780,17 +762,16 @@ def find_barcode(line, barcode_pattern):
 
     return pos, pos_int
 
-
 # Messergebnisse in csv datei speichern
 def speichere_stangen_messwerte(stange_name, messwerte_stangen, messwerte_namen_arr):
     zeit_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    dateiname = rf"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\messwerte_{stange_name}_{zeit_str}.csv"  # TODO speicherort csv datei
+    dateiname = rf"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\messwerte_{stange_name}_{zeit_str}.csv" # TODO speicherort csv datei
     werte_dict = messwerte_stangen[stange_name]
     zeilen_anzahl = max(len(liste) for liste in werte_dict.values())
 
     with open(dateiname, "w", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(messwerte_namen_arr)  # Spaltennamen
+        writer.writerow(messwerte_namen_arr) # Spaltennamen
 
         for i in range(zeilen_anzahl):
             row = []
@@ -801,12 +782,10 @@ def speichere_stangen_messwerte(stange_name, messwerte_stangen, messwerte_namen_
                     row.append("")
             writer.writerow(row)
 
-
 # funktion zum beenden der Messung
 def stop_grabbing(cam):
     input("Enter zum beenden")
     cam.StopGrabbing()
-
 
 # statt live bilder der kamer werden hier gespeicherte bilder verwendet
 def read_img(path):
@@ -821,41 +800,36 @@ def read_img(path):
                 img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_NEAREST)
             run_cv(img_mono, 0)
 
-
 # Phasenverschiebung über DFT bestimmen
 # wenn Pixelbreite w von Muster (breite ein weißer und ein schwarzer streifen) bekannt -> f = 1/w
 # wenn k aus FFT -> f = k/N
 # N ist breite des auschnitttes in pixel
 def phase_of_main_frequenz(line, f):
-    line_ac = line - line.mean()  # Gleichanteil entfernen
-    window = triang(len(line_ac))  # Fensterfunktion
+    line_ac = line - line.mean() # Gleichanteil entfernen
+    window = triang(len(line_ac)) # Fensterfunktion
     line_window = line_ac * window
     n = np.arange(len(line_ac))
-    dft_f = np.dot(line_window, np.exp(-2j * np.pi * f * n))  # DFT
-    phase_f = np.angle(dft_f)  # Phase aus DFT
+    dft_f = np.dot(line_window, np.exp(-2j * np.pi * f * n)) # DFT
+    phase_f = np.angle(dft_f) # Phase aus DFT
     shift_f = (- phase_f) / (2 * np.pi * f)
     return systematic_shift_correction_cos(shift_f, f)
 
-
 def systematic_shift_correction_cos(shift, f):
-    shift_mod = np.mod(shift, 1 / f)  # auf gewünschten bereich wrappen
-    corrected = shift_mod + 0.3 * math.cos(
-        2 * np.pi * f * shift_mod * f + 1)  # Korrektur des Systematischen fehlers der DFT
+    shift_mod = np.mod(shift, 1/f) # auf gewünschten bereich wrappen
+    corrected = shift_mod + 0.3 * math.cos(2 * np.pi * f * shift_mod * f + 1) # Korrektur des Systematischen fehlers der DFT
     return corrected
-
 
 # Graycode in Binärzahl umrechnen (von Wikipedia)
 def decode_grycode(gray_code):
-    res = gray_code
+    res  = gray_code
     mask = gray_code  # Die Bitmaske ist der Gray-Code res mit einer Rechtsverschiebung der Bits
 
-    while (mask):  # Solange nicht alle gesetzten Bits nach rechts verschoben sind und der Wert ungleich 0 ist ...
-        mask >>= 1  # Rechtsverschiebung um 1 Bit
-        res ^= mask  # Exklusives Oder mit der Bitmaske
+    while (mask):           # Solange nicht alle gesetzten Bits nach rechts verschoben sind und der Wert ungleich 0 ist ...
+        mask >>= 1          # Rechtsverschiebung um 1 Bit
+        res  ^= mask        # Exklusives Oder mit der Bitmaske
     return res
 
-
-# TODO nicht rekursiv?
+#TODO nicht rekursiv?
 def wrap_to(val, min, max):
     range = max - min
     if val > max:
@@ -865,27 +839,24 @@ def wrap_to(val, min, max):
     else:
         return val
 
-
 # von Janosch
 def perf_sleep(seconds):
     clk = time.perf_counter()
-    if seconds > 5e-3:  # um aufrufe von perf_counter zu reduzieren: 1e-3
+    if seconds > 5e-3: # um aufrufe von perf_counter zu reduzieren: 1e-3
         time.sleep(seconds - 5e-3)
     while (time.perf_counter() - clk) < seconds:
         continue
-
 
 # ==== Main-Programm ====
 # TODO main-funktion
 if use_cam_on:
     # Liveaufnahmen
     # cProfile.run("BackGroundLoopSample()") # um Laufzeiten der funktionen zu messen
-    BackGroundLoopSample()  # ruft grabbing-loop auf
+    BackGroundLoopSample() # ruft grabbing-loop auf
     cam.StopGrabbing()
 else:
     # bilder aus ordner laden
-    read_img(
-        r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146")  # TODO ordner in dem bilder gespeichert sind
+    read_img(r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
 
 # bilder und messergebnisse speichern
 if save_img:
@@ -912,8 +883,7 @@ if plot_on:
     plt.show()
 
 if save_messergebnisse and plot_on:
-    speichere_stangen_messwerte("Keeper_W", messwerte_stangen,
-                                messwerte_namen_arr)  # TODO für die angegebene stangen werden daten in csv datei gespeichert
+    speichere_stangen_messwerte("Keeper_W", messwerte_stangen, messwerte_namen_arr) # TODO für die angegebene stangen werden daten in csv datei gespeichert
 # "Keeper_B":1,
 #             "Defense_B":2,
 #             "Offense_W":3,
@@ -923,17 +893,15 @@ if save_messergebnisse and plot_on:
 #             "Defense_W":2,
 #             "Keeper_W":1
 if debug_on:
-    print(
-        "Zeit zwischen zwei Bildern in schleife gemessen [s]:")  # zeit zwischen zwei durchläufen in grabbing loop gemessen
+    print("Zeit zwischen zwei Bildern in schleife gemessen [s]:") # zeit zwischen zwei durchläufen in grabbing loop gemessen
     print(t_diff_list)
     t_diff_list.pop(0)
     print(f"Maximaler Zyklus: {max(t_diff_list)} s")
     print(f"Minimaler Zyklus: {min(t_diff_list)} s")
     print(f"Durchschnittlicher Zyklus: {np.mean(t_diff_list)} s")
     diffs = [img_timestamp_list[i + 1] - img_timestamp_list[i] for i in range(len(img_timestamp_list) - 1)]
-    print(
-        "zeit zwischen startzeitpunkten exposure time [ns]")  # zeit zwischen begin exporsuretime zwischen zwei aufeinanderfolgendenen bildern (von kamera)
+    print("zeit zwischen startzeitpunkten exposure time [ns]")  # zeit zwischen begin exporsuretime zwischen zwei aufeinanderfolgendenen bildern (von kamera)
     print(diffs)
-    print("Sleep Time [s]")  # zeit die gewartet wurde
+    print("Sleep Time [s]") # zeit die gewartet wurde
     sleep_time_list.pop(0)
     print(sleep_time_list)

@@ -1,2 +1,32 @@
-use:
-  run_template.yaml
+#schema_version: "1"                 # project-specific: fsss schema versioning
+#
+#device:
+#  kind: basler_pylon                # project-specific vocabulary
+#  serial_number: null               # standard: GenICam DeviceInfo SerialNumber (concept)
+#
+#  pixel_format: Mono8               # standard: GenICam SFNC PixelFormat (concept)
+#  exposure_time_us: 2000            # standard: GenICam SFNC ExposureTime (concept, µs normalized)
+#  acquisition_fps: 220              # standard: GenICam SFNC AcquisitionFrameRate (concept)
+#
+#  roi: null                         # standard: GenICam SFNC ROI nodes (concept)
+#
+#  buffer_count: 20                  # implementation-specific: pylon runtime buffering
+#
+#storage:
+#  save_png: true                    # project-specific: fsss_raw_storage
+#  png_compress_level: 3             # project-specific: encoding policy
+#  write_index_csv: true             # project-specific: fsss_raw_storage
+#  flush_every_n: 200                # project-specific: durability policy
+#
+#max_frames: 10000                   # project-specific stop condition
+#max_duration_s: null                # project-specific stop condition
+#
+#preview: false                      # project-specific
+#debug: false                        # project-specific
+
+# configs/acquisition/active.yaml
+# project-specific: acquisition preset pointer (keeps IDE workflow simple)
+
+stream_config: configs/acquisition/stream.yaml
+camera_config: configs/acquisition/basler_camera.yaml
+

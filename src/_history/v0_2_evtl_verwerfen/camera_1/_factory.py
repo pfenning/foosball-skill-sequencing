@@ -1,3 +1,8 @@
+"""
+Nicht benutzt, da das nur notwendig ist, um die Kamera zu kalibrieren!!
+"""
+
+
 """camera_1.factory
 
 Canonical construction helpers for camera devices.

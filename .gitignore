@@ -5,11 +5,14 @@ build/
 dist/
 wheels/
 *.egg-info
+paths_local.yaml
 
 # Virtual environments
 .venv
 .env
 /isaac_sim.pth
 /history/
-/src/foosball_skill_sequencing/v0_1_evtl_verwerfen/tests/
+/src/foosball_skill_sequencing/history/v0_1_evtl_verwerfen
+/src/foosball_skill_sequencing/history/v0_2_evtl_verwerfen
 /configs/paths_local.json
+/src/foosball_skill_sequencing/history/
