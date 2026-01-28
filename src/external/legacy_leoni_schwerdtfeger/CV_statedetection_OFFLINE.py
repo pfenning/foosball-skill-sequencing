@@ -262,26 +262,26 @@ class ImageHandler(py.ImageEventHandler):
         self.exposure_start = 0  # Speichert Zeitstempel des letzten verarbeiteten Bildes
 
     # WIRD NICHTMAL BENUTZT
-    def OnImageGrabbed(self, camera, grabResult):
-        """ we get called on every image
-            !! this code is run in a pylon thread context
-            always wrap your code in the try .. except to capture
-            errors inside the grabbing as this can't be properly reported from
-            the background thread to the foreground python code
-        """
-        # Methode wird automatisch aufgerufen, sobald Kamera ein Bild rertig belichtet hat
-        try:
-            if grabResult.GrabSucceeded():  # Prüft ob Bild fehlerfrei von Kamera übertragen
-                with self.lock:  # Sperrt Zugriff für andere Threads während die Daten kopiert werden
-                    exposure_start_now = grabResult.TimeStamp  # hardware-Zeitstempeö der aktuellen Belichtung
-                    if exposure_start_now != self.exposure_start:  # prüft, ob es sich wirklich um ein neues Bild handelt
-                        # check image contents
-                        self.img = grabResult.Array  # kopiert Pixel-DAten des Bildes in die Variable self.img
-                        self.new_image = True  # markiert, dass Pixeldaten zur Verarbeitung bereit liegen
-                        self.exposure_start = exposure_start_now  # aktualisiert Zeitsempel für den nächsten Vergleich
-                        self.timestamp = grabResult.TimeStamp  # speichert Zeitstempel für die spätere Auswertung im Hauptthread
-        except Exception as e:
-            traceback.print_exc()  # Fehlermeldung, falls was schiefgelaufen ist
+    # def OnImageGrabbed(self, camera, grabResult):
+    #     """ we get called on every image
+    #         !! this code is run in a pylon thread context
+    #         always wrap your code in the try .. except to capture
+    #         errors inside the grabbing as this can't be properly reported from
+    #         the background thread to the foreground python code
+    #     """
+    #     # Methode wird automatisch aufgerufen, sobald Kamera ein Bild rertig belichtet hat
+    #     try:
+    #         if grabResult.GrabSucceeded():  # Prüft ob Bild fehlerfrei von Kamera übertragen
+    #             with self.lock:  # Sperrt Zugriff für andere Threads während die Daten kopiert werden
+    #                 exposure_start_now = grabResult.TimeStamp  # hardware-Zeitstempeö der aktuellen Belichtung
+    #                 if exposure_start_now != self.exposure_start:  # prüft, ob es sich wirklich um ein neues Bild handelt
+    #                     # check image contents
+    #                     self.img = grabResult.Array  # kopiert Pixel-DAten des Bildes in die Variable self.img
+    #                     self.new_image = True  # markiert, dass Pixeldaten zur Verarbeitung bereit liegen
+    #                     self.exposure_start = exposure_start_now  # aktualisiert Zeitsempel für den nächsten Vergleich
+    #                     self.timestamp = grabResult.TimeStamp  # speichert Zeitstempel für die spätere Auswertung im Hauptthread
+    #     except Exception as e:
+    #         traceback.print_exc()  # Fehlermeldung, falls was schiefgelaufen ist
 
 def stop_grabbing_on_enter(cam):
     input("Press ENTER to stop grabbing...\n")
@@ -387,26 +387,26 @@ def BackGroundLoopSample():
             finally:
                 grabResult.Release()
 
-            # # Sleep nach Verarbeitung:
-            # #       auf fps takten, framewise!
-            # if len(ts_host_receive_list) == 1:
-            #     # erste Deadline bzgl erstem Empfang
-            #     next_deadline = ts_host_receive_list[0] + period  # SEKUNDEN, float
-            #     # an Fkt binden
-            #     BackGroundLoopSample._next_deadline = next_deadline
-            # else:
-            #     next_deadline = BackGroundLoopSample._next_deadline
-
-            # now = time.perf_counter()                           # SEKUNDEN, float
-            # remaining = next_deadline - now                     # SEKUNDEN, float
-            # if remaining > 0:
-            #     perf_sleep(remaining)
-            #     # time.sleep(remaining)
-            #     sleep_time_list.append(remaining)
-            # else:
-            #     sleep_time_list.append(0.0)
-
-            # BackGroundLoopSample._next_deadline = next_deadline + period
+                    # # Sleep nach Verarbeitung:
+                    # #       auf fps takten, framewise!
+                    # if len(ts_host_receive_list) == 1:
+                    #     # erste Deadline bzgl erstem Empfang
+                    #     next_deadline = ts_host_receive_list[0] + period  # SEKUNDEN, float
+                    #     # an Fkt binden
+                    #     BackGroundLoopSample._next_deadline = next_deadline
+                    # else:
+                    #     next_deadline = BackGroundLoopSample._next_deadline
+                    #
+                    # now = time.perf_counter()                           # SEKUNDEN, float
+                    # remaining = next_deadline - now                     # SEKUNDEN, float
+                    # if remaining > 0:
+                    #     perf_sleep(remaining)
+                    #     # time.sleep(remaining)
+                    #     sleep_time_list.append(remaining)
+                    # else:
+                    #     sleep_time_list.append(0.0)
+                    #
+                    # BackGroundLoopSample._next_deadline = next_deadline + period
     finally:
         cam.StopGrabbing()
 
@@ -728,37 +728,37 @@ def pick_points(img, n):
 
     return pos
 
-
-def pick_points(img, n):
-    """
-    Zeigt das Bild auf 50% Größe und erlaubt dem Benutzer, n Punkte auszuwählen.
-    Gibt eine Liste von (x, y)-Koordinaten im Originalbild zurück.
-    """
-    scale = 0.5
-    h, w = img.shape[:2]
-    img_small = cv2.resize(img, (int(w * scale), int(h * scale)))
-    points = []
-
-    def mouse_callback(event, x, y, flags, param):
-        if event == cv2.EVENT_LBUTTONDOWN and len(points) < n:
-            orig_x = int(x / scale)
-            orig_y = int(y / scale)
-            points.append((orig_x, orig_y))
-            cv2.circle(img_bright, (x, y), 5, (0, 0, 255), -1)
-            cv2.imshow("Pick points", img_bright)
-
-    gamma = 0.3  # <1 = heller, >1 = dunkler
-    look_up = np.array([((i / 255.0) ** gamma) * 255 for i in range(256)]).astype("uint8")
-    img_bright = cv2.LUT(img_small, look_up)
-    # 2
-    cv2.imshow("Pick points", img_bright)
-    cv2.setMouseCallback("Pick points", mouse_callback)
-
-    while len(points) < n:
-        cv2.waitKey(1)
-
-    cv2.destroyAllWindows()
-    return points
+#
+# def pick_points(img, n):
+#     """
+#     Zeigt das Bild auf 50% Größe und erlaubt dem Benutzer, n Punkte auszuwählen.
+#     Gibt eine Liste von (x, y)-Koordinaten im Originalbild zurück.
+#     """
+#     scale = 0.5
+#     h, w = img.shape[:2]
+#     img_small = cv2.resize(img, (int(w * scale), int(h * scale)))
+#     points = []
+#
+#     def mouse_callback(event, x, y, flags, param):
+#         if event == cv2.EVENT_LBUTTONDOWN and len(points) < n:
+#             orig_x = int(x / scale)
+#             orig_y = int(y / scale)
+#             points.append((orig_x, orig_y))
+#             cv2.circle(img_bright, (x, y), 5, (0, 0, 255), -1)
+#             cv2.imshow("Pick points", img_bright)
+#
+#     gamma = 0.3  # <1 = heller, >1 = dunkler
+#     look_up = np.array([((i / 255.0) ** gamma) * 255 for i in range(256)]).astype("uint8")
+#     img_bright = cv2.LUT(img_small, look_up)
+#     # 2
+#     cv2.imshow("Pick points", img_bright)
+#     cv2.setMouseCallback("Pick points", mouse_callback)
+#
+#     while len(points) < n:
+#         cv2.waitKey(1)
+#
+#     cv2.destroyAllWindows()
+#     return points
 
 
 def show_img(img, name=" "):
@@ -988,3 +988,5 @@ if debug_on:
     #loop-start-ts: {ts_host_receive_list} \n
     print("MaxNumBuffer: ", cam.MaxNumBuffer.GetValue())
 
+# ACHTUNG
+        # solang "delta_cam_list" ungefähr um die 4ms beträgt, wurden KEINE frames gedropped!! Sonst wären Einträge ein Vielfaches von 4!!
