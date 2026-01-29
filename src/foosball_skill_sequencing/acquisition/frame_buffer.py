@@ -1,5 +1,3 @@
-# src/foosball_skill_sequencing/acquisition/frame_buffer.py
-from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional, Tuple
 import numpy as np

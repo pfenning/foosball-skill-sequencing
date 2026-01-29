@@ -1,0 +1,67 @@
+## ALLE DATEN, DIE SPEZIFISCH FÜR DIE BASLER KAMERA SIND!
+
+basler_camera_config:  # https://docs.baslerweb.com/aca1440-220uc#aca1440-220uc
+    model: "acA1440-220uc"
+    series: "ace USB 3.0"
+    serial number: None # if necessary for choosing a specific camera, name as str
+    resolution: "1.6 MP"
+    sensor_characteristics:
+        model_name: "Sony IMX273LQR-C"
+        method: "Progressive scan CMOS"
+        shutter: "global" # TODO Leoni
+        scan_type: "progressive"  # TODO
+        format: "1/2.9\""
+        effective_sensor_diagonal: 6.3  # mm
+    pixel:
+        size:
+            um_x: 3.45
+            um_y: 3.45  # TODO so mikrometer??
+        format:  # TODO: auf Website nachgucken, wie besser machen
+            MonoXX: "Mono8"  # Mono10, Mono12p # Mono8=Graustufen # TODO wie gibt man das richtig an?
+            BayerXXYY: ["BG10","GR12"]  # BayerRGB=Bayer-Rohdaten
+            YCbCrYYY: None  # YUVXXX
+            RGB8: "RGB8"  # BGR8  # RGB8=8-bit RGB
+            BiColor: ["BGRG8","RGBG8"]
+    image_data_interface: "USB 3.0, nominal max. 5 Gbit/s"
+    synchronization: ["hardware trigger","software trigger","free run"]  # TODO
+    camera_power_requirements:
+        default_W: 3.3  # @ 5 VDC
+        max_W: 3.4
+    io_lines:
+        number_opto_coupled_input_lines: 1
+        number_opto_coupled_output_lines: 1
+        number_GPIO_lines: 2
+    lens_mount: "C-mount"
+    size_LxWxH:
+        without_lens_mount_connectors_mm: "29.3 x 29 x 29"
+        with_lens_mount_connectors_mm: "48.2 x 29 x 29"
+    weight_max_g: 80
+    # TODO Rest??
+    roi:
+        width: 1432
+        height: 900
+        offset_x: 24
+        offset_y: 96
+    exposure_time_micros: 3500.0
+    fps:
+        default: 227.0  # can be optimized by using different roi, exposure time or pixel format! see https://www.baslerweb.com/en/tools/frame-rate-calculator/#camera=acA1440-220uc
+        max:  # max. capability depending on Exposure Time, Pixel Format, ROI
+            BGR8: 98.28
+            BayerRG12: 147.41
+            BayerRG12p: 196.54
+            BayerRG8: 271.15
+            Mono8: 271.15
+            RGB8: 98.28
+            YCbCr422_8: 147.41
+
+    software:
+        name: "Basler pylon Software Suite"
+        version: 4.0  # or higher
+        availability: "Windows, Linux x86, Linux ARM, macOS, Android"
+        pylon:
+            retrieve_timeout_ms: 5000  # TODO ??? Wo eintragen, was ist das?
+            max_num_buffer: 10  # cam.MaxNumBuffer.GetValue()
+
+
+# ABGLEICHEN MIT GEGEBENEM basler_camera.yaml
+

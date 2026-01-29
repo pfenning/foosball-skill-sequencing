@@ -9,10 +9,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
+# camera setup
 from .camera_config import AcquisitionConfig
-from .frame_buffer import FrameBuffer
-from .raw_chunk_writer import dump_raw_chunks_and_metadata, ChunkWriteConfig
 from .basler_camera.basler_device import BaslerDevice
+# acquisition image loop
+from .frame_buffer import FrameBuffer
+# image commit to network
+from .raw_chunk_writer import dump_raw_chunks_and_metadata, ChunkWriteConfig
+
 
 
 @dataclass(frozen=True)

@@ -234,6 +234,7 @@ t_last = time.perf_counter()
 # Kamera verbinden
 cam = py.InstantCamera(py.TlFactory.GetInstance().CreateFirstDevice())
 cam.Open()
+# ---- basler_device.py
 
 # to get consistant results it is always good to start from "power-on" state
 cam.UserSetSelector.Value = "Default"
@@ -252,14 +253,14 @@ cam.OffsetX.Value = 24
 cam.OffsetY.Value = 96
 
 
-# Klasse, die auf Ergebnisse der Kamera reagiert
-class ImageHandler(py.ImageEventHandler):
-    def __init__(self):
-        super().__init__()  # ruft Konstruktor der Pylon-Basisklasse auf
-        self.img = None  # erzeugt Variable zum Speichern von BIldern
-        self.lock = threading.Lock()  # Sperre, um gleichzeitige Zugriffe von verschiedenen Threads zu verhindern
-        self.new_image = False  # wird true gesetzt sobald neues bild verfügbar ist # Flag, das anzeigt, ob neues ungelesenes Bild bereitsteht
-        self.exposure_start = 0  # Speichert Zeitstempel des letzten verarbeiteten Bildes
+# # Klasse, die auf Ergebnisse der Kamera reagiert
+# class ImageHandler(py.ImageEventHandler):
+#     def __init__(self):
+#         super().__init__()  # ruft Konstruktor der Pylon-Basisklasse auf
+#         self.img = None  # erzeugt Variable zum Speichern von BIldern
+#         self.lock = threading.Lock()  # Sperre, um gleichzeitige Zugriffe von verschiedenen Threads zu verhindern
+#         self.new_image = False  # wird true gesetzt sobald neues bild verfügbar ist # Flag, das anzeigt, ob neues ungelesenes Bild bereitsteht
+#         self.exposure_start = 0  # Speichert Zeitstempel des letzten verarbeiteten Bildes
 
     # WIRD NICHTMAL BENUTZT
     # def OnImageGrabbed(self, camera, grabResult):
@@ -331,7 +332,7 @@ def BackGroundLoopSample():
 
     try:  # startet Hauptblock für die Verarbeitungsschleifen
         print(f"Hauptblock startet jetzt")
-        while cam.IsGrabbing():
+        while cam.IsGrabbing():  # -> basler_device::iter_frames
 
 
             # blockiert bis nächster Frame verfügbar

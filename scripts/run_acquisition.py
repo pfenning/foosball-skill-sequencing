@@ -5,15 +5,19 @@ from datetime import datetime
 from pathlib import Path
 import yaml
 
+# config-setups
 from foosball_skill_sequencing.acquisition.camera_config import AcquisitionConfig
 from foosball_skill_sequencing.acquisition.basler_camera.basler_config import BaslerConfig
+# functions for acquisition itself
 from foosball_skill_sequencing.acquisition.basler_camera.basler_device import BaslerDevice
-from foosball_skill_sequencing.acquisition.frame_buffer import FrameBuffer
-from foosball_skill_sequencing.acquisition.frame_writer import RawRunWriter, FrameMeta
 from foosball_skill_sequencing.acquisition.frame_grabber import FrameGrabber
+# functions for commiting run onto network
+from foosball_skill_sequencing.acquisition.commit import commit_run_with_png_conversion
 
-from foosball_skill_sequencing.acquisition.commit import commit_run_to_network, commit_run_with_png_conversion
 
+# from foosball_skill_sequencing.acquisition.frame_buffer import FrameBuffer
+# from foosball_skill_sequencing.acquisition.frame_writer import RawRunWriter, FrameMeta
+# from foosball_skill_sequencing.acquisition.commit import commit_run_to_network
 
 def load_paths(paths_local_yaml: Path) -> tuple[Path, Path]:
     data = yaml.safe_load(paths_local_yaml.read_text(encoding="utf-8"))
@@ -21,10 +25,12 @@ def load_paths(paths_local_yaml: Path) -> tuple[Path, Path]:
     local_root = Path(data["intermediate_local_data_path"]["data_root"])
     return local_root, network_root
 
+
 def make_local_run_dir(local_root: Path, run_id: str) -> Path:
     if local_root.name.lower() == "raw":
         return local_root / run_id
     return local_root / "raw" / run_id
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -88,17 +94,20 @@ def main() -> int:
 
         return 0
 
-    else:
+    elif args.commit_raw_chunks:
         run_id = args.commit_raw_chunks
         local_run_dir = make_local_run_dir(local_root, run_id)
         dst = commit_run_with_png_conversion(
             local_run_dir=local_run_dir,
             network_root=network_root,
-            png_compression=int(args.png_compression),
+            # png_compression=int(args.png_compression),
         )
         print(f"[COMMIT] run_id={run_id} -> {dst}")
         return 0
 
+    else:
+        print(f"[ERROR] Choose: --record/--commit_raw_chunks")
+        return 0
 
 
 if __name__ == "__main__":

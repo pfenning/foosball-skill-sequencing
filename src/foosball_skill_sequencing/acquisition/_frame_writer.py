@@ -1,5 +1,3 @@
-# src/foosball_skill_sequencing/acquisition/frame_writer.py
-from __future__ import annotations
 import csv
 import json
 from dataclasses import dataclass

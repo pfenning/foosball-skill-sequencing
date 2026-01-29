@@ -4,7 +4,7 @@ kind: "basler_pylon"  # project-specific vocabulary
 
 identification:
   model: "acA1440-220uc"           # standard: GenICam device model string (concept)
-  serial_number: null              # standard: GenICam DeviceInfo SerialNumber (concept)
+  serial_number: null              # standard: GenICam DeviceInfo SerialNumber (concept) # TODO
   sensor: "Sony IMX273"            # vendor spec (Basler)
 
 sensor_characteristics:
@@ -21,7 +21,7 @@ acquisition:
     load: true                     # standard: GenICam UserSetLoad (concept)
 
   pixel_format: "Mono8"            # standard: GenICam SFNC PixelFormat (concept)
-  exposure_time_us: 3500.0         # standard: GenICam SFNC ExposureTime (concept)
+  exposure_time_micros: 3500.0         # standard: GenICam SFNC ExposureTime (concept)
   gain_db: null                    # standard: GenICam SFNC Gain (concept) | TODO if used
   gamma: null                      # standard: GenICam SFNC Gamma (concept) | TODO if used
 
@@ -33,6 +33,9 @@ acquisition:
     height: 900                    # standard: GenICam SFNC Height (concept)
     offset_x: 24                   # standard: GenICam SFNC OffsetX (concept)
     offset_y: 96                   # standard: GenICam SFNC OffsetY (concept)
+
+  retrieve_timeout_ms: 5000
+  max_num_buffer: 10  # cam.MaxNumBuffer.GetValue() delivers 10,
 
 transport:
   interface: "USB3 Vision"         # vendor/spec
