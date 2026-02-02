@@ -226,8 +226,8 @@ else:
 # ==== Konfiguration Kamera ====
 
 fps = 250
-save_dir = r"" #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img" # TODO
-save_dir_messpunkte = r"" # r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte" # TODO
+save_dir = r""# r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\test_cv\2026-02-02_09-46-28\img" # r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\cv_auswertung\img" #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img" # TODO
+save_dir_messpunkte = r""# r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\test_cv\2026-02-02_09-46-28\img\messpunkte" # r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\cv_auswertung\img_messpunkte" # r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte" # TODO
 frame = 0
 t_last = time.perf_counter()
 
@@ -884,7 +884,7 @@ def main():
         cam.StopGrabbing()
     else:
         # bilder aus ordner laden
-        read_img(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-19-05\raw_frames_png"  ) #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
+        read_img(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\raw_frames_png"  ) #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
         # read_img(r"\\data\\scratch_nobackup\\Postfächer\\Studierende\\pfenning\\foosball-skill-sequencing\\data\\raw\\runs\\2026-02-02_09-31-48\\raw_frames_png")
 
     # bilder und messergebnisse speichern

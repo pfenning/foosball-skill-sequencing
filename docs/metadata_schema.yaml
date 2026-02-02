@@ -1,67 +1,252 @@
-## ALLE DATEN, DIE SPEZIFISCH FÜR DIE BASLER KAMERA SIND!
 
-basler_camera_config:  # https://docs.baslerweb.com/aca1440-220uc#aca1440-220uc
-    model: "acA1440-220uc"
-    series: "ace USB 3.0"
-    serial number: None # if necessary for choosing a specific camera, name as str
-    resolution: "1.6 MP"
-    sensor_characteristics:
-        model_name: "Sony IMX273LQR-C"
-        method: "Progressive scan CMOS"
-        shutter: "global" # TODO Leoni
-        scan_type: "progressive"  # TODO
-        format: "1/2.9\""
-        effective_sensor_diagonal: 6.3  # mm
-    pixel:
-        size:
-            um_x: 3.45
-            um_y: 3.45  # TODO so mikrometer??
-        format:  # TODO: auf Website nachgucken, wie besser machen
-            MonoXX: "Mono8"  # Mono10, Mono12p # Mono8=Graustufen # TODO wie gibt man das richtig an?
-            BayerXXYY: ["BG10","GR12"]  # BayerRGB=Bayer-Rohdaten
-            YCbCrYYY: None  # YUVXXX
-            RGB8: "RGB8"  # BGR8  # RGB8=8-bit RGB
-            BiColor: ["BGRG8","RGBG8"]
-    image_data_interface: "USB 3.0, nominal max. 5 Gbit/s"
-    synchronization: ["hardware trigger","software trigger","free run"]  # TODO
-    camera_power_requirements:
-        default_W: 3.3  # @ 5 VDC
-        max_W: 3.4
-    io_lines:
-        number_opto_coupled_input_lines: 1
-        number_opto_coupled_output_lines: 1
-        number_GPIO_lines: 2
-    lens_mount: "C-mount"
-    size_LxWxH:
-        without_lens_mount_connectors_mm: "29.3 x 29 x 29"
-        with_lens_mount_connectors_mm: "48.2 x 29 x 29"
-    weight_max_g: 80
-    # TODO Rest??
-    roi:
-        width: 1432
-        height: 900
-        offset_x: 24
-        offset_y: 96
-    exposure_time_micros: 3500.0
-    fps:
-        default: 227.0  # can be optimized by using different roi, exposure time or pixel format! see https://www.baslerweb.com/en/tools/frame-rate-calculator/#camera=acA1440-220uc
-        max:  # max. capability depending on Exposure Time, Pixel Format, ROI
-            BGR8: 98.28
-            BayerRG12: 147.41
-            BayerRG12p: 196.54
-            BayerRG8: 271.15
-            Mono8: 271.15
-            RGB8: 98.28
-            YCbCr422_8: 147.41
+# ----------------------
+#   EXPERIMENT
+# ----------------------
+project:
+    identifier: "DOI-PLATZHALTER"
+    title:
+        german: "Erstellung eines Datensets für Robotic Skill Learning"
+        english: ""
+    type: "thesis"
+    year: "2026"
+    publisher: "TU Darmstadt"
+    institute: "Institut für Mechatronische Systeme - IMS"
+    creator:
+        name: "Inga Pfenning"
+        institute: "Mechatronics"
+        contact: "inga.pfenning@stud.tu-darmstadt.de" # TODO
+    supervisor:
+        1:
+            name: "Prof. Dr. Debora Clever"
+            contact: "" # TODO
+        2:
+            name: "Dr. Janosch Moos"
+            contact: "" # TODO
+    license:
+        name: "CC-BY-4.0"
+        date_of_reference: "January 12 2026"
+        url: "https://creativecommons.org/licenses/by/4.0/"
 
-    software:
-        name: "Basler pylon Software Suite"
-        version: 4.0  # or higher
-        availability: "Windows, Linux x86, Linux ARM, macOS, Android"
-        pylon:
-            retrieve_timeout_ms: 5000  # TODO ??? Wo eintragen, was ist das?
-            max_num_buffer: 10  # cam.MaxNumBuffer.GetValue()
+# ----------------------
+#   SOFTWARE & COMPUTING
+# ----------------------
+Backup:  # TODO
+    git_repository:
+        name: "foosball_skill_sequencing"
+        git_commit_hash: ""
+        version: ""
+        history: ""
+        weblink: "https://platzhalter.de/"
+virtual_environment_snapshot: ""
+config_snapshot: ""
+References:
+    owner: "Dr. Janosch Moos"
+    git_repository:
+        name: "Robust_NDPs_IsaacSim"
+        git_commit_hash: ""  # TODO
+        branch_base: "ASE_Dev Zwischencommit - Nach Abgabe"
+        clone_version: "1 parent 9d4617f commit 19534cd"
+        subbranches:  # TODO
+            1: "Leoni Schwerdtfeger"
+            2: Niklas Schröder
+            3: Jose Pablo Chew
+hardware:
+    setup: ""
+    GPU: ""
+    CPU: ""
+    operating_system: "Windows 11"
+#Publishing:
+#    archive_repository:
+#        name: ""
+#        version: ""
+#        publishing_date: ""
+#        weblink: "https://platzhalter.de/",  # TUdata-weblink
 
 
-# ABGLEICHEN MIT GEGEBENEM basler_camera.yaml
+# ----------------------
+#   CAMERA
+# ----------------------
+camera_1:
+    project_name_within: "BaslerDevice"
+    configuration:  # https://docs.baslerweb.com/aca1440-220uc#aca1440-220uc # TODO ABGLEICHEN MIT GEGEBENEM basler_camera.yaml
+        model: "acA1440-220uc"
+        series: "ace USB 3.0"
+        serial_number: None # if necessary for choosing a specific camera, name as str
+        resolution: "1.6 MP"
+        sensor_characteristics:
+            model_name: "Sony IMX273LQR-C"
+            method: "Progressive scan CMOS"
+            shutter: "global"
+            format: "1/2.9\""
+            effective_sensor_diagonal: 6.3  # mm
+        pixel:
+            size:
+                microm_x: 3.45  # microm = micrometer
+                microm_y: 3.45
+            format:
+                MonoXX: "Mono8"  # Mono10, Mono12p # Mono8=Graustufen # TODO wie gibt man das richtig an?
+                BayerXXYY: ["BG10","GR12"]  # BayerRGB=Bayer-Rohdaten
+                YCbCrYYY: None  # YUVXXX
+                RGB8: "RGB8"  # BGR8  # RGB8=8-bit RGB
+                BiColor: ["BGRG8","RGBG8"]
+        image_data_interface: "USB 3.0, nominal max. 5 Gbit/s"
+        synchronization: ["hardware trigger","software trigger","free run"]  # TODO
+        camera_power_requirements:
+            default_W: 3.3  # @ 5 VDC
+            max_W: 3.4
+        io_lines:
+            number_opto_coupled_input_lines: 1
+            number_opto_coupled_output_lines: 1
+            number_GPIO_lines: 2
+        lens_mount: "C-mount"
+        size_LxWxH:
+            without_lens_mount_connectors_mm: "29.3 x 29 x 29"
+            with_lens_mount_connectors_mm: "48.2 x 29 x 29"
+        weight_max_g: 80
+        roi:
+            width: 1432
+            height: 900
+            offset_x: 24
+            offset_y: 96
+        exposure_time_micros: 3500.0
+        fps:
+            default: 227.0  # can be optimized by using different roi, exposure time or pixel format! see https://www.baslerweb.com/en/tools/frame-rate-calculator/#camera=acA1440-220uc
+            max:  # max. capability depending on Exposure Time, Pixel Format, ROI
+                BGR8: 98.28
+                BayerRG12: 147.41
+                BayerRG12p: 196.54
+                BayerRG8: 271.15
+                Mono8: 271.15
+                RGB8: 98.28
+                YCbCr422_8: 147.41
 
+        software:
+            name: "Basler pylon Software Suite"
+            version: 4.0  # or higher
+            availability: "Windows, Linux x86, Linux ARM, macOS, Android"
+            pylon:
+                retrieve_timeout_ms: 5000  # TODO ???
+                max_num_buffer: 10  # cam.MaxNumBuffer.GetValue()
+
+# ----------------------
+#   FOOSBALL TABLE SETUP
+# ----------------------               # TODO
+table_setup_1:
+    project_name_within: "IMS Eigenprojekt"
+    table_configuration:
+        model: ""
+        series: ""
+        serial_number: ""
+        table_dimensions: "HxW"
+        field_dimensions: "HxW"
+        goal_dimensions: "HxW"
+        player_geometry: ""
+        rods:
+            material: ""
+            count: ""
+            dof_per_rod: 2
+            designation:
+                team_white:
+                    control: "machine"
+                    description: "[W1-W2-W5-W3]"  # arrangement analogous to the field of view of recorded frames from left to right
+                    1_bar: "W_goalkeeper"
+                    2_bar: "W_defense"
+                    5_bar: "W_midfield"
+                    3_bar: "W_striker"
+                team_black:
+                    control: "human"
+                    description: "[B3-B5-B2-B1]"
+                    1_bar: "B_goalkeeper"
+                    2_bar: "B_defense"
+                    5_bar: "B_midfield"
+                    3_bar: "B_striker"
+        bearing:
+            age: ""  # new
+            friction: ""  # perhaps not determinable
+        handle:
+            material: ""
+            dimensions: ""
+    ball:
+        model: ""
+        material: ""
+        dimensions: ""
+        mass: ""  # aus vorherigem ableitbar?
+
+# ----------------------
+#   EXPERT DESCRIPTION
+# ----------------------               # TODO
+expert_1:
+    project_name_within: "KK"
+    level: "pro"
+    dominand_hand: "right"
+    opponent: None
+expert_2:
+    project_name_within: "HC"
+    level: "expert"
+    dominand_hand: "right"
+    opponent: None
+expert_3:
+    project_name_within: "IP"
+    level: "amateur"
+    opponent: None
+
+# ----------------------
+#   SKILL DEFINITION
+# ----------------------               # TODO
+skill_1:
+    name: ""
+    rods_used: "[B3-B5-B2-B1]"
+
+
+
+
+
+
+# ----------------------
+#   PER SESSION
+# ----------------------
+date: "2026-02-12"
+time:
+    start: "4 pm"
+    end: "6 pm"
+session_id: "Platzhalter Name"
+protocol_version: ""
+purpose: "trajectory data creation"  # training, test, debug, comparison
+data:
+    number_of_runs: 10
+    valid_rund: 10
+    invalid_runs: 0
+source: "Human expert"  # motor control
+setup:
+    lighting:
+        1: "Platzhalter Großraum"
+        2: "Platzhalter überm Tisch"
+    foosball_table: "IMS Eigenprojekt"
+    camera:
+        id: 1
+        positioning: ""  # TODO relativ zum Tisch
+    sources_of_inteference: ""
+image_preprocessing:
+    demosaicing: None
+    gray_value_conversion: None
+    undistortion: None
+    homography_active: None
+code_versioning:
+    code_version: ""
+    git_commit_hash: ""
+    venv_snapshot: ""
+
+comment: ""
+
+# ----------------------
+#   PER RUN
+# ----------------------
+skill:
+    id: ""
+    name: ""
+expert_id: 1
+rod_occupancy:
+    team_white: "[0-0-W5-0]"
+    team_black: "[B3-B5-B2-B1]"
+ball:
+    starting_position: ""
