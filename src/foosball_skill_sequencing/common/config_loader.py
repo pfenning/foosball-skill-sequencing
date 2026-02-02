@@ -71,41 +71,6 @@ def resolve_active_in_dir(config_dir: Path) -> ActiveConfigResolution:
     )
 
 
-def resolve_all_active_configs(configs_root: Path, *, strict: bool = True) -> dict[str, ActiveConfigResolution]:
-    """
-    Resolve active.yaml for all first-level subdirectories of configs_root.
-
-    strict=True:
-      - any subdir without active.yaml raises
-    strict=False:
-      - subdirs without active.yaml are skipped
-
-    Returns:
-      {"camera": ActiveConfigResolution(...), "cv": ...}
-    """
-    configs_root = configs_root.resolve()
-    if not configs_root.exists():
-        raise FileNotFoundError(f"configs_root not found: {configs_root}")
-    if not configs_root.is_dir():
-        raise NotADirectoryError(f"configs_root is not a directory: {configs_root}")
-
-    out: dict[str, ActiveConfigResolution] = {}
-
-    for sub in sorted([p for p in configs_root.iterdir() if p.is_dir()]):
-        try:
-            res = resolve_active_in_dir(sub)
-        except FileNotFoundError:
-            if strict:
-                raise
-            continue
-        out[res.domain] = res
-
-    if strict and not out:
-        raise RuntimeError(f"No active.yaml files resolved under: {configs_root}")
-
-    return out
-
-
 def select_domain_config(
     configs_root: Path,
     domain: str,
@@ -128,6 +93,7 @@ def select_domain_config(
     """
     configs_root = configs_root.resolve()
     domain_dir = (configs_root / domain).resolve()
+    print(f"domain_dir: {domain_dir}")
     if not domain_dir.exists():
         raise FileNotFoundError(f"Domain directory not found: {domain_dir}")
 
@@ -160,3 +126,42 @@ def select_domain_config(
         active_file=res.active_file,
         resolved_file=res.resolved_file,
     )
+
+
+
+
+# def resolve_all_active_configs(configs_root: Path, *, strict: bool = True) -> dict[str, ActiveConfigResolution]:
+#     """
+#     Resolve active.yaml for all first-level subdirectories of configs_root.
+#
+#     strict=True:
+#       - any subdir without active.yaml raises
+#     strict=False:
+#       - subdirs without active.yaml are skipped
+#
+#     Returns:
+#       {"camera": ActiveConfigResolution(...), "cv": ...}
+#     """
+#     configs_root = configs_root.resolve()
+#     if not configs_root.exists():
+#         raise FileNotFoundError(f"configs_root not found: {configs_root}")
+#     if not configs_root.is_dir():
+#         raise NotADirectoryError(f"configs_root is not a directory: {configs_root}")
+#
+#     out: dict[str, ActiveConfigResolution] = {}
+#
+#     for sub in sorted([p for p in configs_root.iterdir() if p.is_dir()]):
+#         try:
+#             res = resolve_active_in_dir(sub)
+#         except FileNotFoundError:
+#             if strict:
+#                 raise
+#             continue
+#         out[res.domain] = res
+#
+#     if strict and not out:
+#         raise RuntimeError(f"No active.yaml files resolved under: {configs_root}")
+#
+#     return out
+
+

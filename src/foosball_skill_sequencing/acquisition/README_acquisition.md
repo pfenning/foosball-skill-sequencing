@@ -28,14 +28,14 @@
 * was muss pro **frame** dokumentiert werden?
   * wird auch in Funktion übergeben!! header muss also angepasst werden oder in header hinzugefügt werden
     * ``raw_chunk_writer::dump_raw_chunks_and_metadata()`` (Inhalt pro frame)
+    * ``commit::commit_run_with_png_conversion()`` (subfolder-namen)
   * ACHTUNG: MUSS 2x ANGEPASST WERDEN!! 
     * ``csv.DictWriter``
     * ``w.writerow``
-* was muss pro **run** dokumentiert werden?
-  * wird auch in Funktion übergeben!! header muss also angepasst werden oder in header hinzugefügt werden
-    * ``commit::commit_run_with_png_conversion()`` (subfolder-namen)
+    
 
-
+* amn liebsten eine einheitliche Struktur pro run, die in dok immer ergänzt wird und wo ich dann nur noch Notizen hinzufügen muss.
+* nicht MAX-duration pro run, sonder evtl auch min-duration??
 * wo wird buf_frames erstellt? ist ein np.ndarray
 * an welcher Stelle genau wird ``raw_chunk_writer`` ausgeführt??
 * Regel festlegen: wann yaml und wann json
@@ -45,6 +45,7 @@
 * woher kommt in ``commit::commit_run_with_png_conversion()`` der Wert für die png_compression?
 * Hat Basler-cam eine fixe ode dynamische Seriennummer?
 * sind die timestamps in gesamter Schleife alle so richtig gesetzt??
+* kann man die aufgebaute queue/buffer der Kamera irgendwo auslesen? Daran könnte man auch sehen, ob der maxBuffer (=10) überschritten wird!!
 
 ### BIS 11.02.
 * /types.py: chunk_size tunen 
@@ -103,3 +104,34 @@ usage: ``frame_grabber,py``
 
 ## Unspecified
 * ``*,`` forces keyword-arguments
+
+
+# Wochenplan W2
+* Mittwoch–Freitag (Woche 1 nach Meeting)
+  * Ziel: „Bulletproof“-Status
+* Pflicht
+  * WELCHE SKILLS MÜSSEN AUFGENOMMEN WERDEN??
+    * Mind-Map oder Ableitungsdiagramm erstellen!!
+  * Sofortiger Qualitätscheck (automatisch!)
+    * fps-Verteilung (Mean, Std, Max Gap)
+    * Timestamp-Monotonie
+    * H-Gültigkeit (Reprojektion Error oder Plausibilitätscheck)
+  * CV-Quickcheck
+    * Marker sichtbar?
+    * Ball sichtbar?
+    * Grobe Plausibilität (keine Sprünge > physikalisch möglich)
+* Optional
+  * 360°-Logik (nur wenn isoliert & stabil)
+
+* Wochenende (leicht)
+  * Aufnahmeprotokoll sprachlich finalisieren
+  * Screenshots / Skizzen sammeln (für Thesis!)
+
+* Montag–Dienstag (Woche 2)
+  * Ziel: Generalprobe
+    * Probetrajektorien aufnehmen
+    * Daten einmal vollständig durch Pipeline laufen lassen
+    * Check: Kannst du aus diesen Daten später ALLES erklären?
+  
+* Mittwoch: Expertentrajektorien
+  * Keine Entwicklung mehr. Nur Durchführung nach Protokoll.

@@ -1,5 +1,0 @@
-network_data_path:
-    raw_data_root: "\\\\data\\scratch_nobackup\\Postfächer\\Studierende\\pfenning\\foosball-skill-sequencing\\data\\raw\\runs"
-intermediate_local_data_path:
-    data_root: "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data"
-

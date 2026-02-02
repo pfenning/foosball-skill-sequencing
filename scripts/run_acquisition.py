@@ -69,7 +69,7 @@ def main() -> int:
         basler_cfg = BaslerConfig(
             serial_number=args.basler_serial,
             fps=float(args.fps),
-            exposure_time_us=3500.0,
+            exposure_time_micros=3500.0,
             pixel_format="Mono8",
             width=1432, height=900, offset_x=24, offset_y=96,
             retrieve_timeout_ms=5000,
@@ -78,7 +78,7 @@ def main() -> int:
         dev = BaslerDevice(basler_cfg)
         dev.open()
         print(f"[DEBUG] device opened? {dev.is_open()}")
-
+        print(f"[ACQ] starting acquisition...")
         try:
             grabber = FrameGrabber(dev, acq_cfg)
             stats = grabber.run(run_dir=run_dir, device_cfg_dump=dev.to_dict(), chunk_size=args.chunk_size)

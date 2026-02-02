@@ -8,7 +8,7 @@ import random
 import os
 import cv2
 import cProfile
-# import torch
+import torch
 from datetime import datetime
 import csv
 # from scipy.signal import triang
@@ -16,16 +16,20 @@ import math
 
 # meine funktionen
 from cv_functions import *
-#from utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
+# from external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
+
 
 # ==== Einstellungen CV ====
 
-use_cam_on = True  # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
+use_cam_on = False  # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
 
 # Translations Mess Methode wählen (Kreuzkorrelation oder Yolo)
 use_corr_on = True  # wenn true muss auch corr_on true gesetzt werden, entsprechend für yolo
 # Translations Messmethoden aktivieren
 yolo_on = False
+if yolo_on:
+    from external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.object_detector import \
+        ObjectDetector
 corr_on = True
 corr_interpolation_on = True
 
@@ -66,7 +70,8 @@ observable_rods = {
 # Anzahl Stangen mit Markern die im bild zu sehen sind
 n_detected_rods = 5
 
-# detector = ObjectDetector(None, object_detection, "cuda:0")
+if yolo_on:
+    detector = ObjectDetector(None, object_detection, "cuda:0")
 
 # ==== Einstellungen Output ====
 
@@ -99,7 +104,7 @@ show_messpunkte_img_on = True  # kostet ca 0.5 ms #TODO
 show_barcode_on = False
 
 # Bilddarstellung - show_img(img, name = " ")
-scale = 0.5  # Größe
+scale = 0.75 #0.5  # Größe
 gamma = 1  # 0.3 # Hellikeit < 1 heller, > 1 dunkler
 
 # ==== Einstellungen Kamera ====
@@ -108,7 +113,7 @@ cam_px_height = 900 # Auflösung Kamera
 
 # ==== Debug Parameter ====
 
-debug_on = True
+debug_on = False # True
 t_diff_list = []
 img_timestamp_list = []
 sleep_time_list = []
@@ -221,30 +226,30 @@ else:
 # ==== Konfiguration Kamera ====
 
 fps = 250
-save_dir = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img" # TODO
-save_dir_messpunkte = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte" # TODO
+save_dir = r"" #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img" # TODO
+save_dir_messpunkte = r"" # r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte" # TODO
 frame = 0
 t_last = time.perf_counter()
 
-# Kamera verbinden
-cam = py.InstantCamera(py.TlFactory.GetInstance().CreateFirstDevice())
-cam.Open()
 
-# to get consistant results it is always good to start from "power-on" state
-cam.UserSetSelector.Value = "Default"
-cam.UserSetLoad.Execute()
+def init_camera(cam):
+    cam.Open()
 
-cam.ExposureTime.Value = 3500  # Belichtungszeit in Mikrosekunden TODO
+    # to get consistant results it is always good to start from "power-on" state
+    cam.UserSetSelector.Value = "Default"
+    cam.UserSetLoad.Execute()
 
-cam.AcquisitionFrameRateEnable.Value = True
-cam.AcquisitionFrameRate.Value = fps
-cam.PixelFormat.Value = 'Mono8' # bildformat für übertragung an pc 'BayerRG8' # 'RGB8' # 'Mono8'
+    cam.ExposureTime.Value = 3500  # Belichtungszeit in Mikrosekunden TODO
 
-# RIO Kamera setzten
-cam.Width.Value = 1432
-cam.Height.Value = 900
-cam.OffsetX.Value = 24
-cam.OffsetY.Value = 96
+    cam.AcquisitionFrameRateEnable.Value = True
+    cam.AcquisitionFrameRate.Value = fps
+    cam.PixelFormat.Value = 'Mono8' # bildformat für übertragung an pc 'BayerRG8' # 'RGB8' # 'Mono8'
+
+    # RIO Kamera setzten
+    cam.Width.Value = 1432
+    cam.Height.Value = 900
+    cam.OffsetX.Value = 24
+    cam.OffsetY.Value = 96
 
 # Klasse, die auf Ergebnisse der Kamera reagiert
 class ImageHandler(py.ImageEventHandler):
@@ -509,13 +514,18 @@ count_show_angle = 0
 show_angle = 0
 
 # Bildverarbeitung von img
-def run_cv(img, timestamp_img):
-    global stangen_namen_arr, messwerte_stangen, messwerte_stangen, count_img_messpunkte, count_show_angle, show_angle, n_detected_rods
+def run_cv(img, timestamp_img, img_bgr=None):
+    global stangen_namen_arr, messwerte_stangen, count_img_messpunkte, count_show_angle, show_angle, n_detected_rods
 
     # ==== Ergebnisse YOLO ====
     if yolo_on:
-        observation = detector.get_observation(img)
+        if img_bgr is None:
+            # Fallback: falls nur Gray da ist -> zu 3-kanalig aufblasen
+            img_bgr = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+
+        observation = detector.get_observation(img_bgr)
         results = observation['detection_result']
+
         boxes = results[0].boxes.xywh.cpu().numpy()
         cls = results[0].boxes.cls.cpu().numpy()
         conf = results[0].boxes.conf.cpu().numpy()
@@ -644,36 +654,36 @@ def get_H(img_mono):
     return H
 
 # n punkte in img wähle
-def pick_points(img, n):
-    pos = []
-    scale = 0.5
-
-    # Callback-Funktion für Mausklicks
-    def onclick(event, x, y, flags, param):
-        if event == cv2.EVENT_LBUTTONDOWN:
-            pos.append((x, y))
-            # punkte einzeichnen
-            cv2.circle(display_img, (x, y), radius=2, color=(0, 255, 0), thickness=2)
-            cv2.imshow("get_bitbreite_graycode", display_img)
-
-    display_img = cv2.resize(img.copy(), None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    cv2.imshow("get_bitbreite_graycode", bright)
-    cv2.setMouseCallback("get_bitbreite_graycode", onclick)
-
-    # Warten, bis n Linien ausgewählt wurden
-    while len(pos) < n:
-        cv2.waitKey(1)  # kleine Pause, um Events zu verarbeiten
-
-    cv2.destroyAllWindows()
-
-    return pos
+# def pick_points(img, n):
+#     pos = []
+#     scale = 0.75 # 0.5
+#
+#     # Callback-Funktion für Mausklicks
+#     def onclick(event, x, y, flags, param):
+#         if event == cv2.EVENT_LBUTTONDOWN:
+#             pos.append((x, y))
+#             # punkte einzeichnen
+#             cv2.circle(display_img, (x, y), radius=2, color=(0, 255, 0), thickness=2)
+#             cv2.imshow("get_bitbreite_graycode", display_img)
+#
+#     display_img = cv2.resize(img.copy(), None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+#     cv2.imshow("get_bitbreite_graycode", bright)
+#     cv2.setMouseCallback("get_bitbreite_graycode", onclick)
+#
+#     # Warten, bis n Linien ausgewählt wurden
+#     while len(pos) < n:
+#         cv2.waitKey(1)  # kleine Pause, um Events zu verarbeiten
+#
+#     cv2.destroyAllWindows()
+#
+#     return pos
 
 def pick_points(img, n):
     """
     Zeigt das Bild auf 50% Größe und erlaubt dem Benutzer, n Punkte auszuwählen.
     Gibt eine Liste von (x, y)-Koordinaten im Originalbild zurück.
     """
-    scale = 0.5
+    scale = 0.75 # 0.5
     h, w = img.shape[:2]
     img_small = cv2.resize(img, (int(w * scale), int(h * scale)))
     points = []
@@ -765,7 +775,7 @@ def find_barcode(line, barcode_pattern):
 # Messergebnisse in csv datei speichern
 def speichere_stangen_messwerte(stange_name, messwerte_stangen, messwerte_namen_arr):
     zeit_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-    dateiname = rf"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\messwerte_{stange_name}_{zeit_str}.csv" # TODO speicherort csv datei
+    dateiname = rf"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\test_cv\messwerte_{stange_name}_{zeit_str}.csv" #rf"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\messwerte_{stange_name}_{zeit_str}.csv" # TODO speicherort csv datei
     werte_dict = messwerte_stangen[stange_name]
     zeilen_anzahl = max(len(liste) for liste in werte_dict.values())
 
@@ -791,14 +801,31 @@ def stop_grabbing(cam):
 def read_img(path):
     for datei in os.listdir(path):
         if datei.lower().endswith((".png", ".jpg", ".jpeg", ".bmp", ".tiff")):
+
             bildpfad = os.path.join(path, datei)
-            img_mono_raw = cv2.imread(bildpfad)
-            img_mono_raw = cv2.cvtColor(img_mono_raw, cv2.COLOR_BGR2GRAY)
-            if linear_interpolation_on:
-                img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR)
+
+            img_bgr = cv2.imread(bildpfad)  # (H,W,3) BGR
+            if img_bgr is None:
+                print(f"Konnte Bild nicht lesen: {bildpfad}")
+                continue
+
+            if yolo_on:
+                # img_mono_raw = cv2.imread(bildpfad)
+                if linear_interpolation_on:
+                    img_mono = cv2.remap(img_bgr, map_combined, None, cv2.INTER_LINEAR)
+                else:
+                    img_mono = cv2.remap(img_bgr, map_combined, None, cv2.INTER_NEAREST)
             else:
-                img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_NEAREST)
-            run_cv(img_mono, 0)
+                img_mono_raw = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)   # (H,W)
+                if linear_interpolation_on:
+                    img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR)
+                else:
+                    img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_NEAREST)
+
+            if yolo_on:
+                run_cv(img_mono, 0, img_bgr=img_bgr)
+            else:
+                run_cv(img_mono, 0)
 
 # Phasenverschiebung über DFT bestimmen
 # wenn Pixelbreite w von Muster (breite ein weißer und ein schwarzer streifen) bekannt -> f = 1/w
@@ -849,59 +876,69 @@ def perf_sleep(seconds):
 
 # ==== Main-Programm ====
 # TODO main-funktion
-if use_cam_on:
-    # Liveaufnahmen
-    # cProfile.run("BackGroundLoopSample()") # um Laufzeiten der funktionen zu messen
-    BackGroundLoopSample() # ruft grabbing-loop auf
-    cam.StopGrabbing()
-else:
-    # bilder aus ordner laden
-    read_img(r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
+def main():
+    if use_cam_on:
+        # Liveaufnahmen
+        # cProfile.run("BackGroundLoopSample()") # um Laufzeiten der funktionen zu messen
+        BackGroundLoopSample() # ruft grabbing-loop auf
+        cam.StopGrabbing()
+    else:
+        # bilder aus ordner laden
+        read_img(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-19-05\raw_frames_png"  ) #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
+        # read_img(r"\\data\\scratch_nobackup\\Postfächer\\Studierende\\pfenning\\foosball-skill-sequencing\\data\\raw\\runs\\2026-02-02_09-31-48\\raw_frames_png")
 
-# bilder und messergebnisse speichern
-if save_img:
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    save_sub_dir = os.path.join(save_dir, f"img_{timestamp}")
-    os.makedirs(save_sub_dir, exist_ok=True)
-    for i, img_i in enumerate(img_list):
-        filename = os.path.join(save_sub_dir, f"frame_{i:04d}.png")
-        cv2.imwrite(filename, img_i)
-if save_img_messpunkte:
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    save_sub_dir = os.path.join(save_dir_messpunkte, f"img_messpunkte_{timestamp}")
-    os.makedirs(save_sub_dir, exist_ok=True)
-    for k, img_k in enumerate(img_messpunkte_list):
-        filename = os.path.join(save_sub_dir, f"frame_{k:04d}.png")
-        cv2.imwrite(filename, img_k)
+    # bilder und messergebnisse speichern
+    if save_img:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        save_sub_dir = os.path.join(save_dir, f"img_{timestamp}")
+        os.makedirs(save_sub_dir, exist_ok=True)
+        for i, img_i in enumerate(img_list):
+            filename = os.path.join(save_sub_dir, f"frame_{i:04d}.png")
+            cv2.imwrite(filename, img_i)
+    if save_img_messpunkte:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        save_sub_dir = os.path.join(save_dir_messpunkte, f"img_messpunkte_{timestamp}")
+        os.makedirs(save_sub_dir, exist_ok=True)
+        for k, img_k in enumerate(img_messpunkte_list):
+            filename = os.path.join(save_sub_dir, f"frame_{k:04d}.png")
+            cv2.imwrite(filename, img_k)
 
-cam.Close()
+    cam.Close()
 
-# Ergebnisse plotten
-if plot_on:
-    for idx_stange, name_stange in enumerate(stangen_namen_arr):
-        plot_angle(name_stange)
-    plt.show()
+    # Ergebnisse plotten
+    if plot_on:
+        for idx_stange, name_stange in enumerate(stangen_namen_arr):
+            plot_angle(name_stange)
+        plt.show()
 
-if save_messergebnisse and plot_on:
-    speichere_stangen_messwerte("Keeper_W", messwerte_stangen, messwerte_namen_arr) # TODO für die angegebene stangen werden daten in csv datei gespeichert
-# "Keeper_B":1,
-#             "Defense_B":2,
-#             "Offense_W":3,
-#             "Mid_B":5,
-#             "Mid_W":5,
-#             "Offense_B":3,
-#             "Defense_W":2,
-#             "Keeper_W":1
-if debug_on:
-    print("Zeit zwischen zwei Bildern in schleife gemessen [s]:") # zeit zwischen zwei durchläufen in grabbing loop gemessen
-    print(t_diff_list)
-    t_diff_list.pop(0)
-    print(f"Maximaler Zyklus: {max(t_diff_list)} s")
-    print(f"Minimaler Zyklus: {min(t_diff_list)} s")
-    print(f"Durchschnittlicher Zyklus: {np.mean(t_diff_list)} s")
-    diffs = [img_timestamp_list[i + 1] - img_timestamp_list[i] for i in range(len(img_timestamp_list) - 1)]
-    print("zeit zwischen startzeitpunkten exposure time [ns]")  # zeit zwischen begin exporsuretime zwischen zwei aufeinanderfolgendenen bildern (von kamera)
-    print(diffs)
-    print("Sleep Time [s]") # zeit die gewartet wurde
-    sleep_time_list.pop(0)
-    print(sleep_time_list)
+    if save_messergebnisse and plot_on:
+        speichere_stangen_messwerte("Keeper_W", messwerte_stangen, messwerte_namen_arr) # TODO für die angegebene stangen werden daten in csv datei gespeichert
+    # "Keeper_B":1,
+    #             "Defense_B":2,
+    #             "Offense_W":3,
+    #             "Mid_B":5,
+    #             "Mid_W":5,
+    #             "Offense_B":3,
+    #             "Defense_W":2,
+    #             "Keeper_W":1
+    if debug_on:
+        print("Zeit zwischen zwei Bildern in schleife gemessen [s]:") # zeit zwischen zwei durchläufen in grabbing loop gemessen
+        print(t_diff_list)
+        t_diff_list.pop(0)
+        print(f"Maximaler Zyklus: {max(t_diff_list)} s")
+        print(f"Minimaler Zyklus: {min(t_diff_list)} s")
+        print(f"Durchschnittlicher Zyklus: {np.mean(t_diff_list)} s")
+        diffs = [img_timestamp_list[i + 1] - img_timestamp_list[i] for i in range(len(img_timestamp_list) - 1)]
+        print("zeit zwischen startzeitpunkten exposure time [ns]")  # zeit zwischen begin exporsuretime zwischen zwei aufeinanderfolgendenen bildern (von kamera)
+        print(diffs)
+        print("Sleep Time [s]") # zeit die gewartet wurde
+        sleep_time_list.pop(0)
+        print(sleep_time_list)
+
+
+if __name__ == "__main__":
+    # Kamera verbinden
+    cam = py.InstantCamera(py.TlFactory.GetInstance().CreateFirstDevice())
+    cam.Open()
+    init_camera(cam)
+    raise SystemExit(main())

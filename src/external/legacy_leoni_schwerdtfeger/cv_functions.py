@@ -27,7 +27,7 @@ def perf_sleep(seconds):
 
 def pick_lines_cv2(img, n):
     lines = []
-    scale = 0.5
+    scale = 0.75 #0.5
     img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     # Callback-Funktion für Mausklicks
     def onclick(event, x, y, flags, param):

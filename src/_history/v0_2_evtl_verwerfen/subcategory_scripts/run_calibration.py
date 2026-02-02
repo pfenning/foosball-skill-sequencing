@@ -25,8 +25,8 @@ from pathlib import Path
 import json
 import sys
 
-from foosball_skill_sequencing.common.legacy_config import load_legacy_config
-from foosball_skill_sequencing.calibration_2.legacy_bridge_calib import load_legacy_calib_modules
+from _history.v0_2_evtl_verwerfen.common.legacy_config.py import load_legacy_config
+from _history.v0_2_evtl_verwerfen.calibration_2.legacy_bridge_calib import load_legacy_calib_modules
 
 legacy_cfg = load_legacy_config(Path("configs"))
 

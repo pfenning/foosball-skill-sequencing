@@ -1,0 +1,14 @@
+{
+  "config_selection": {
+    "camera": {
+      "source": "override",
+      "active_file": "configs/camera/active.yaml",
+      "resolved_file": "configs/camera/basler_fast.yaml"
+    },
+    "cv": {
+      "source": "active",
+      "active_file": "configs/cv/active.yaml",
+      "resolved_file": "configs/cv/cv_default.yaml"
+    }
+  }
+}

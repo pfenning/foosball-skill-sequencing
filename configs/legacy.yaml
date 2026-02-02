@@ -1,0 +1,5 @@
+schema_version: "1.0.0"
+
+legacy:
+  cv_statedetection_py: "src/external/legacy_leoni_schwerdtfeger/CV_statedetection.py"
+  cv_functions_py: "src/external/legacy_leoni_schwerdtfeger/cv_functions.py"

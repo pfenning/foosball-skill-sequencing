@@ -1,0 +1,110 @@
+{
+  "calib_id": "calib_2026-01-22T12-58-31Z_homography_manual_legacy",
+  "method": "homography_manual_legacy",
+  "created_utc": "2026-01-22T12:59:35+00:00",
+  "source_config_files": {
+    "camera_active": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\camera\\basler_default.yaml",
+    "calibration_active": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\calibration\\active.yaml",
+    "calibration_config": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\calibration\\homography_manual.yaml"
+  },
+  "camera_meta": {
+    "device": "basler_pylon",
+    "serial_number": "40671377",
+    "model": "acA1440-220uc",
+    "vendor": "Basler",
+    "pixel_format_requested": "Mono8",
+    "exposure_time_us": 2500.0,
+    "acquisition_fps": 70.0,
+    "roi": {
+      "width": 1432,
+      "height": 900,
+      "offset_x": 24,
+      "offset_y": 96
+    },
+    "device_timestamp_raw": 960391864794555,
+    "device_timestamp_unit": "camera_ticks_or_device_units"
+  },
+  "image_shape_hw": [
+    900,
+    1432
+  ],
+  "interpolation": "linear",
+  "notes": "Manual homography + x_lines (Legacy UI), generation of combined_map for live remap",
+  "extra": {
+    "qc": {
+      "H": [
+        "H OK"
+      ],
+      "x_lines": [
+        "x_lines OK"
+      ]
+    },
+    "H_points": [
+      [
+        55,
+        60
+      ],
+      [
+        1382,
+        65
+      ],
+      [
+        1397,
+        831
+      ],
+      [
+        40,
+        835
+      ]
+    ],
+    "H_points_raw": [
+      [
+        55,
+        60
+      ],
+      [
+        1382,
+        65
+      ],
+      [
+        1397,
+        831
+      ],
+      [
+        40,
+        835
+      ]
+    ],
+    "H_points_calibrated": [
+      [
+        1.4203066247252e-14,
+        0.0
+      ],
+      [
+        1431.0,
+        -2.1509785055537356e-14
+      ],
+      [
+        1431.0,
+        899.0
+      ],
+      [
+        6.947546345463431e-15,
+        899.0
+      ]
+    ],
+    "homography_H_npy": "arrays/homography_H.npy",
+    "homography_H_json": "json/homography_H.json",
+    "legacy_safe_import": true,
+    "legacy_safe_import_patches": {
+      "BackGroundLoopSample": 1,
+      "os.makedirs": 2,
+      "cam.StartGrabbing": 1,
+      "cam.StopGrabbing": 3
+    },
+    "legacy_files": {
+      "CV_statedetection": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\src\\external\\legacy_leoni_schwerdtfeger\\CV_statedetection.py",
+      "cv_functions": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\src\\external\\legacy_leoni_schwerdtfeger\\cv_functions.py"
+    }
+  }
+}
