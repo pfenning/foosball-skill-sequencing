@@ -1,0 +1,133 @@
+metadata_level: "core"
+
+project:
+  identifier: "DOI-PLATZHALTER"
+  title:
+    german: "Erstellung eines Datensets für Robotic Skill Learning"
+    english: ""
+  type: "thesis"
+  year: "2026"
+  publisher: "TU Darmstadt"
+  institute: "Institut für Mechatronische Systeme - IMS"
+  creator:
+    name: "Inga Pfenning"
+    contact: "inga.pfenning@stud.tu-darmstadt.de"
+  supervisor:
+    - name: "Prof. Dr. Debora Clever"
+    - name: "Dr. Janosch Moos"
+  license:
+    name: "CC-BY-4.0"
+    date_of_reference: "2026-01-12"
+    url: "https://creativecommons.org/licenses/by/4.0/"
+
+software:
+  code_repository:
+    name: "foosball_skill_sequencing"
+    git_commit_hash: ""
+  virtual_environment_snapshot: ""
+  config_snapshot: ""
+
+hardware:
+  operating_system: "Windows 11"
+  setup_id: "ims_foosball_setup_v1"
+  cpu: ""
+  gpu: ""
+
+camera:
+  id: 1
+  model: "Basler acA1440-220uc"
+  pixel_format: "Mono8"
+  roi:
+    width: 1432
+    height: 900
+    offset_x: 24
+    offset_y: 96
+  exposure_time_us: 3500.0
+  fps_target: 250.0
+  pylon:
+    retrieve_timeout_ms: 5000
+    max_num_buffer: 10
+    grab_strategy: "LatestImageOnly"   # falls anders: anpassen!
+
+computer_vision:
+  rotation_method: "gray-code + phase interpolation"
+  translation_method: "normalized cross-correlation of barcode pattern"
+  marker_id: "marker_set_v1"
+
+calibration:
+  calibration_id: "calib_YYYY_MM_DD_vX"
+  intrinsics:
+    mtx_source: "provided"
+    dist_source: "provided"
+    applicable_roi: [1432, 900]
+    requires_recalibration_if:
+      - "camera repositioned"
+      - "lens refocused/replaced"
+      - "ROI changed"
+  homography:
+    source: "manual point selection on session reference frame"
+    application_order: ["undistortion", "homography"]
+
+table_setup:
+  table_id: "ullrich_home_basic_modular"
+  rods_order_left_to_right:
+    team_white: ["W1","W2","W5","W3"]
+    team_black: ["B3","B5","B2","B1"]
+  rod_dof: 2
+  coordinate_system:
+    world:
+      origin: "center of playing field"
+      axes:
+        x: "along table length towards white goal"
+        y: "along table width towards white team players"
+        z: "vertical upwards"
+    image:
+      origin: "top-left pixel"
+      axes: { u: "horizontal", v: "vertical" }
+
+session:
+  date: "2026-02-12"
+  time:
+    start: "16:00"
+    end: "18:00"
+  session_id: "Platzhalter Name"
+  protocol_version: ""
+  purpose: "trajectory data creation"
+  setup:
+    lighting:
+      - "Platzhalter Großraum"
+      - "Platzhalter überm Tisch"
+    sources_of_interference: ""
+    camera_positioning_note: ""
+  preprocessing_applied_in_recording: false
+  preprocessing_for_postprocessing:
+    undistortion: true
+    homography: true
+
+data_summary:
+  number_of_runs: 10
+  valid_runs: 10
+  invalid_runs: 0
+
+experts:
+  - expert_id: 1
+    project_name_within: "KK"
+    level: "pro"
+    dominant_hand: "right"
+
+runs:
+  - run_id: ""
+    skill:
+      id: ""
+      name: ""
+      rods_used: ["B3","B5","B2","B1"]
+    expert_id: 1
+    calibration_id: "calib_YYYY_MM_DD_vX"
+    rod_occupancy:
+      team_white: ["0","0","W5","0"]
+      team_black: ["B3","B5","B2","B1"]
+    ball:
+      starting_position: ""
+    fps_achieved:
+      mean: null
+      std: null

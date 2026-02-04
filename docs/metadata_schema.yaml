@@ -1,3 +1,8 @@
+# Mitzuliefern sind:
+#    - technische Zeichnung Tisch
+#    - Marker (inkl. Erklärung)
+#    - wenn Figuren selbst gedruckt, dann noch deren CAD-Modell
+
 
 # ----------------------
 #   EXPERIMENT
@@ -48,13 +53,14 @@ References:
         clone_version: "1 parent 9d4617f commit 19534cd"
         subbranches:  # TODO
             1: "Leoni Schwerdtfeger"
-            2: Niklas Schröder
-            3: Jose Pablo Chew
+            2: "Niklas Schröder"
+            3: "Jose Pablo Chew"
 hardware:
-    setup: ""
-    GPU: ""
-    CPU: ""
-    operating_system: "Windows 11"
+    setup: "Desktop computer"
+    CPU: "AMD Ryzen 7 5700G with Radeon Graphics"
+    GPU: "NVIDIA GeForce RTX 4070 SUPER"
+    RAM: "32 GB"
+    operating_system: "Windows 11 Pro"
 #Publishing:
 #    archive_repository:
 #        name: ""
@@ -84,7 +90,7 @@ camera_1:
                 microm_x: 3.45  # microm = micrometer
                 microm_y: 3.45
             format:
-                MonoXX: "Mono8"  # Mono10, Mono12p # Mono8=Graustufen # TODO wie gibt man das richtig an?
+                MonoXX: "Mono8"  # Mono10, Mono12p # Mono8=Graustufen # eg: 8 meaning bit-depth=8
                 BayerXXYY: ["BG10","GR12"]  # BayerRGB=Bayer-Rohdaten
                 YCbCrYYY: None  # YUVXXX
                 RGB8: "RGB8"  # BGR8  # RGB8=8-bit RGB
@@ -124,26 +130,105 @@ camera_1:
             name: "Basler pylon Software Suite"
             version: 4.0  # or higher
             availability: "Windows, Linux x86, Linux ARM, macOS, Android"
-            pylon:
-                retrieve_timeout_ms: 5000  # TODO ???
-                max_num_buffer: 10  # cam.MaxNumBuffer.GetValue()
+            pylon: ""  # TODO am Ende interessanter, was ich gewählt habe!
+
+
+# ----------------------
+#   CAMERA CALIBRATION
+# ----------------------               # TODO
+
+# TODO:
+# verstehe den Unterschied zwischen der intrinsischen und extrinsischen Kalibrierung!
+    intrinsische Kalibrierung = Undistortion:
+        - mtx, dist (Hier auch ref_marker??)
+    Homography = "planare Entzerrung"
+        - H
+
+# "Parameter der Verzeichnung (Undistortion??) werden auch zu den intrinsischen Kameraparametern gezählt"
+camera_calibration:
+    method:
+        model: "OpenCV pinhole camera model"
+        distortion_model: "radial-tangential (k1, k2, p1, p2, k3)"
+    calibration_pattern:
+        type: "checkerboard"
+        square_size_mm: 20.0
+        pattern_size: [9, 6]
+    acquisition:
+        number_of_images: 25
+        resolution: [1432, 900]
+        roi_fixed: true
+        illumination_constant: true
+    intrinsic_calibration:
+        intrinsic_matrix:
+            representation: "opencv camera matrix"
+            matrix:
+                [[1195.287996083488, 0.0, 714.1160675128059],
+                 [0.0, 1195.3607722975166, 465.0606195428611],
+                 [0.0, 0.0, 1.0]]  # mtx, intrinsic camera matrix
+            parameters:
+                fx: 1195.287996083488
+                fy: 1195.3607722975166
+                cx: 714.1160675128059
+                cy: 465.0606195428611
+
+        distortion_coefficients:  # lens distortion, radial/tangential
+            representation: "opencv radial tangential"
+            parameters:
+                k1: -0.24721346511426412
+                k2: 0.14014957771500655
+                p1: -0.0002843665058669291
+                p2: -0.0001597320820197571
+                k3: -0.05951195266838708
+        source: "providec by legacy calibration"
+        reference_argumentation: "Mit dieser wurden einmalig die intrinsischen Kameraparameter inklusive der Verzeichnungskoeffizienten bestimmt. Hierzu wurden mit der Kamera 25 Bilder eines ca. 15x25 cm großen Schachbrettmusters mit 9x7 Feldern in diversen Posen aufgenommen und die Bildmatrixkoordinaten der inneren Ecken des Schachbrettmusters ermittelt."  # S. 38 Ausarbeitung Leoni
+        validity: "rigid setup, unchanged position and optics/ROI"
+        verification: "session image recorded and visual verification of undistortion plausibility -> straight lines remain straight, see: artifacts/calibrations/<calib_id>/images/calibrated_x_lines.png"
+    undistortion:
+        method: "cv2.initUndistortRectifyMap"
+        alpha: 0.0  # TODO
+        interpolation: "linear"
+    homography:
+        active: true
+        plane_assumption: "foosball field plane"
+        estimation:
+            method: "manual point selection"
+            number_of_points: 4
+            reference_geometry: "rectangular field model"
+    validity:
+        applicable_roi: [1432, 900]
+        requires_recalibration_if:
+            - "camera repositioned"
+            - "lens refocused or replaced"
+            - "ROI changed"
+            - "table height or tilt changed"
+
 
 # ----------------------
 #   FOOSBALL TABLE SETUP
 # ----------------------               # TODO
 table_setup_1:
-    project_name_within: "IMS Eigenprojekt"
+    project_name_within: "IMS custom laboratory setup"
     table_configuration:
-        model: ""
-        series: ""
-        serial_number: ""
-        table_dimensions: "HxW"
-        field_dimensions: "HxW"
-        goal_dimensions: "HxW"
-        player_geometry: ""
+        model: "Ulich Home Basic"
+        specials: "removable telescopic rods for modular design capability"
+        url: "https://shop.ullrichsport.com/tischfussball/ullrich-home-schwarz/a-10002/?ReferrerID=7&gad_source=1&gad_campaignid=12320642149&gclid=Cj0KCQiA-YvMBhDtARIsAHZuUzJIXCxmjwlf73ybETMrLOvAemupwMglNGBSBx-QkGC3U3CgtQp6AxUaAheSEALw_wcB"  # date: 2026-Jan-04
+        technical_data:
+            external_dimensions: [1420, 735, 910]  # mm, LxWxH
+            field_dmensions: [1200, 680]  # mm. LxW
+            goal_dimensions: ""  # TODO
+            player_geometry: ""  # TODO
+            wall_thickness: 28  # mm
+            material: "MDF"
+            height: [910, 950]  # mm, min-max
+            total_weight: 90.0  # kg, gross approximate weight
+        configurations:
+            field: ""  # TODO erkennbar?
+            rods: "telescopic_rods"
+            handles: ""  # TODO?
         rods:
-            material: ""
-            count: ""
+            material: "steel"  # unknown # TODO
+            diameter: 16  # mm  # TODO
+            count: 8
             dof_per_rod: 2
             designation:
                 team_white:
@@ -160,17 +245,81 @@ table_setup_1:
                     2_bar: "B_defense"
                     5_bar: "B_midfield"
                     3_bar: "B_striker"
-        bearing:
-            age: ""  # new
-            friction: ""  # perhaps not determinable
-        handle:
-            material: ""
-            dimensions: ""
-    ball:
-        model: ""
-        material: ""
-        dimensions: ""
-        mass: ""  # aus vorherigem ableitbar?
+        bearings:
+            type: "slide bearing"  # TODO steht auf Tisch-Seite?
+            lubrication_state: ""  # unknonw
+        handles:
+            material: "plastic"  # TODO
+            dimensions: ""  # TODO length mm
+    ball:  # TODO hab ich geraten!!
+        model: "Ullrich-Sport Ball SoccerPro 1st"  # unknown
+        url: "https://shop.ullrichsport.com/kickertisch-zubehoer/ball/ball-soccerpro-1st/a-20207/"  # TODO
+        material: ""  # unknown
+        diameter: 34.5  # mm
+        weight: 0.022  # kg  # aus vorherigem ableitbar?
+        color: "matt yellow"
+    player_figures:
+        model: ""  # TODO
+        url:
+            white: "https://shop.ullrichsport.com/figur-ullrich-soccer-pro-ohne-gewicht-weiss/a-20124/"  # TODO
+            black: "https://shop.ullrichsport.com/figur-ullrich-soccer-pro-ohne-gewicht-schwarz/a-20123/"  # TODO
+        dimensions: ""  # TODO
+    coordinate_system:
+        world:
+            description: "right handed coordinate system fixed to the foosball table"
+            origin: "center of the playing field"
+            axes:
+                x: "x_w; along table length, pointing to the white goal"
+                y: "y_W; along table width, pointing to the player/s of the white team"
+                z: "z_W; vertical upwards"
+        bar_local:
+            description: "rod-fixed coordinate system"
+            origin: "center of translational range of each rod"
+            axes:
+                x: "x_S ; along table length, pointing to the black goal"
+                y: "y_S ; vertical upwards"
+                z: "z_S ; along table width, pointing to the player/s of the black team"
+                theta: "rotation around axis z, positive rotation results in shooting the ball in the direction of th black goal"
+        image:
+            description: "camera image coordinate system"
+            origin: "top-left pixel"
+            axes:
+                u: "horizontal pixel coordinate"
+                v: "vertical pixel coordinate"
+
+
+# ----------------------
+#   SYSTEM REQUIREMENTS
+# ----------------------               # TODO
+sensor:
+    noise: "must be held minimal"
+    sampling_rate_min: 90.0  # Hz  # with this fps the system won't be able to extract information when recording players on an expert level
+    sampling_rate_optimal: [200.0, 250.0]  # Hz
+measurement:
+    rotation:
+        definition: "angle of player foot orientation around rod axis z"
+        reference_zero: "foot pointing vertically downwards"
+        accuracy: [-1.0 , 1.0]  # degree
+        range: [0.0 , 360.0]  # degree
+    translation:
+        accuracy: [-1 , 1]  # mm
+        range:
+            1_bar: ""  # [-110, 110] mm
+            2_bar: ""
+            5_bar: ""
+            3_bar: ""
+
+#on_demand_evaluation: "trans und rot werden direkt angezeigt. Eine detaillierte Bilderkennung kommt dann im Post-Processing!! Hier kann dann für jede Methode abgeleitet werden, was benötigt wird! Das System muss so aufgebaut sein, dass andere Methoden einfach implementiert werden können. "
+
+# ----------------------
+#   COMPUTER VISION
+# ----------------------               # TODO
+methods:
+    rotation: "gray-code + phase interpolation"
+    translation: "normalized cross-correlation of barcode pattern"
+
+
+
 
 # ----------------------
 #   EXPERT DESCRIPTION
@@ -201,6 +350,7 @@ skill_1:
 
 
 
+# TODO # ------------ AB HIER ALLES AUS CODE ÜBERTRAGEN (Angaben, Variablen, usw) --------------------------------
 
 # ----------------------
 #   PER SESSION
@@ -212,6 +362,13 @@ time:
 session_id: "Platzhalter Name"
 protocol_version: ""
 purpose: "trajectory data creation"  # training, test, debug, comparison
+preprocessing:
+    demosaicing: "not applicable (Mono8)"
+    gray_value_conversion: "native sensor grayscale"
+    undistortion:
+        active: true
+        method: "OpenCV pinhole model"
+    homography_active: true
 data:
     number_of_runs: 10
     valid_rund: 10
@@ -224,7 +381,22 @@ setup:
     foosball_table: "IMS Eigenprojekt"
     camera:
         id: 1
+        software:
+            pylon:
+                retrieve_timeout_ms: 5000
+                max_num_buffer: 10
+                grab_strategy: ""  # TODO
+        pixel:
+            format:
+                MonoXX:
+                    selected: "Mono8"
+                    bit_depth: 8
+                    rationale: "maximum framerate with minimum datarate; no demosaicing-artifacts"
         positioning: ""  # TODO relativ zum Tisch
+    calibration:
+        calibration_id: ""  # TODO hier entsteht ja dann der Pointer
+
+
     sources_of_inteference: ""
 image_preprocessing:
     demosaicing: None
@@ -245,8 +417,14 @@ skill:
     id: ""
     name: ""
 expert_id: 1
+calibration_id: ""  # TODO Pointer
 rod_occupancy:
     team_white: "[0-0-W5-0]"
     team_black: "[B3-B5-B2-B1]"
 ball:
     starting_position: ""
+
+fps:
+    target: 250.0
+    achieved_mean: 248.7  # aus Logging ableitbar TODO ------------------
+    achieved_std: 1,3  # JITTER # TODO ----------------------------------

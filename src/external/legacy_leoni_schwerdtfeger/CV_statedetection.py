@@ -194,7 +194,11 @@ h, w = cam_px_height, cam_px_width
 camera_mtx, roi = cv2.getOptimalNewCameraMatrix(mtx, dist, (w, h), 0, (w, h))
 
 # Precomputed Map zur Zeitoptimierung
-map1, map2 = cv2.initUndistortRectifyMap(mtx, dist, None, camera_mtx, (w, h),
+map1, map2 = cv2.initUndistortRectifyMap(mtx,
+                                         dist,
+                                         None,
+                                         camera_mtx,
+                                         (w, h),
                                          cv2.CV_32FC1)  # cv2.CV_32FC1 -> map 1 & 2 -> x, y Koordinaten in float 32 -> für kombination mit Homographie
 
 # Homographie
@@ -397,10 +401,11 @@ def cv_rot_trans(line, y_trans, img, x_line, idx_stange, img_plot_messpunkte_gra
     # Translationsbestimmung über Kreuzkorrelation
     if corr_on:
         global ref_marker
-        translation_corr, translation_corr_interpoliert = find_barcode(line, ref_marker)
+        translation_corr, translation_corr_interpoliert = find_barcode(line, ref_marker)  # wird in Bildkoordinate eingebettet
         if use_corr_on:
             if corr_interpolation_on:
-                y_trans = translation_corr_interpoliert + o_c
+                # Transl. im rectifiede image!!, Einheit: [Pixel]
+                y_trans = translation_corr_interpoliert + o_c  # o_c ist konst. Pixel-Offset, Bezug auf Marker-Mitte
             else:
                 y_trans = translation_corr + o_c
     else:
@@ -727,7 +732,7 @@ def find_barcode(line, barcode_pattern):
     corr = np.correlate(line_norm, pattern_norm, mode='valid')
 
     # Höchsten Korrelationswert finden
-    pos = np.argmax(corr)
+    pos = np.argmax(corr)  # int pixel-index
     max_corr = corr[pos]
 
     # Interpolation
@@ -743,7 +748,7 @@ def find_barcode(line, barcode_pattern):
             delta = (y_left - y_right) / nenner
         else:
             delta = 0.0  # Falls Peak flach ist
-        pos_int = pos + delta
+        pos_int = pos + delta  # subpixel
     else:
         pos_int = pos  # Kein Interpolieren möglich am Rand
 

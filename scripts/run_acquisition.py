@@ -40,6 +40,10 @@ def make_local_run_dir(local_root: Path, run_id: str) -> Path:
     return local_root / "raw" / run_id
 
 
+# ------------
+#   PLOTTING
+# ------------
+
 def unwrap_deg(a_deg: np.ndarray) -> np.ndarray:
     a = np.asarray(a_deg, dtype=np.float32)
     rad = np.deg2rad(a)
