@@ -5,57 +5,56 @@
 
 
 Ablauf der Trajektorienaufnahme:
+Einmalig:
+1. intrinsische Kamerakalibrierung mit Schachbrettmuster (aus legacy übernommen)
+2. Freiheitsgrade Stangen (prismatic joints for transation)
+   1. Stangen bis auf Anschlag auf weiße Spielerseite -> Bild
+   2. Stangen bis auf Anschlag auf schwarze Spielerseite -> Bild
+   3. Freien Hub PRO Stange ausmessen 
+3. Freiheitsgrade Ball (free playing space)
+    1. viel Bilder: 
+        * World: 
+          * Durchmesser Ball bestimmen
+          * Tischabmessungen minus Radius = freier Spielraum
+        * Pixel: Ball in jede Ecke - pro Ecke ein Bild 
+
 Pro Session:
 1. alle Raumbedingungen in eine config schreiben -> Metadaten
-2. Experten-Daten protokollieren
-3. Kalibrierung für Kamera durchführen -> liefert mind. ``H``
+   * Licht
+   * Tisch-Setup
+   * Marker-Check ("neu, ok, kritisch")
+2. spezifische Experten-Daten protokollieren
+3. Kalibrierung:
+   1. ``H`` bestimmen
+   2. ``x_lines`` bestimmen
+   * Anweisung: Wann & Wie oft sollte das wiederholt werden?
+4. Start- und Endzeitraum
+
 
 Pro Run:
 IDEE: ein Dok erstellen, welchers immer erweitert wird mit run-id und den leeren Feldern...:
-*   run-id:     ausgefüllt
-  * run-index: muss selbstständig durchiterieren können!
-  * nutzbar: True/False
-  * Abbruch: True/False
-    * Abbruchgrund: "str"
-  * Marker-Zustand: "neu, ok, kritisch"
-  * Spieler: "str" (Anonymisiert!! )
-    * Level/Niveau: "str" (hier noch überlegen, wie ich das quantisiere)
-  * Skill: 
-    * Benennung
-    * Beschreibung
+* run_specific_metadata.yaml öffnen
+  * Skills
+    * Skill benennen
+    * Skill evtl weiter beschreiben?
+    * Skill-Variationen vorhanden?
+  * Gegner                                 -> wie gehe ich damit um?
+  * Qualitätskontrolle
+  * Notizen
 
 
-B. Aufnahmeprotokoll (wissenschaftlich zentral)
-* Muss enthalten:
-* Vorbedingungen
-  * Licht
-  * Tisch-Setup
-  * Marker-Check
-* Kalibrierung
-  * Wann?
-  * Wie oft?
-  * Wann wiederholen?
-* Aufnahme
-  * Startsignal
-  * Dauer
-  * Abbruchkriterien
-* QC direkt nach Aufnahme
-  * Welche Metriken?
-  * Akzeptanz / Verwerfen
-* Dokumentation
-  * Wo werden Abweichungen notiert?
+    
 
-„Alle Daten wurden unter einem standardisierten, reproduzierbaren Aufnahmeprotokoll erhoben.“
+
 
 
 ## Sofortiger Qualitätscheck
-* fps-Statistik
+* fps-Statistik (target, achieved_mean, achieved_std (=JITTER?))
 * maximaler Frame-Abstand
 * Anzahl verlorener Frames
-* Sichtbarkeit Marker/Ball
+* Sichtbarkeit Marker/Ball  # TODO
 * Timestamp-Jitter
+* Rotation + Translation korrekt erkannt
+  * Transl. in mm!
 
 
-
-# TODO
-* mindestens 3 runs

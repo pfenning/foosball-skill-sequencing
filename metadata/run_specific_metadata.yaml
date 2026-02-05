@@ -1,0 +1,54 @@
+
+# HIER MÜSSEN DIE POINTER REIN, DIE AUF DIE VERWENDETEN KALIBS ZEIGEN!!
+# HIER MÜSSEN DIE POINTER REIN, DIE AUF DIE VERWENDETEN KALIBS ZEIGEN!!
+# Die Elemente aus metadata_core werden referenziert, und NUR ÄNDERUNGEN werden hier explizit angegeben!!
+
+
+*   run-id:     ausgefüllt
+  * run-index: muss selbstständig durchiterieren können!
+* Spieler: spieler-index (Anonymisiert!! )   # als arg in run_acquisition
+  * Level/Niveau: "str" (hier noch überlegen, wie ich das quantisiere)
+* Skill:
+  * Benennung
+  * Beschreibung
+  * Variationen? 
+      * Startposition Ball
+* Tisch:                                 # automatisiert
+  * tisch_id
+      rod_occupancy:
+          team_white: "[0-0-W5-0]"
+          team_black: "[B3-B5-B2-B1]"
+* Kamera:                                # automatisiert
+  * camera_id
+    * fps: 250.0  # target
+* Kalibrierung:                          # automatisiert
+  * intrinsic-calib id
+  * stangen-calib id
+  * session-calib id
+* CONFIG-SNAPSHOTS                       # automatisiert
+* EXPERTE:
+      * expert_id
+
+* Aufnahme-Metadaten/-Artefakte:         # automatisiert
+  * timestamps:
+    * Startuhrzeit
+    * Dauer
+    * Abbruchkriterium
+  * welche Metriken werden alle aufgezeichnet?
+* menschliche QUALITÄTSKONTROLLE:       # MANUELL EINGEBEN falls nötig
+  * liegen alle Aufzeichnung innerhalb der zu erwarteten Toleranz?!
+    * wenn ja:
+      * nutzbar: ja
+    * wenn nein:
+      * Grund angeben
+      * wiederholen ja/nein?
+  * manueller Abbruch?
+    * Abbruchgrund: "str"
+* Notizen:
+  * Abweichungen festgestellt + Beschreibung
+  * Tisch vllt bewegt? Hat sich was verändert?
+
+* Gegner:                                # semi-automatisiert (default-Zustand?)
+  * configuration:
+    * welche Stangen sind eingebaut
+    * wie stehen Figuren?

@@ -255,6 +255,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
 
     mode = ap.add_mutually_exclusive_group(required=True)
+    ### RECORD AUF DEFAULT SETZEN?!?!
     mode.add_argument("--record", action="store_true", help="Record a new run to intermediate SSD")
     mode.add_argument("--commit-raw-chunks", type=str, metavar="RUN_ID",
                       help="Commit existing local run to network and convert chunks to PNG")
