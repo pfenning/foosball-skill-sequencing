@@ -2,66 +2,57 @@
 
 
 # HIER MÜSSEN DIE POINTER REIN, DIE AUF DIE VERWENDETEN KALIBS ZEIGEN!!
+session_information:
+    date: 2026-02-12
+    time:
+        start: "4 pm"
+        end: "6 pm"
+    session_id: "Platzhalter Name"
+    protocol_version: None  # str, Acquisition_protocol.md -> VERSIONIERT
+    purpose: "trajectory data creation"  # training, test, debug, comparison
+    source: "Human expert"  # motor control
 
-
-
-date: "2026-02-12"
-time:
-    start: "4 pm"
-    end: "6 pm"
-session_id: "Platzhalter Name"
-protocol_version: ""
-purpose: "trajectory data creation"  # training, test, debug, comparison
-preprocessing:
-    demosaicing: "not applicable (Mono8)"
-    gray_value_conversion: "native sensor grayscale"
-    undistortion:
-        active: true
-        method: "OpenCV pinhole model"
-    homography_active: true
-data:
-    number_of_runs: 10
-    valid_rund: 10
-    invalid_runs: 0
-source: "Human expert"  # motor control
-setup:
-    lighting:
-        1: "Platzhalter Großraum"
-        2: "Platzhalter überm Tisch"
-    foosball_table: "IMS Eigenprojekt"
-    camera:
-        id: 1
-        software:
-            pylon:
-                retrieve_timeout_ms: 5000
-                max_num_buffer: 10
-                grab_strategy: ""  # TODO
-        pixel:
-            format:
-                MonoXX:
-                    selected: "Mono8"
-                    bit_depth: 8
-                    rationale: "maximum framerate with minimum datarate; no demosaicing-artifacts"
-        positioning:
-            description: "camera mount is right above the center point of the ground plane of the foosball table"  # TODO relativ zum Tisch
-            distance: 1120  # mm
-    calibration:
-        camera_calibration:
-            calibration_id: ""  # TODO hier entsteht ja dann der Pointer
-        rod_calibration:
-            calibration_id: ""  # TODO muss noch vollts. implementiert werden
-
-
-    sources_of_inteference: ""
-image_preprocessing:
-    demosaicing: None
-    gray_value_conversion: None
-    undistortion: None
-    homography_active: None
-code_versioning:
+code_versioning:  # TODO
     code_version: ""
     git_commit_hash: ""
     venv_snapshot: ""
 
-comment: ""
+image_preprocessing:  # if all is None: saved frames will NOT be geometrically or photometrically calibrated!
+    demosaicing: None
+    gray_value_conversion: None
+    undistortion: None
+    homography_active: None
+
+# Meine Annahme: Innerhalb einer Session wird das Setup NICHT verändert. Sollte was davon verändert werden, dann muss eine neue Session gestartet werden
+config_snapshots:  # TODO (als Snapshot?)
+  acquisition: ["active.yaml", "basler_camera.yaml", "stream.yaml"]
+  calibration: ["active.yaml", "homography_manual.yaml"]
+
+metadata_config:
+    camera:
+        camera_id: 1  # str, default 1
+        exposure_value: 3500
+        fps: 250.0  # target fps for recording
+        pixel_format: "Mono8"
+        roi: [1432, 900, 24, 96]  # [width, height, offset-x, offset-y]
+        grab_strategy: "GrabStrategy_OneByOne"
+    table:
+        table_id: 1  # str, default 1
+        installed_rods:
+            team_white: [ "0","0","W5","0" ]
+            team_black: [ "B3","B5","B2","B1" ]
+    calibrations: # TODO: Hier aus pointer ablesen
+        calibration_config_id: 1
+        # the calibration necessary for each session
+        session_calib_results: None  # str  # from pointer calibration before each session (H, x_lines, ...)
+
+computer_vision:  # TODO
+
+data:  # TODO: Am Ende alles manuell zusammenzählen, vllt bekomm ich das noch automatisiert
+    number_of_runs_total: 0  # int
+    valid_rund: 0  # int
+    invalid_runs: 0  # int
+
+notes:
+    comment: None  # str, placeholder if necessary
 

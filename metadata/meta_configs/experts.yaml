@@ -1,0 +1,37 @@
+expert_1:
+  expert_id: "E001"
+  id_within_project: "XXX_E001"  # connection to NOT-PUBLISHED-INFORMATION
+  instruction_given: str  # precision, speed, repeatability, clean_execution
+  consent:
+    verbal_consent_given: false
+  sessions:
+    session_id: str
+
+
+expert_2:
+  expert_id: "E002"
+  id_within_project: "XXX_E002"  # connection to NOT-PUBLISHED-INFORMATION
+  instruction_given: str  # precision, speed, repeatability, clean_execution
+  consent:
+    verbal_consent_given: false
+  sessions:
+    session_id: str
+
+
+expert_3:
+  expert_id: "E003"
+  id_within_project: "XXX_E003"  # connection to NOT-PUBLISHED-INFORMATION
+  instruction_given: str  # precision, speed, repeatability, clean_execution
+  consent:
+    verbal_consent_given: true
+  sessions:
+    session_id: str
+
+
+
+
+
+
+
+
+

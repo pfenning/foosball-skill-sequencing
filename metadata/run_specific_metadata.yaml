@@ -1,54 +1,37 @@
+# "None" only as a placeholder
 
-# HIER MÜSSEN DIE POINTER REIN, DIE AUF DIE VERWENDETEN KALIBS ZEIGEN!!
-# HIER MÜSSEN DIE POINTER REIN, DIE AUF DIE VERWENDETEN KALIBS ZEIGEN!!
-# Die Elemente aus metadata_core werden referenziert, und NUR ÄNDERUNGEN werden hier explizit angegeben!!
+# Alles Folgende wird automatisch gelogged
+run:
+  run_id: None  # Str
+expert:
+  expert_id: None  # str, zB "E001" # TODO funktioniert das überhaupt, dass ich nur leere Felder übergebe?
+  id_within_project: "XXX_E002"  # str , zB "XXX_E001"  # connection to NOT-PUBLISHED-INFORMATION
+  instruction_given: None  #str  # precision, speed, repeatability, clean_execution
+  consent:
+    verbal_consent_given: false  # boole
+  sessions:
+    session_id: None  # str
 
+# muss in run_acquisition.py angegeben werden!!
+skill:
+  name: None  # str
+  rods_used: ["B3","B5","B2","B1"]
+  mode:
+    single: True  # bool  # False if Double
+  skill_id: None  # str (für spätere Zuordnung sinnvoll, für Datensatz-Sammlung und Ableitungen daraus)
+  description: None  # str  #
+  variations:
+    starting_condition_ball: None  # str  # static, dynamic
+  opponent_setup: None  # str  # if opponents are installed: How are they aligned?
 
-*   run-id:     ausgefüllt
-  * run-index: muss selbstständig durchiterieren können!
-* Spieler: spieler-index (Anonymisiert!! )   # als arg in run_acquisition
-  * Level/Niveau: "str" (hier noch überlegen, wie ich das quantisiere)
-* Skill:
-  * Benennung
-  * Beschreibung
-  * Variationen? 
-      * Startposition Ball
-* Tisch:                                 # automatisiert
-  * tisch_id
-      rod_occupancy:
-          team_white: "[0-0-W5-0]"
-          team_black: "[B3-B5-B2-B1]"
-* Kamera:                                # automatisiert
-  * camera_id
-    * fps: 250.0  # target
-* Kalibrierung:                          # automatisiert
-  * intrinsic-calib id
-  * stangen-calib id
-  * session-calib id
-* CONFIG-SNAPSHOTS                       # automatisiert
-* EXPERTE:
-      * expert_id
+# Notizen falls notwendig!
+notes:
+  manual_termination:
+    run_terminated: False
+    termination_reason: None  # str, nur ausfüllen, wenn nötig
+  validation:  # Hier die generierten Plots benutzen für Transl+Rot(+Ball)
+    run_valid: True  # CHANGE TO FALSE IF INVALID (Toleranzen oä. nicht eingehalten, oder schlechte Qualität von Messwerten)
+    reason_for_invalidity: None  # str, nur ausfüllen, wenn nötig  # if run_valid=False,
+    repetition_necessary: False  # selbst entscheiden, ob der run wiederholt werden muss
+  abnormalities: False  # str, nur ausfüllen, wenn nötig
 
-* Aufnahme-Metadaten/-Artefakte:         # automatisiert
-  * timestamps:
-    * Startuhrzeit
-    * Dauer
-    * Abbruchkriterium
-  * welche Metriken werden alle aufgezeichnet?
-* menschliche QUALITÄTSKONTROLLE:       # MANUELL EINGEBEN falls nötig
-  * liegen alle Aufzeichnung innerhalb der zu erwarteten Toleranz?!
-    * wenn ja:
-      * nutzbar: ja
-    * wenn nein:
-      * Grund angeben
-      * wiederholen ja/nein?
-  * manueller Abbruch?
-    * Abbruchgrund: "str"
-* Notizen:
-  * Abweichungen festgestellt + Beschreibung
-  * Tisch vllt bewegt? Hat sich was verändert?
-
-* Gegner:                                # semi-automatisiert (default-Zustand?)
-  * configuration:
-    * welche Stangen sind eingebaut
-    * wie stehen Figuren?

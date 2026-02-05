@@ -23,9 +23,6 @@ from foosball_skill_sequencing.acquisition.live_qc.qc import run_posthoc_qc  #Li
 from foosball_skill_sequencing.acquisition.live_qc.io import load_x_lines_json
 
 
-# from foosball_skill_sequencing.acquisition.frame_buffer import FrameBuffer
-# from foosball_skill_sequencing.acquisition.frame_writer import RawRunWriter, FrameMeta
-# from foosball_skill_sequencing.acquisition.commit import commit_run_to_network
 
 def load_paths(paths_local_yaml: Path) -> tuple[Path, Path]:
     data = yaml.safe_load(paths_local_yaml.read_text(encoding="utf-8"))
@@ -40,10 +37,199 @@ def make_local_run_dir(local_root: Path, run_id: str) -> Path:
     return local_root / "raw" / run_id
 
 
-# ------------
-#   PLOTTING
-# ------------
+run_index = 1  # TODO: So funktioniert das nicht!! Indes muss irgendwo abgelegt werden!
 
+def main() -> int:
+
+    global run_index
+
+    ap = argparse.ArgumentParser()
+
+    mode = ap.add_mutually_exclusive_group(required=True)
+    ### RECORD AUF DEFAULT SETZEN?!?!
+    mode.add_argument("--record", action="store_true", help="Record a new run to intermediate SSD")
+    mode.add_argument("--commit-raw-chunks", type=str, metavar="RUN_ID",
+                      help="Commit existing local run to network and convert chunks to PNG")
+
+    ap.add_argument("--paths", default="configs/paths_local.yaml")
+    # record options
+    ap.add_argument("--duration-s", type=float, default=10.0)
+    ap.add_argument("--fps", type=float, default=250.0)
+    ap.add_argument("--basler-serial", default=None)
+    ap.add_argument("--chunk-size", type=int, default=500)
+    # commit options
+    # ap.add_argument("--commit-raw-data", action="store_true")
+    ap.add_argument("--png-compression", type=int, default=3)
+
+    ap.add_argument("--no-plot", action="store_true", help="Disable QC plots at the end (default: plotting enabled).")
+
+    # Wie genau hol ich dann aus meta_configs/ den richtigen Typ?
+    ap.add_argument("expert-id", type=str, help="Expert ID.", default="expert_1")
+
+
+    args = ap.parse_args()
+
+    local_root, network_root = load_paths(Path(args.paths))
+
+
+
+    if args.record:
+
+
+        # ----------------
+        #   TODO: AM TAG, Hier werden Variablen für die Session, die runs gesetzt
+        # ----------------
+        new_session = True
+
+
+
+
+        # ----------------
+        #  Setzen sonst relevanter Variablen
+        # ----------------
+
+        run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        run_dir = make_local_run_dir(local_root, run_id)
+
+        if new_session:
+            session_id = datetime.now().strftime("%Y-%m-%d_") + args.expert_id
+            run_index = 1  # TODO: Laufvariable: Pro gestartete Run +1, nach Loggen +1!!
+
+
+        acq_cfg = AcquisitionConfig(
+            fps=float(args.fps),
+            duration_s=float(args.duration_s),
+            # png_compression=int(args.png_compression),
+            stop_on_enter=True,
+            run_id=run_id,
+        )
+
+        basler_cfg = BaslerConfig(
+            serial_number=args.basler_serial,
+            fps=float(args.fps),
+            exposure_time_micros=3500.0,
+            pixel_format="Mono8",
+            width=1432, height=900, offset_x=24, offset_y=96,
+            retrieve_timeout_ms=5000,
+        )
+
+
+        ###
+        # expert-id soll als arg übergeben werden
+        expert = args.expert_id
+        # TODO: hier brauch ich Fkt, die mir meinen Expert schon fertig ausstellt (übergibt args.expert_id)
+
+        # werden hier nur Abweichungen zu den default-Angaben übergeben?
+        # Bzw das sind ja die init-Argumente der Klasse!
+        # TODO: Hier wird Expert beschrieben, pro Session I guess
+        expert_cfg = ExpertDescriptionConfig(
+            instruction_given = "",
+            verbal_consent_given = True,
+            session_id = session_id, # TODO: session-id vorher ausfüllen
+        )
+
+        # VOR JEDEM RUN HÄNDISCH AUSFÜLLEN
+        # TODO: installed_rods müssen vllt angepasst werden
+        table_cfg = TableConfig(
+        )
+
+        # TODO: Hier müssen alle Skill-Angaben beschrieben werden
+        skill_cfg = SkillDescription(
+            skill:
+            name: None  # str
+            mode:
+            single: True  # bool  # False if Double
+            skill_id: None  # str (für spätere Zuordnung sinnvoll, für Datensatz-Sammlung und Ableitungen daraus)
+            description: None  # str  #
+            variations:
+            starting_condition_ball: None  # str  # static, dynamic
+            opponent_setup: None  # str  # if opponents are installed: How are they aligned?
+        )
+
+
+
+
+        dev = BaslerDevice(basler_cfg)
+        dev.open()
+        print(f"[DEBUG] device opened? {dev.is_open()}")
+        print(f"[ACQ] starting acquisition...")
+        try:
+            grabber = FrameGrabber(dev, acq_cfg)
+            stats = grabber.run(run_dir=run_dir, device_cfg_dump=dev.to_dict(), chunk_size=args.chunk_size)
+        finally:
+            dev.close()
+
+        print(f"[ACQ] run_id={run_id} local_dir={run_dir}")
+        print(
+            f"[ACQ] frames_buffered={stats.frames_buffered} "
+            f"max_frames={stats.max_frames} "
+            f"shape_hw={stats.shape_hw}"
+        )
+
+        # ------------
+        #   TODO: HIER WERDEN DIE CONFIGS BESCHRIEBEN
+        # ------------
+
+        # TODO
+        run_cfg = RunSpecificMetadataConfig(
+
+        )
+
+
+        qc_cfg = LiveQcConfig(
+            artifacts_root=Path("artifacts"),
+            registry_relpath=Path("registry/active_calibration_pointer.json"),  # <-- FIX
+            sample_n_frames=25,
+            sample_strategy="uniform",
+        )
+        local_run_dir = make_local_run_dir(local_root, run_id)  # TODO MEINS
+
+        # WICHTIG: run_dir NICHT aus run_id bauen, sondern den echten Pfad verwenden
+        qc_res = run_posthoc_qc(run_dir=local_run_dir, config=qc_cfg)
+        print("[QC] done. summary:",
+              [(s.rod_index, s.y_trans_median_px, s.angle_median_deg) for s in qc_res.per_rod_summary])
+
+        if not args.no_plot:
+            plot_qc_results_from_csv(local_run_dir, show=True, artifacts_root=Path("artifacts"))
+        else:
+            print("[PLOT] disabled (--no-plot).")
+
+        run_index += 1  # TODO: Position richtig?
+
+        return 0
+
+
+    elif args.commit_raw_chunks:
+        run_id = args.commit_raw_chunks
+        local_run_dir = make_local_run_dir(local_root, run_id)
+        dst = commit_run_with_png_conversion(
+            local_run_dir=local_run_dir,
+            network_root=network_root,
+            # png_compression=int(args.png_compression),
+        )
+        print(f"[COMMIT] run_id={run_id} -> {dst}")
+        return 0
+
+    else:
+        print(f"[ERROR] Choose: --record/--commit_raw_chunks")
+        return 0
+
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+
+
+
+
+
+
+
+# ------------------------
+#   PLOTTING ADDITON
+# ------------------------
 def unwrap_deg(a_deg: np.ndarray) -> np.ndarray:
     a = np.asarray(a_deg, dtype=np.float32)
     rad = np.deg2rad(a)
@@ -248,112 +434,3 @@ def plot_qc_results_from_csv(
         plt.show()
     else:
         plt.close("all")
-
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser()
-
-    mode = ap.add_mutually_exclusive_group(required=True)
-    ### RECORD AUF DEFAULT SETZEN?!?!
-    mode.add_argument("--record", action="store_true", help="Record a new run to intermediate SSD")
-    mode.add_argument("--commit-raw-chunks", type=str, metavar="RUN_ID",
-                      help="Commit existing local run to network and convert chunks to PNG")
-
-    ap.add_argument("--paths", default="configs/paths_local.yaml")
-    # record options
-    ap.add_argument("--duration-s", type=float, default=10.0)
-    ap.add_argument("--fps", type=float, default=250.0)
-    ap.add_argument("--basler-serial", default=None)
-    ap.add_argument("--chunk-size", type=int, default=500)
-    # commit options
-    # ap.add_argument("--commit-raw-data", action="store_true")
-    ap.add_argument("--png-compression", type=int, default=3)
-
-    ap.add_argument("--no-plot", action="store_true", help="Disable QC plots at the end (default: plotting enabled).")
-
-    args = ap.parse_args()
-
-    local_root, network_root = load_paths(Path(args.paths))
-
-    if args.record:
-        run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        run_dir = make_local_run_dir(local_root, run_id)
-
-        acq_cfg = AcquisitionConfig(
-            fps=float(args.fps),
-            duration_s=float(args.duration_s),
-            # png_compression=int(args.png_compression),
-            stop_on_enter=True,
-            run_id=run_id,
-        )
-
-        basler_cfg = BaslerConfig(
-            serial_number=args.basler_serial,
-            fps=float(args.fps),
-            exposure_time_micros=3500.0,
-            pixel_format="Mono8",
-            width=1432, height=900, offset_x=24, offset_y=96,
-            retrieve_timeout_ms=5000,
-        )
-
-        dev = BaslerDevice(basler_cfg)
-        dev.open()
-        print(f"[DEBUG] device opened? {dev.is_open()}")
-        print(f"[ACQ] starting acquisition...")
-        try:
-            grabber = FrameGrabber(dev, acq_cfg)
-            stats = grabber.run(run_dir=run_dir, device_cfg_dump=dev.to_dict(), chunk_size=args.chunk_size)
-        finally:
-            dev.close()
-
-        print(f"[ACQ] run_id={run_id} local_dir={run_dir}")
-        print(
-            f"[ACQ] frames_buffered={stats.frames_buffered} "
-            f"max_frames={stats.max_frames} "
-            f"shape_hw={stats.shape_hw}"
-        )
-
-        qc_cfg = LiveQcConfig(
-            artifacts_root=Path("artifacts"),
-            registry_relpath=Path("registry/active_calibration_pointer.json"),  # <-- FIX
-            sample_n_frames=25,
-            sample_strategy="uniform",
-        )
-        local_run_dir = make_local_run_dir(local_root, run_id)  # TODO MEINS
-
-        # WICHTIG: run_dir NICHT aus run_id bauen, sondern den echten Pfad verwenden
-        qc_res = run_posthoc_qc(run_dir=local_run_dir, config=qc_cfg)
-        print("[QC] done. summary:",
-              [(s.rod_index, s.y_trans_median_px, s.angle_median_deg) for s in qc_res.per_rod_summary])
-
-        if not args.no_plot:
-            plot_qc_results_from_csv(local_run_dir, show=True, artifacts_root=Path("artifacts"))
-        else:
-            print("[PLOT] disabled (--no-plot).")
-
-
-
-        return 0
-
-    elif args.commit_raw_chunks:
-        run_id = args.commit_raw_chunks
-        local_run_dir = make_local_run_dir(local_root, run_id)
-        dst = commit_run_with_png_conversion(
-            local_run_dir=local_run_dir,
-            network_root=network_root,
-            # png_compression=int(args.png_compression),
-        )
-        print(f"[COMMIT] run_id={run_id} -> {dst}")
-        return 0
-
-    else:
-        print(f"[ERROR] Choose: --record/--commit_raw_chunks")
-        return 0
-
-
-
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -29,11 +29,13 @@ Pro Session:
    2. ``x_lines`` bestimmen
    * Anweisung: Wann & Wie oft sollte das wiederholt werden?
 4. Start- und Endzeitraum
+5. VOR START
+   1. Expert-Infos ausfüllen              # TODO: in welcher Form übergeben??
 
 
 Pro Run:
 IDEE: ein Dok erstellen, welchers immer erweitert wird mit run-id und den leeren Feldern...:
-* run_specific_metadata.yaml öffnen
+* run_specific_metadata.yaml öffnen 
   * Skills
     * Skill benennen
     * Skill evtl weiter beschreiben?
