@@ -50,19 +50,20 @@ project:
 Backup:
     git_repository:
         name: "foosball_skill_sequencing"
-        git_commit_hash: ""
-        version: ""
-        history: ""
-        weblink: "https://platzhalter.de/"
-    virtual_environment: ""  # TODO: pip freeze?
+        url: "https://platzhalter.de/"
+        git_tag: ""
+        git_hash: ""
+    software:
+        venv: ""  # TODO: pip freeze?  --> Versionen der Software
 
 References:
     owner: "Dr. Janosch Moos"
     git_repository:
         name: "Robust_NDPs_IsaacSim"
-        git_commit_hash: ""  # TODO
+        url: ""
+        git_tag: ""  # ENTSCHEIDUNG: semantisch sauber! # zeigt auf genauen Commit, stabil, menschenlesbar, KANN gelöscht/neu gesetzt werden: Releases, wissensch. Reproduzierbarkeit, Dokumentation
+        git_hash: ""  # ENTSCHEIDUNG: technisch präzise! # eindeutig & unveränderlich, reproduziert genauen Commit, maschinenfreundlich, menschen-UNlesbar
         branch_base: "ASE_Dev Zwischencommit - Nach Abgabe"
-        clone_version: "1 parent 9d4617f commit 19534cd"
         subbranches:  # TODO
             1: "Leoni Schwerdtfeger"
             2: "Niklas Schröder"
@@ -102,8 +103,7 @@ cameras:
         project_name_within: "BaslerDevice"
         configuration:  # https://docs.baslerweb.com/aca1440-220uc#aca1440-220uc # TODO ABGLEICHEN MIT GEGEBENEM basler_camera.yaml
             model: "acA1440-220uc"
-            series: "ace USB 3.0"
-            serial_number: None # if necessary for choosing a specific camera, name as str
+            series: "ace USB 3.0"  # serial number not known
             resolution: "1.6 MP"
             sensor_characteristics:
                 model_name: "Sony IMX273LQR-C"
@@ -225,8 +225,8 @@ tables:
                 origin: "center of the playing field"
                 axes:
                     x: "x_w; along table length, pointing to the white goal"
-                    y: "y_W; along table width, pointing to the player/s of the white team"
-                    z: "z_W; vertical upwards"
+                    y: "y_W; along table width, pointing to the player/s of the white team"  # == translation of rod
+                    z: "z_W; vertical upwards"  # rotation around axis z for figure rotations
             bar_local:
                 description: "rod-fixed coordinate system"
                 origin: "center of translational range of each rod"
@@ -242,6 +242,16 @@ tables:
                     u: "horizontal pixel coordinate"
                     v: "vertical pixel coordinate"
     table_setup_2: None  # spaceholder for different table setup
+
+# TODO: aus Janoschs Code
+#        self.figure_positions = {
+#            'Keeper': torch.tensor([0], device=device),
+#            'Defense': torch.tensor([-0.1235, 0.1235], device=device),
+#            'Mid': torch.tensor([-0.241, -0.1205, 0, 0.1205, 0.241], device=device),
+#            'Offense': torch.tensor([-0.184, 0, 0.184], device=device)
+#        }
+
+
 
 # ----------------------
 #   6. CALIBRATION
@@ -355,6 +365,41 @@ calibrations:
 # ----------------------
 #   7. COMPUTER VISION
 # ----------------------
+computer_vision:
+    overview:
+        processing_stage: "postprocessing"  # str  # online, postprocessing
+        input_images: "raw"  # str  # raw, undistorted, homography_wrapped
+        coordinate_outputs:
+            translation: ["pixel", "world_mm"]  # world_mm if mapping exists
+            rotation: "deg"
+            ball: ["pixel, "world_mm"]  # world_mm if mapping exists
+    translation:
+        translation_method:
+            transl_method_id: 1  # int  # so that later on a different method can be included
+            method: "graycode_phase"  # str  # graycode and phase shift at the same time
+            graycode:
+                bits_total: 5  # int  # bits used fpr phase determination (n_ph)
+                bits_for_coarse_angle: 3  # int  # number of graycode bits (n_b)
+                bit_spacing_px: 13  # int  # height of gray code bits in the image [px] (s_m_all)
+                sampling:
+                    thresholding: "adaptive form two samples"  # str  # uses val_min, val_max
+                    threshold_points:
+                        idx_min: "y_trans + o_m - 3*s_m"
+                        idx_max: "y_trans + o_m + 3*s_m"
+                decoding:
+                    scheme: "gray_to_binary_xor"  # function decode_grycode()
+                reference_zero:
+                    description: "legacy-convention; corrected with 360-angle and angle offset"
+                phase_refinement:
+                    active: true
+                    method: "DFT_at_know_frequency"
+                    window:
+                        type: "triangular"  # str  # scipy.signal.triang
+                    frequency_definition:
+                        pattern_period_px: 16  # int  # signal period of the pattern of the 5th bit of gray code in pixels (T_s_1)
+                        f: "1 / T_s_1"  # TODO: Frequenz aus Periode
+
+                        [...]
 
 
 

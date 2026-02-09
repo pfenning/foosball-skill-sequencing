@@ -36,10 +36,11 @@ class RodFrameQc:
     frame_index_global: int
     corr_pos_int: float
     y_trans_px: float
+    y_trans_mm: float
     angle_combined_deg: float
-    angle_gray_deg: float
-    angle_gray_cut_deg: float
-    phase_scaled_deg: float
+    angle_gray_corr_deg: float
+    angle_gray_cut_corr_deg: float
+    phase_corrected_deg: float
 
 
 @dataclass(frozen=True)

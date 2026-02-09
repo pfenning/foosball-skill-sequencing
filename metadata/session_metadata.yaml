@@ -45,6 +45,8 @@ metadata_config:
         calibration_config_id: 1
         # the calibration necessary for each session
         session_calib_results: None  # str  # from pointer calibration before each session (H, x_lines, ...)
+    computer_vision:
+        translation_method_id: 1
 
 computer_vision:  # TODO
 

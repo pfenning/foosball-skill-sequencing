@@ -64,7 +64,7 @@ def main() -> int:
     ap.add_argument("--no-plot", action="store_true", help="Disable QC plots at the end (default: plotting enabled).")
 
     # Wie genau hol ich dann aus meta_configs/ den richtigen Typ?
-    ap.add_argument("expert-id", type=str, help="Expert ID.", default="expert_1")
+    # ap.add_argument("expert-id", type=str, help="Expert ID.", default="expert_1")
 
 
     args = ap.parse_args()
@@ -113,38 +113,39 @@ def main() -> int:
             retrieve_timeout_ms=5000,
         )
 
-
-        ###
-        # expert-id soll als arg übergeben werden
-        expert = args.expert_id
-        # TODO: hier brauch ich Fkt, die mir meinen Expert schon fertig ausstellt (übergibt args.expert_id)
-
-        # werden hier nur Abweichungen zu den default-Angaben übergeben?
-        # Bzw das sind ja die init-Argumente der Klasse!
-        # TODO: Hier wird Expert beschrieben, pro Session I guess
-        expert_cfg = ExpertDescriptionConfig(
-            instruction_given = "",
-            verbal_consent_given = True,
-            session_id = session_id, # TODO: session-id vorher ausfüllen
-        )
-
-        # VOR JEDEM RUN HÄNDISCH AUSFÜLLEN
-        # TODO: installed_rods müssen vllt angepasst werden
-        table_cfg = TableConfig(
-        )
-
-        # TODO: Hier müssen alle Skill-Angaben beschrieben werden
-        skill_cfg = SkillDescription(
-            skill:
-            name: None  # str
-            mode:
-            single: True  # bool  # False if Double
-            skill_id: None  # str (für spätere Zuordnung sinnvoll, für Datensatz-Sammlung und Ableitungen daraus)
-            description: None  # str  #
-            variations:
-            starting_condition_ball: None  # str  # static, dynamic
-            opponent_setup: None  # str  # if opponents are installed: How are they aligned?
-        )
+        # TODO: Später einkommentieren! Das sollen meine Ergebnis-Metadaten werden!
+        #
+        # ###
+        # # expert-id soll als arg übergeben werden
+        # expert = args.expert_id
+        # # TODO: hier brauch ich Fkt, die mir meinen Expert schon fertig ausstellt (übergibt args.expert_id)
+        #
+        # # werden hier nur Abweichungen zu den default-Angaben übergeben?
+        # # Bzw das sind ja die init-Argumente der Klasse!
+        # # TODO: Hier wird Expert beschrieben, pro Session I guess
+        # expert_cfg = ExpertDescriptionConfig(
+        #     instruction_given = "",
+        #     verbal_consent_given = True,
+        #     session_id = session_id, # TODO: session-id vorher ausfüllen
+        # )
+        #
+        # # VOR JEDEM RUN HÄNDISCH AUSFÜLLEN
+        # # TODO: installed_rods müssen vllt angepasst werden
+        # table_cfg = TableConfig(
+        # )
+        #
+        # # TODO: Hier müssen alle Skill-Angaben beschrieben werden
+        # skill_cfg = SkillDescription(
+        #     skill:
+        #     name: None  # str
+        #     mode:
+        #     single: True  # bool  # False if Double
+        #     skill_id: None  # str (für spätere Zuordnung sinnvoll, für Datensatz-Sammlung und Ableitungen daraus)
+        #     description: None  # str  #
+        #     variations:
+        #     starting_condition_ball: None  # str  # static, dynamic
+        #     opponent_setup: None  # str  # if opponents are installed: How are they aligned?
+        # )
 
 
 

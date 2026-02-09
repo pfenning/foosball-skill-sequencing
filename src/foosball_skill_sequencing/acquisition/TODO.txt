@@ -1,0 +1,8 @@
+
+
+
+
+
+Plotting:
+    - einmal die Ergebnisse plotten
+    - Anzeige WÄHREND der Verarbeitung, also ob sich extra Fenster öffnet
