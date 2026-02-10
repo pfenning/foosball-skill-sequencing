@@ -151,6 +151,10 @@ def commit_run_with_png_conversion(
     # returns final network path
     return dst_final
 
+
+
+
+
 # def commit_run_to_network(local_run_dir: Path, network_root: Path) -> Path:
 #     """
 #     Kopiert local_run_dir nach network_root/<run_id> atomar:

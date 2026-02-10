@@ -36,7 +36,7 @@ from .io import (
     save_metadata,
     save_image,
 )
-from .registry import write_active_calibration_pointer
+from foosball_skill_sequencing.common.registry import write_active_calibration_pointer
 from .legacy_bridge_calib import (
     load_legacy_calib_modules, # load_legacy_modules
     compute_H_via_legacy_get_H,

@@ -26,6 +26,16 @@ from cv_functions import *
 save_dir = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img"  # TODO
 save_dir_messpunkte = r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte"  # TODO
 
+# === RANGE Rod-Calibration ===
+rod_1 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-51-26\raw_frames_png"
+rod_23 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-54-32\raw_frames_png"
+rod_45 =r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-55-01\raw_frames_png"
+
+
+
+read_img_path = rod_45
+
+
 
 # ----------------------------
 #   FLAGS
@@ -37,6 +47,7 @@ use_cam_on = False # True  # nimmt neue bilder über die kamera auf, wenn false:
 
 
 yolo_on = False  # False
+plot_with_yolo = False
 if yolo_on:
     # show_ball_pos = True  # BB von einem ball anzeigen  # wird nicht genutzt
     show_all_balls = False  # TODO: True  # BB von allen Bällen anzeigen
@@ -464,7 +475,6 @@ def perf_sleep(seconds):
 # ---------------------------
 #   FRAME-CALIBRATION
 # ---------------------------
-# TODO
 # Funktion um H neu zu bestimmen
 def get_H(img_mono):
     global cam_px_height, cam_px_width
@@ -511,8 +521,6 @@ def get_H(img_mono):
 
     return H, pts
 
-
-# TODO
 # # n punkte in img wähle
 # def pick_points(img, n):
 #     pos = []
@@ -608,7 +616,7 @@ def find_barcode(line, barcode_pattern):
     else:
         pos_int = pos  # Kein Interpolieren möglich am Rand
 
-    # TODO: Ab hier nicht vorhanden!!
+    # TODO=====
     if plot_corr_on:
         # Plots
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 6))
@@ -631,6 +639,7 @@ def find_barcode(line, barcode_pattern):
 
         plt.tight_layout()
         plt.show()
+    # TODO=====
 
     return pos, pos_int
 
@@ -760,12 +769,13 @@ def cv_rot_trans(line, y_trans, img, x_line, idx_stange, img_plot_messpunkte_gra
 
     threshhold = (val_min + val_max) / 2
 
-    # TODO: fehlt
+    # TODO========
     if show_messpunkte_img_on:
         cv2.circle(img_plot_messpunkte_gray, (x_line, int(round(y_trans))), 2, (255, 255, 255), 3)
         cv2.circle(img_plot_messpunkte_gray, (x_line, idx_min), 2, (0, 255, 255), 3)
         cv2.circle(img_plot_messpunkte_gray, (x_line, idx_max), 2, (0, 0, 0), 3)
         cv2.line(img_plot_messpunkte_gray, (x_line, 0), (x_line, img_plot_messpunkte_gray.shape[0]), (0, 0, 255), 1)
+    # TODO=====
 
     # Schleife über auslesepunkte des Rottionsmarkers
     for i in range(1, n_ph + 1):
@@ -774,25 +784,31 @@ def cv_rot_trans(line, y_trans, img, x_line, idx_stange, img_plot_messpunkte_gra
         if value >= threshhold:
             # graycode neues bit hinzufügen
             gray_code = (gray_code << 1) | 0
+            # TODO=====
             if show_messpunkte_img_on:
                 cv2.circle(img_plot_messpunkte_gray, (x_line, idx_punkt), 2, (255, 255, 255), 2)
+            # TODO=====
         else:
             # graycode neues bit hinzufügen
             gray_code = (gray_code << 1) | 1
+            # TODO=====
             if show_messpunkte_img_on:
                 cv2.circle(img_plot_messpunkte_gray, (x_line, idx_punkt), 2, (0, 0, 0), 2)
+            # TODO=====
 
     # Fenster für Phasenverschiebung über DFT
-    # Erinnerung_
-    #   d_y_phasenmessung=3
+    # Erinnerung:
+    #   d_y_phasenmessung = 3
     #   d_x_phasenmessung = 20
     line_hor_1 = img[int(round(y_trans + o_m + n_ph * s_m - 3 * s_m)) - d_y_phasenmessung:int(
         round(y_trans + o_m + n_ph * s_m - 3 * s_m) + d_y_phasenmessung),
                  x_line - d_x_phasenmessung:x_line + d_x_phasenmessung]
 
+    # TODO=======
     if show_barcode_on:
         scale = 10
         cv2.imshow('phasenmessung', cv2.resize(line_hor_1, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST))
+    # TODO========
 
     line_hor_mean_1 = np.mean(line_hor_1, axis=0)
     phase_main_frequenz_1 = phase_of_main_frequenz(line_hor_mean_1, 1 / T_s_1)
@@ -909,6 +925,7 @@ def run_cv(img, timestamp_img):
     # H = get_H(img)
 
     img_plot_messpunkte_gray = np.array([[]])
+    # TODO=====
     if show_messpunkte_img_on:
         img_plot_messpunkte_gray = img.copy()
         if yolo_on:
@@ -919,10 +936,11 @@ def run_cv(img, timestamp_img):
             y_max = int(y_c + h / 2)
 
             cv2.rectangle(img_plot_messpunkte_gray, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
+    # TODO=====
+
     for idx_stange, name_stange in enumerate(stangen_namen_arr):
         if yolo_on and (len(marker_pos) == 5):
-            pos_t_pixel = marker_pos[
-                idx_stange, 1]  # in Pixel
+            pos_t_pixel = marker_pos[idx_stange, 1]  # in Pixel
         else:
             pos_t_pixel = 0
         # pos_t_pixel = round(- (pos_t[idx_stange].item() / 0.7659 * 1000) + 540) # TODO
@@ -939,6 +957,7 @@ def run_cv(img, timestamp_img):
             messwerte_stangen[name_stange]["translation_corr_interpoliert"].append(translation_corr_interpoliert)
             messwerte_stangen[name_stange]["time"].append(timestamp_img)
 
+    # TODO=====
     if show_messpunkte_img_on:
         if count_img_messpunkte == 10:  # nur jedes 10 bild wird angezeigt
             show_img(img_plot_messpunkte_gray, 'messpunkte graycode')
@@ -948,7 +967,7 @@ def run_cv(img, timestamp_img):
             count_img_messpunkte = 0
             count_show_angle += 1
     count_img_messpunkte += 1
-
+    # TODO=====
 
 
 
@@ -1024,6 +1043,7 @@ def speichere_stangen_messwerte(stange_name, messwerte_stangen, messwerte_namen_
 # Erstellt plots der Ergebnisse
 def plot_angle(name_stange):
     global stangen_namen_arr, messwerte_stangen, messwerte_stangen
+
     angle_mess = np.array(messwerte_stangen[name_stange]["angle_mess"])
     angle_gray = np.array(messwerte_stangen[name_stange]["angle_gray"])
     angle_gray_cut = np.array(messwerte_stangen[name_stange]["angle_gray_cut"])
@@ -1038,7 +1058,7 @@ def plot_angle(name_stange):
     ax1.legend()
     ax1.grid(True)
 
-    if yolo_on:
+    if yolo_on and plot_with_yolo:
         ax3.plot(trans_mess, label="Translation Yolo")
     if corr_on:
         # ax3.plot(translation_corr, label="Translation Korrelation")
@@ -1064,8 +1084,7 @@ if use_cam_on:
     # cam.StopGrabbing()
 else:
     # bilder aus ordner laden
-    read_img(
-        r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\raw_frames_png")  # TODO ordner in dem bilder gespeichert sind
+    read_img(read_img_path)  # ordner in dem bilder gespeichert sind
 
 
 
@@ -1087,23 +1106,17 @@ if save_img_messpunkte:
 
 cam.Close()
 
+# TODO=====
 # Ergebnisse plotten
 if plot_on:
     for idx_stange, name_stange in enumerate(stangen_namen_arr):
-        plot_angle(name_stange)
+        plot_angle(name_stange)  # TODO: FUnktionsaufruf von oben!!
     plt.show()
 
 if save_messergebnisse and plot_on:
     speichere_stangen_messwerte("Keeper_W", messwerte_stangen,
                                 messwerte_namen_arr)  # TODO für die angegebene stangen werden daten in csv datei gespeichert
-# "Keeper_B":1,
-#             "Defense_B":2,
-#             "Offense_W":3,
-#             "Mid_B":5,
-#             "Mid_W":5,
-#             "Offense_B":3,
-#             "Defense_W":2,
-#             "Keeper_W":1
+
 if debug_on:
     # print(
     #     "Zeit zwischen zwei Bildern in schleife gemessen [s]:")  # zeit zwischen zwei durchläufen in grabbing loop gemessen
@@ -1128,6 +1141,7 @@ if debug_on:
           f"Loop-Dauer: {host_loop_duration}")
     #loop-start-ts: {ts_host_receive_list} \n
     print("MaxNumBuffer: ", cam.MaxNumBuffer.GetValue())
+# TODO=====
 
 # ACHTUNG
         # solang "delta_cam_list" ungefähr um die 4ms beträgt, wurden KEINE frames gedropped!! Sonst wären Einträge ein Vielfaches von 4!!

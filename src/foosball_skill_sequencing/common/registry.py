@@ -34,7 +34,7 @@ def write_active_calibration_pointer(calib_id: str) -> Path:
     """Setzt die aktive Kalibrierung (Pointer-Datei)."""
     p = active_calibration_pointer_path()
     ensure_dir(p.parent)
-    p.write_text(json.dumps({"calib_id": str(calib_id)}, indent=2, ensure_ascii=False), encoding="utf-8")
+    p.write_text(json.dumps({"camera_calib_id": str(calib_id)}, indent=2, ensure_ascii=False), encoding="utf-8")
     return p
 
 

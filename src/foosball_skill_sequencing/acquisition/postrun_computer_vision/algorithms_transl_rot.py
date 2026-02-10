@@ -1,10 +1,9 @@
 import math
-import json
 import csv
 import time
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Tuple, Dict, Any, List, Union, Iterable, Tuple
+from typing import Optional, Dict, Any, List, Union, Iterable, Tuple
 
 import numpy as np
 
@@ -18,6 +17,7 @@ class PerRodPerFrame_Recorder:
     CSV-Recorder: schreibt pro Rod×Frame genau eine Zeile.
     Unterstützt flaches Schema (keine verschachtelten Dicts/Listen).
     """
+
     def __init__(self, path: Union[str, Path], header: Iterable[str]):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -45,6 +45,7 @@ class PerRodPerFrame_Recorder:
 
     def __exit__(self, exc_type, exc, tb):
         self.close()
+
 
 CV_LOG_HEADER = [
     "run_id",
@@ -107,11 +108,29 @@ class RodYCalibration:
     y_max_mm: float
 
     @property
-    def mm_per_px(self) -> float:
+    def mm_per_px(self) -> float:  # entspricht k
         denom = (self.y_max_px - self.y_min_px)
         if abs(denom) < 1e-9:
             raise ValueError("Invalid rod calibration: y_max_px == y_min_px")
         return (self.y_max_mm - self.y_min_mm) / denom
+    #
+    # """ Leonis Umrechnung """
+    # @property
+    # def half_range(self) -> float:  # entspricht o
+    #     return (self.y_max_px + self.y_min_px) / 2.0
+    #
+    # def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
+    #     """
+    #     y_mm = (y_px - o) * k
+    #
+    #     y_mm = y_min_mm + (y_px - y_min_px) * mm_per_px
+    #     clamp=True: auf [min,max] mm begrenzen (physikalischer Freiraum).
+    #     """
+    #     y_mm = (y_px - self.half_range) * self.mm_per_px
+    #     if not clamp:
+    #         return float(y_mm)
+    #     lo, hi = (self.y_min_mm, self.y_max_mm) if self.y_min_mm <= self.y_max_mm else (self.y_max_mm, self.y_min_mm)
+    #     return float(np.clip(y_mm, lo, hi))
 
     def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
         """
@@ -151,19 +170,23 @@ class QcCvParams:
         - Rod-Rotation
         - Rod-Translation
         - Ball-Position
+
+    ACHTUNG: HIER SIND ~KEINE~ LEGACY VORGABEN ENTHALTEN!!
+        Dh. ref_marker und o_m_list_mid werden in cv_config.yaml vorgegeben, diese wurden aber durch legacy vorher bestimmt!
     """
 
-    # TODO: alles aus config ziehen
+    # DAS SIND ALLES DIE DEFAULT WERTE
     # --- Translation (Korrelation)
     o_c: float = 40.0  # Offset correlation: y_trans = corr_pos + o_c  # shifts correlation-peak position to desired spot = half height of translation markers (middle of marker) (Offset Korrelationsmessug)
 
     # --- Graycode / Rotation
-    n_b: int = 3       # 3 bits: scale for gray_code_cu --> decode(gray_code_cut)/(2^n_b)*360
-    n_ph: int = 5      # number of bits read for phase/graycode
+    n_b: int = 3  # 3 bits: scale for gray_code_cu --> decode(gray_code_cut)/(2^n_b)*360
+    n_ph: int = 5  # number of bits read for phase/graycode
     s_m: float = 13.0  # bit height in px in image (sampling distance along y) # Leoni: "s_m_all"
 
     # Offset zwischen Translationsmarker und Rotationsmarker pro Stange
-    o_m_list_mid: Optional[np.ndarray] = None  # per rod offset between translational & rotational marker  # TODO: shape (n_rods,)
+    o_m_list_mid: Optional[
+        np.ndarray] = None  # per rod offset between translational & rotational marker  # TODO: shape (n_rods,)
 
     # --- Phase (DFT)
     d_y_phase: int = 3  # path-size around the phase pattern (y-half-height)
@@ -175,6 +198,7 @@ class QcCvParams:
     # parameters for systematic DFT error correction term:
     dft_correction_amp: float = 0.3
     dft_correction_phase: float = 1.0
+
 
 def zscore(x: np.ndarray, eps: float = 1e-9) -> np.ndarray:
     """
@@ -268,9 +292,8 @@ def wrap_to(val: float, vmin: float, vmax: float) -> float:
     return out
 
 
-
 # ==== DFT phase ==== (Discrete Fourier Transformation)
-#TODO:
+# TODO:
 # Ein f entfernt aus return!! (Leoni hat f^2) !!!
 def systematic_shift_correction_cos(shift: float, f: float, amp: float = 0.3, phase: float = 1.0) -> float:
     """
@@ -284,7 +307,8 @@ def systematic_shift_correction_cos(shift: float, f: float, amp: float = 0.3, ph
     """Legacy-Korrekturterm für systematischen DFT-Fehler."""
     shift_mod = float(np.mod(shift, 1.0 / f))
     # return shift_mod + 0.3 * math.cos(2 * np.pi * f * shift_mod * f + phase)  # LEONIs Code!!
-    return shift_mod + amp * math.cos(2.0 * math.pi * f * shift_mod + phase)  # TODO (verringert Phase um ~1-2 grad und reduziert Schwingungsamplitude)
+    return shift_mod + amp * math.cos(
+        2.0 * math.pi * f * shift_mod + phase)  # TODO (verringert Phase um ~1-2 grad und reduziert Schwingungsamplitude)
 
 
 def phase_of_main_frequency(
@@ -306,7 +330,8 @@ def phase_of_main_frequency(
     :param return_cv_logging:
     :return:
     """
-    line_ac = (line_1d.astype(np.float32) - float(np.mean(line_1d))).astype(np.float32)  # equal proportions removed; type: float32
+    line_ac = (line_1d.astype(np.float32) - float(np.mean(line_1d))).astype(
+        np.float32)  # equal proportions removed; type: float32
 
     # recreate triang window (scipy.signal.triang) in numpy
     N = int(line_ac.shape[0])  # = len(line_ac)
@@ -344,7 +369,6 @@ def phase_of_main_frequency(
         "line_w_rms": float(np.sqrt(np.mean(line_w ** 2))),
     }
     return float(shift_corr), dbg
-
 
 
 # ==== Graycode + phase fusion ====
@@ -420,21 +444,20 @@ def combine_angle_gray_phase_v4(
     #   - kombi springt auf 45° Sektor      -> man siht -45°-Korrektur
 
 
-
 # ==== main function ====
 # cv_rot_trans-logic with CV_stange included!
 def estimate_translation_and_rotation(
-    img_gray: np.ndarray,
-    *,
-    x_line: int,
-    line_width: int,
-    ref_marker: np.ndarray,
-    rod_index: int,
-    params: QcCvParams,
-    y_trans_hint: float = 0.0,
-    y_mm_calib: Optional[YMmCalibrationPerRod] = None,
-    clamp_mm: bool = True,
-    return_cv_logging: bool = False,
+        img_gray: np.ndarray,
+        *,
+        x_line: int,
+        line_width: int,
+        ref_marker: np.ndarray,
+        rod_index: int,
+        params: QcCvParams,
+        y_trans_hint: float = 0.0,
+        y_mm_calib: Optional[YMmCalibrationPerRod] = None,
+        clamp_mm: bool = True,
+        return_cv_logging: bool = False,
 ) -> Union[
     Tuple[float, float, float, float, float, float],
     Tuple[Tuple[float, float, float, float, float, float], Dict[str, Any]],
@@ -466,6 +489,7 @@ def estimate_translation_and_rotation(
             Translation in mm
     """
     t0 = time.perf_counter_ns()
+
     def _dt(a: int, b: int) -> int:
         return int(b - a)
 
@@ -554,7 +578,6 @@ def estimate_translation_and_rotation(
 
     # ================
 
-
     # 2) Rotation via Graycode + Phase
     if params.o_m_list_mid is None:
         raise ValueError("params.o_m_list_mid is required for rotation")
@@ -592,13 +615,12 @@ def estimate_translation_and_rotation(
         return 0.5 * (va + vb)
 
     # LEONI Legacy:
-        # val_min = line[idx_min]
-        # val_max = line[idx_max]
+    # val_min = line[idx_min]
+    # val_max = line[idx_max]
     if return_cv_logging:
         t_gray0 = time.perf_counter_ns()
 
     thr = robust_threshold(line_mean, idx_min, idx_max, w=6)  # TODO: warum 6??
-
 
     def sample_bit(line: np.ndarray, idx: int, w: int = 2) -> float:
         n = line.shape[0]
@@ -606,11 +628,11 @@ def estimate_translation_and_rotation(
         return float(np.mean(line[i0:i1]))
 
     # TODO: Hier kommt eig if show_messpunkte_img_on
-        # if show_messpunkte_img_on:
-        #     cv2.circle(img_plot_messpunkte_gray, (x_line, int(round(y_trans))), 2, (255, 255, 255), 3)
-        #     cv2.circle(img_plot_messpunkte_gray, (x_line, idx_min), 2, (0, 255, 255), 3)
-        #     cv2.circle(img_plot_messpunkte_gray, (x_line, idx_max), 2, (0, 0, 0), 3)
-        #     cv2.line(img_plot_messpunkte_gray, (x_line, 0), (x_line, img_plot_messpunkte_gray.shape[0]), (0, 0, 255), 1)
+    # if show_messpunkte_img_on:
+    #     cv2.circle(img_plot_messpunkte_gray, (x_line, int(round(y_trans))), 2, (255, 255, 255), 3)
+    #     cv2.circle(img_plot_messpunkte_gray, (x_line, idx_min), 2, (0, 255, 255), 3)
+    #     cv2.circle(img_plot_messpunkte_gray, (x_line, idx_max), 2, (0, 0, 0), 3)
+    #     cv2.line(img_plot_messpunkte_gray, (x_line, 0), (x_line, img_plot_messpunkte_gray.shape[0]), (0, 0, 255), 1)
 
     # gray_code = 0
     # for i in range(1, params.n_ph + 1):
@@ -670,7 +692,7 @@ def estimate_translation_and_rotation(
             return_cv_logging=True,
         )
     if return_cv_logging:
-        t_phase1 = time.perf_counter_ns()   # patch + phase_of_main_frequency
+        t_phase1 = time.perf_counter_ns()  # patch + phase_of_main_frequency
 
     # fusion and return
     # !! CV_stange-Logik !!
@@ -800,7 +822,6 @@ def estimate_translation_and_rotation(
         },
     }
 
-
     return outputs, cv_logging
 
 
@@ -809,19 +830,19 @@ def estimate_translation_and_rotation(
 # ---------------
 
 def estimate_and_log(
-    recorder: PerRodPerFrame_Recorder,
-    *,
-    run_id: str,
-    frame_idx: int,
-    timestamp_ns: Optional[int],
-    img_gray: np.ndarray,
-    x_line: int,
-    line_width: int,
-    ref_marker: np.ndarray,
-    rod_index: int,
-    params: QcCvParams,
-    y_trans_hint: float = 0.0,
-    y_mm_calib: Optional[YMmCalibrationPerRod] = None,
+        recorder: PerRodPerFrame_Recorder,
+        *,
+        run_id: str,
+        frame_idx: int,
+        timestamp_ns: Optional[int],
+        img_gray: np.ndarray,
+        x_line: int,
+        line_width: int,
+        ref_marker: np.ndarray,
+        rod_index: int,
+        params: QcCvParams,
+        y_trans_hint: float = 0.0,
+        y_mm_calib: Optional[YMmCalibrationPerRod] = None,
 ) -> Tuple[float, float, float, float, float, float]:
     """
     Ruft estimate_translation_and_rotation(return_cv_logging=True) auf und loggt eine CSV-Zeile.
@@ -878,7 +899,6 @@ def estimate_and_log(
     return outputs
 
 
-
 """
 USAGE (Beispiel):
 
@@ -915,4 +935,3 @@ Hinweis:
 - JSONL ist absichtlich gewählt, weil Listen (bits, idx_bits, bit_samples, ...) sauber drin bleiben.
 - Wenn du unbedingt CSV willst, musst du diese Listen flattenen (oder als JSON-String in eine CSV-Spalte schreiben).
 """
-

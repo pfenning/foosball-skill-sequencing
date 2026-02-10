@@ -1,5 +1,8 @@
 # Ordnerstruktur
 
+
+## NICHT MEHR AKTUELL:
+
 PROJECT_ROOT/
 ├─ pyproject.toml
 ├─ README.md

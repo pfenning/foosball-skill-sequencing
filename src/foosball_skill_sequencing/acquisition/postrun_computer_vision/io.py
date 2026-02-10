@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 from pathlib import Path
 from typing import Dict, Optional, Tuple
@@ -50,119 +48,6 @@ def _load_first_existing(arrays_dir: Path, candidates: Tuple[str, ...]) -> Optio
     return None
 
 
-def _load_x_lines_fallback(arrays_dir: Path) -> Optional[np.ndarray]:
-    """
-    Fallback: /artifacts/calibrations/<calib-id>/json/x_lines.json
-    Erwartet typischerweise:
-      - {"x_lines": [...]}
-      - oder direkt eine Liste [...]
-    """
-    json_dir = arrays_dir.parent / "json"
-    p = json_dir / "x_lines.json"
-    if not p.exists():
-        return None
-
-    obj = json.loads(p.read_text(encoding="utf-8"))
-    if isinstance(obj, dict) and "x_lines" in obj:
-        data = obj["x_lines"]
-    else:
-        data = obj
-
-    arr = np.asarray(data, dtype=np.int32).reshape(-1)
-    return arr
-
-
-
-def load_x_lines_json(artifacts_root: Path, calib_id: str) -> np.ndarray:
-    """
-    Lädt x_lines aus JSON.
-
-    Priorität:
-    1) artifacts/calibrations/<calib_id>/json/x_lines.json
-    2) fallback: neueste artifacts/calibrations/*/json/x_lines.json (mtime)
-    """
-
-    artifacts_root = Path(artifacts_root)
-
-    # --- 1) Primärer Pfad (aktives calib)
-    primary = (
-        artifacts_root
-        / "calibrations"
-        / calib_id
-        / "json"
-        / "x_lines.json"
-    )
-
-    if primary.exists():
-        obj = json.loads(primary.read_text(encoding="utf-8"))
-        data = obj["x_lines"] if isinstance(obj, dict) and "x_lines" in obj else obj
-        return np.asarray(data, dtype=np.int32).reshape(-1)
-
-    # --- 2) Fallback: suche alle x_lines.json
-    candidates = list(
-        (artifacts_root / "calibrations").glob("*/json/x_lines.json")
-    )
-
-    if not candidates:
-        raise FileNotFoundError(
-            f"No x_lines.json found. Tried primary path and fallback search in "
-            f"{artifacts_root / 'calibrations'}"
-        )
-
-    # wähle die neueste Datei (legacy homography ist i.d.R. die jüngste)
-    newest = max(candidates, key=lambda p: p.stat().st_mtime)
-
-    obj = json.loads(newest.read_text(encoding="utf-8"))
-    data = obj["x_lines"] if isinstance(obj, dict) and "x_lines" in obj else obj
-    return np.asarray(data, dtype=np.int32).reshape(-1)
-
-# def load_calibration_arrays(artifacts_root: Path, calib_id: str) -> Dict[str, np.ndarray]:
-#     """
-#     Lädt zentrale Calibration-Arrays aus:
-#       /artifacts/calibrations/<calib-id>/arrays
-#
-#     Erwartete/unterstützte Dateinamen (robust gegen Variationen):
-#       - x_lines: x_lines.npy | x_line.npy | xline.npy
-#       - H: H.npy | homography.npy
-#       - o_m_list_mid: o_m_list_mid.npy | o_m.npy | om_list_mid.npy
-#       - ref_marker: ref_marker.npy | marker_ref.npy | translation_marker.npy
-#       - line_width_px (optional): line_width.npy | line_width_px.npy
-#     """
-#     arrays_dir = artifacts_root / "calibrations" / calib_id / "arrays"
-#     if not arrays_dir.exists():
-#         raise FileNotFoundError(f"Calibration arrays dir not found: {arrays_dir}")
-#
-#     x_lines = _load_first_existing(arrays_dir, ("x_lines.npy", "x_line.npy", "xline.npy"))
-#     if x_lines is None:
-#         x_lines = _load_x_lines_fallback(arrays_dir)
-#     if x_lines is None:
-#         raise FileNotFoundError(
-#             f"Missing x_lines (neither .npy in {arrays_dir} nor json/x_lines.json in {arrays_dir.parent / 'json'})"
-#         )
-#     H = _load_first_existing(arrays_dir, ("H.npy", "homography.npy"))
-#     # H ist optional für diese QC (Translation/Rotation benötigen es nicht zwingend)
-#
-#     ### WIEDER EINKOMMENTIEREN  # TODO
-#     # o_m_list_mid = _load_first_existing(arrays_dir, ("o_m_list_mid.npy", "o_m.npy", "om_list_mid.npy"))
-#     # if o_m_list_mid is None:
-#     #     raise FileNotFoundError(f"Missing o_m_list_mid array in {arrays_dir}")
-#     # ref_marker = _load_first_existing(arrays_dir, ("ref_marker.npy", "marker_ref.npy", "translation_marker.npy"))
-#     # if ref_marker is None:
-#     #     raise FileNotFoundError(f"Missing ref_marker array in {arrays_dir}")
-#
-#     line_width = _load_first_existing(arrays_dir, ("line_width_px.npy", "line_width.npy"))
-#     out: Dict[str, np.ndarray] = {
-#         "x_lines": x_lines,
-#         "o_m_list_mid": o_m_list_mid,
-#         "ref_marker": ref_marker,
-#     }
-#     if H is not None:
-#         out["H"] = H
-#     if line_width is not None:
-#         out["line_width_px"] = line_width
-#
-#     return out
-
 def load_calibration_arrays(artifacts_root: Path, calib_id: str) -> Dict[str, np.ndarray]:
     """
     Lädt Calibration-Arrays aus:
@@ -193,6 +78,7 @@ def load_calibration_arrays(artifacts_root: Path, calib_id: str) -> Dict[str, np
         "undistort_map1": ("undistort_map1.npy", "undistort_map1"),
         "undistort_map2": ("undistort_map2.npy", "undistort_map2"),
         "combined_map": ("combined_map.npy", "combined_map"),
+        "x_lines": ("x_lines.npy", "x_lines"),
     }.items():
         arr = _load_first_existing(arrays_dir, names)
         if arr is not None:
@@ -201,7 +87,74 @@ def load_calibration_arrays(artifacts_root: Path, calib_id: str) -> Dict[str, np
     return out
 
 
-
-
 def get_arrays_dir(artifacts_root: Path, calib_id: str) -> Path:
     return artifacts_root / "calibrations" / calib_id / "arrays"
+
+
+
+
+# def _load_x_lines_fallback(arrays_dir: Path) -> Optional[np.ndarray]:
+#     """
+#     Fallback: /artifacts/calibrations/<calib-id>/json/x_lines.json
+#     Erwartet typischerweise:
+#       - {"x_lines": [...]}
+#       - oder direkt eine Liste [...]
+#     """
+#     json_dir = arrays_dir.parent / "json"
+#     p = json_dir / "x_lines.json"
+#     if not p.exists():
+#         return None
+#
+#     obj = json.loads(p.read_text(encoding="utf-8"))
+#     if isinstance(obj, dict) and "x_lines" in obj:
+#         data = obj["x_lines"]
+#     else:
+#         data = obj
+#
+#     arr = np.asarray(data, dtype=np.int32).reshape(-1)
+#     return arr
+
+
+# def load_x_lines_json(artifacts_root: Path, calib_id: str) -> np.ndarray:
+#     """
+#     Lädt x_lines aus JSON.
+#
+#     Priorität:
+#     1) artifacts/calibrations/<calib_id>/json/x_lines.json
+#     2) fallback: neueste artifacts/calibrations/*/json/x_lines.json (mtime)
+#     """
+#
+#     artifacts_root = Path(artifacts_root)
+#
+#     # --- 1) Primärer Pfad (aktives calib)
+#     primary = (
+#         artifacts_root
+#         / "calibrations"
+#         / calib_id
+#         / "json"
+#         / "x_lines.json"
+#     )
+#
+#     if primary.exists():
+#         obj = json.loads(primary.read_text(encoding="utf-8"))
+#         data = obj["x_lines"] if isinstance(obj, dict) and "x_lines" in obj else obj
+#         return np.asarray(data, dtype=np.int32).reshape(-1)
+#
+#     # --- 2) Fallback: suche alle x_lines.json
+#     candidates = list(
+#         (artifacts_root / "calibrations").glob("*/json/x_lines.json")
+#     )
+#
+#     if not candidates:
+#         raise FileNotFoundError(
+#             f"No x_lines.json found. Tried primary path and fallback search in "
+#             f"{artifacts_root / 'calibrations'}"
+#         )
+#
+#     # wähle die neueste Datei (legacy homography ist i.d.R. die jüngste)
+#     newest = max(candidates, key=lambda p: p.stat().st_mtime)
+#
+#     obj = json.loads(newest.read_text(encoding="utf-8"))
+#     data = obj["x_lines"] if isinstance(obj, dict) and "x_lines" in obj else obj
+#     return np.asarray(data, dtype=np.int32).reshape(-1)
+

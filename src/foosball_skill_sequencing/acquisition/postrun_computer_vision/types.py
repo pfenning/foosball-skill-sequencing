@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -11,32 +9,33 @@ class LiveQcConfig:
     Konfiguration für post-hoc QC.
     """
     artifacts_root: Path = Path("artifacts")
-    registry_relpath: Path = Path("registry/active_calibration_pointer.json")
+    registry_relpath: Path = Path("registry/active_calibration_pointer.json")  # in .io.py benutzt, zeigt auf aktive Kalibrierung
 
     # RAW-Chunks Layout (relativ zum run_dir)
-    raw_chunks_relpath: Path = Path("raw_chunks")
-    metadata_relpath: Path = Path("metadata")
+    raw_chunks_relpath: Path = Path("raw_chunks")  # Ordnername innerhalb von run-Ordner, enthält die Frames
+    metadata_relpath: Path = Path("metadata")  # Ordnername innerhalb von run-Ordner, enthalt CV Outputs
 
+    #TODO
     # Welche Frames werden geprüft? (Indices über den gesamten Run; wird intern auf existierende Frames gemappt)
-    sample_n_frames: int = 25  # robust (Median/Std), trotzdem schnell
-    sample_strategy: str = "uniform"  # "uniform" | "head" | "tail"
+    sample_n_frames: int = 25  # robust (Median/Std), trotzdem schnell  # sagt, WIE VIELE frames aus run ausgewertet werden!
+    sample_strategy: str = "uniform"  # "uniform" | "head" | "tail"  # WIE werden diese frames ausgewertet
 
     # CV ROI
-    line_width_px: int = 9  # falls nicht aus calibration arrays vorhanden
+    line_width_px: int = 10  # falls nicht aus calibration arrays vorhanden  # ROI-Breite für die Stangenlinien (Stripe um x_line, über den gemittelt wird).
 
     # Output
     write_json: bool = True
     write_csv: bool = True
-    out_basename: str = "qc_results"
+    out_basename: str = "post_cv_results"
 
 
 @dataclass(frozen=True)
 class RodFrameQc:
-    rod_index: int
-    frame_index_global: int
-    corr_pos_int: float
-    y_trans_px: float
-    y_trans_mm: float
+    rod_index: int  # entspricht x_lines Reihenfolge
+    frame_index_global: int  # index über den gesamten run
+    corr_pos_int: float  # translation peak (px), subpixel Korrelationspeak (Translation) # pos_int = argmax(corr) (+delta) mit delta=Parabelinterpolation
+    y_trans_px: float  # pos_int + o_c
+    y_trans_mm: float  # y_trans in mm umgerechnet
     angle_combined_deg: float
     angle_gray_corr_deg: float
     angle_gray_cut_corr_deg: float

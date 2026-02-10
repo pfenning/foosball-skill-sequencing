@@ -34,7 +34,7 @@ metadata_config:
         exposure_value: 3500
         fps: 250.0  # target fps for recording
         pixel_format: "Mono8"
-        roi: [1432, 900, 24, 96]  # [width, height, offset-x, offset-y]
+        roi: [1432, 900, 24, 96]  # [width, height, offset-x, offset-y]  # TODO
         grab_strategy: "GrabStrategy_OneByOne"
     table:
         table_id: 1  # str, default 1

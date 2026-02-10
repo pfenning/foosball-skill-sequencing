@@ -1,10 +1,19 @@
-from __future__ import annotations
+"""
+
+            ACHTUNG
+
+Dieses file stammt aus foosball_skill_sequencing.acquisition.postrun_computer_vision
+Ursprüngliche Funktion:
+    CV ausführen OHNE vollständige acquisition loop!
+
+"""
+
 
 import argparse
 from pathlib import Path
 
-from .run_cv import run_posthoc_qc
-from .types import LiveQcConfig
+from foosball_skill_sequencing.acquisition.postrun_computer_vision.run_cv import run_posthoc_qc
+from foosball_skill_sequencing.acquisition.postrun_computer_vision.types import LiveQcConfig
 
 
 def main() -> int:
