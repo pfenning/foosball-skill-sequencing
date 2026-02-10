@@ -69,6 +69,8 @@ def _ensure_bgr(img: np.ndarray) -> np.ndarray:
     raise ValueError(f"Unsupported image shape for bgr conversion: {img.shape}")
 
 
+
+
 def build_undistort_maps(
     *,
     mtx: np.ndarray,
@@ -126,6 +128,7 @@ def build_combined_map_like_legacy(
       stack -> float32 (linear) else int16
     """
     h, w = image_shape_hw
+
     xx, yy = np.meshgrid(np.arange(w), np.arange(h))
     dst_coords = np.stack([xx, yy, np.ones_like(xx)], axis=-1).astype(np.float64)
 
@@ -153,7 +156,7 @@ def build_combined_map_like_legacy(
 def apply_calibration_via_combined_map(
     img: np.ndarray,
     combined_map: np.ndarray,
-    interpolation: str,
+    interpolation: str = "linear",
 ) -> np.ndarray:
     interp = cv2.INTER_LINEAR if interpolation.lower() == "linear" else cv2.INTER_NEAREST
     # cv2.remap akzeptiert map1 als (H,W,2) bei dtype float32/int16
@@ -176,6 +179,8 @@ def draw_preview_overlay(img_bgr: np.ndarray, x_lines: List[int], H_points: Opti
             cv2.putText(out, f"P{i+1}", (x_i + 8, y_i - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
 
     return out
+
+
 
 
 class CalibrationRunner:
@@ -280,22 +285,45 @@ class CalibrationRunner:
             image_shape_hw=(h, w),
         )
 
-        H_raw, H_points = compute_H_via_legacy_get_H(statedet, img_gray)
+        """
+        wurde ersetzt weil falsche Reihenfolge!
+        """
+        # ===
+        # H_raw, H_points = compute_H_via_legacy_get_H(statedet, img_gray)
+        # # raw overlay speichern
+        # raw_points_img = draw_points(_ensure_bgr(base_raw), H_points, prefix="P")
+        # save_image(a.raw_points_image, raw_points_img)
+        # # undistorted points in Pixelkoordinaten des undistorted Bildes
+        # raw_pts = np.asarray(H_points, dtype=np.float32)
+        # und_pts = undistort_points_px(raw_pts, intrinsics_mtx, dist, camera_mtx)
+        # # Zielpunkte definieren: Output-Rechteck (hier: volle Bildfläche)
+        # dst_pts = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float32)
+        # # Falls ihr ein anderes Zielrechteck wollt (z. B. Top-View mit anderer Größe), muss dst_pts entsprechend gesetzt werden.
+        # # Homography: undistorted -> calibrated
+        # H = cv2.getPerspectiveTransform(und_pts.astype(np.float32), dst_pts)
+        # # ====
+
+        # undistorted image
+        base_und = cv2.remap(base_raw, map1, map2, cv2.INTER_LINEAR)
+        # save_image(a.base_undistorted_image, base_und)  # falls du ein Artifact willst
+
+        # H auf undistorted image angewendet via pick-points, NUTZT legacy!!
+        H_legacy, H_points_selected = compute_H_via_legacy_get_H(statedet, _ensure_gray(base_und))
+        H = H_legacy
+        pts = np.asarray(H_points_selected, dtype=np.float32)
+        if pts.shape != (4, 2):
+            pts = pts.reshape(4, 2)
+        # H_points = pts.tolist(),  # points selected on undistorted image
+        H_points = [[int(round(x)), int(round(y))] for x, y in pts.tolist()]
 
         # raw overlay speichern
-        raw_points_img = draw_points(_ensure_bgr(base_raw), H_points, prefix="P")
-        save_image(a.raw_points_image, raw_points_img)
-
-        # undistorted points in Pixelkoordinaten des undistorted Bildes
-        raw_pts = np.asarray(H_points, dtype=np.float32)
-        und_pts = undistort_points_px(raw_pts, intrinsics_mtx, dist, camera_mtx)
-
-        # Zielpunkte definieren: Output-Rechteck (hier: volle Bildfläche)
-        dst_pts = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float32)
-        # Falls ihr ein anderes Zielrechteck wollt (z. B. Top-View mit anderer Größe), muss dst_pts entsprechend gesetzt werden.
-
-        # Homography: undistorted -> calibrated
-        H = cv2.getPerspectiveTransform(und_pts.astype(np.float32), dst_pts)
+        und_points_img = draw_points(_ensure_bgr(base_und), pts.tolist(), prefix="P")
+        save_image(a.undistorted_points_image, und_points_img)
+        #
+        # # schon in legacy gemacht
+        # pts_und = np.asarray(H_points_und, dtype=np.float32).reshape(4, 2)
+        # dst_pts = np.asarray([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float32).reshape(4, 2)
+        # H = cv2.getPerspectiveTransform(pts_und, dst_pts)
 
         combined_map = build_combined_map_like_legacy(
             map1=map1,
@@ -305,14 +333,16 @@ class CalibrationRunner:
             interpolation=self.run_spec.interpolation,
         )
 
+        # das vollständig kalibrierte image
         base_cal = apply_calibration_via_combined_map(base_raw, combined_map, self.run_spec.interpolation)
         save_image(a.base_calibrated_image, base_cal)
 
-        cal_pts = apply_homography_pts(und_pts, H)  # -> calibrated Pixel
-
+        # TODO # image mit den kalibrierten PUNKTEN auf dem kalibrierten image??
+        cal_pts = apply_homography_pts(pts, H)  # -> calibrated Pixel
         cal_points_img = draw_points(_ensure_bgr(base_cal), cal_pts.tolist(), prefix="P")
         save_image(a.calibrated_points_image, cal_points_img)
 
+        # picking lines with markers
         x_lines = pick_x_lines_via_legacy(cvfuncs, _ensure_bgr(base_cal), self.run_spec.n_lines)
         cal_x = draw_preview_overlay(_ensure_bgr(base_cal), x_lines, None)
         save_image(a.calibrated_x_lines_image, cal_x)
@@ -324,7 +354,6 @@ class CalibrationRunner:
 
         final_preview = draw_preview_overlay(_ensure_bgr(base_cal), x_lines, cal_pts.tolist())
         save_image(a.preview_overlay_image, final_preview)
-
 
         # QC
         h, w = img_gray.shape[:2]
@@ -367,7 +396,7 @@ class CalibrationRunner:
             roi=roi,
             homography_H=H,
             x_lines=x_lines,
-            H_points=H_points,
+            H_points=H_points, # points selected on undistorted image
             undistort_map1=map1,
             undistort_map2=map2,
             combined_map=combined_map,
@@ -382,16 +411,31 @@ class CalibrationRunner:
             image_shape_hw=[int(h), int(w)],
             interpolation=self.run_spec.interpolation,
             notes=notes,
-            extra={
-                "qc": {"H": qcH.messages, "x_lines": qcx.messages},
-                "H_points": H_points,
-                "H_points_raw": H_points,
-                "H_points_calibrated": cal_pts.tolist(),
-                "homography_H_npy": "arrays/homography_H.npy",
-                "homography_H_json": "json/homography_H.json",
-                **safe_import_info,
-            },
+            # extra={
+            #     "qc": {"H": qcH.messages, "x_lines": qcx.messages},
+            #     "H_points": np.asarray(H_points).reshape(-1,2).tolist(),
+            #     # "H_points_raw": np.asarray(H_points).reshape(-1,2).tolist(),
+            #     # "H_points_calibrated": np.asarray(cal_pts).reshape(-1,2).tolist(),
+            #     "homography_H_npy": "arrays/homography_H.npy",
+            #     "homography_H_json": "json/homography_H.json",
+            #     **safe_import_info,
+            # },
         )
+
+        # payload = asdict(meta)
+        #
+        # def find_ndarrays(obj, path="root"):
+        #     if isinstance(obj, np.ndarray):
+        #         print("NDARRAY at", path, obj.shape, obj.dtype)
+        #     elif isinstance(obj, dict):
+        #         for k, v in obj.items():
+        #             find_ndarrays(v, f"{path}.{k}")
+        #     elif isinstance(obj, list):
+        #         for i, v in enumerate(obj):
+        #             find_ndarrays(v, f"{path}[{i}]")
+        #
+        # find_ndarrays(payload)
+
         save_metadata(a, meta)
 
         pointer_path = None

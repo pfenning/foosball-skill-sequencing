@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .qc import run_posthoc_qc
+from .run_cv import run_posthoc_qc
 from .types import LiveQcConfig
 
 

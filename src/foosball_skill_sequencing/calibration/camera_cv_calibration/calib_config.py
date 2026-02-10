@@ -48,7 +48,7 @@ class _CalibrationCfg(BaseModel):
     schema_version: Optional[str] = None
     name: Optional[str] = None
 
-    method: str = "homography_manual_legacy"
+    method: str = "camera_x_lines"
     n_lines: int = 5
     interpolation: str = "linear"
     intrinsics: _IntrinsicsCfg

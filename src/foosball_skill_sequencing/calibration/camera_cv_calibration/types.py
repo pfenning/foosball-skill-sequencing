@@ -224,7 +224,7 @@ class CalibrationArtifacts:
 
     # images
     base_raw_image: Path
-    raw_points_image: Path
+    undistorted_points_image: Path
     base_calibrated_image: Path
     calibrated_points_image: Path
     calibrated_x_lines_image: Path
@@ -238,6 +238,7 @@ class CalibrationArtifacts:
     undistort_map1_npy: Path
     undistort_map2_npy: Path
     combined_map_npy: Path
+    x_lines_npy: Path
 
     # json
     roi_json: Path

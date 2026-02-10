@@ -498,17 +498,18 @@ def get_H(img_mono):
     x = int(min(x0, x2))
     y = int(min(y0, y1))
 
-    # Zielpunkte, auf die abgebildet werden soll
+    # Zielpunkte, auf die abgebildet werden soll, ACHTUNG: ROI-Rechteckt!! Kein bildrechteck
     dst = np.array(
         [[x + 0, y + 0], [x + maxWidth - 1, y + 0], [x + 0, y + maxHeight - 1], [x + maxWidth - 1, y + maxHeight - 1]],
         dtype=np.float32)
 
     H = cv2.getPerspectiveTransform(pts, dst)
 
+    # nur für die Anzeige; das mono-image wird nicht zurückgegeben
     img_mono = cv2.warpPerspective(img_mono, H, (cam_px_width, cam_px_height))
     show_img(img_mono, "Mono_corrected")
 
-    return H
+    return H, pts
 
 
 # TODO
@@ -856,7 +857,7 @@ def CV_stange(img, pos_t, x_line, idx_stange, img_plot_messpunkte_gray):
 # =======   MAIN CV-run     ========
 
 # TODO
-# IN qc.py WIEDERZUFINDEN!! TODO: Oder wo?!
+# IN run_cv.py WIEDERZUFINDEN!! TODO: Oder wo?!
 # Bildverarbeitung von img
 def run_cv(img, timestamp_img):
     global stangen_namen_arr, messwerte_stangen, messwerte_stangen, count_img_messpunkte, count_show_angle, show_angle, n_detected_rods

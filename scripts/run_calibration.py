@@ -17,6 +17,9 @@ Der Ablauf sollte exakt so sein:
     Registry aktualisieren
         ACTIVE auf diese calib_id setzen
     Exit-Code 0, und log: Pfade/IDs ausgeben
+
+HOW-TO:
+    python .\scripts\run_calibration.py --make-active
 """
 
 import argparse
@@ -26,7 +29,7 @@ import json
 import sys
 
 from foosball_skill_sequencing.common.legacy_config import load_legacy_config
-from foosball_skill_sequencing.calibration.legacy_bridge_calib import load_legacy_calib_modules
+from foosball_skill_sequencing.calibration.camera_cv_calibration.legacy_bridge_calib import load_legacy_calib_modules
 
 
 
@@ -67,8 +70,8 @@ def main(): # -> int:
         from foosball_skill_sequencing.acquisition.basler_camera.basler_device import BaslerDevice
         from foosball_skill_sequencing.acquisition.acquisition_config_loader import resolve_active_acquisition
 
-        from foosball_skill_sequencing.calibration.calib_config import resolve_calibration_config
-        from foosball_skill_sequencing.calibration.calibrator import run_calibration_producer
+        from foosball_skill_sequencing.calibration.camera_cv_calibration.calib_config import resolve_calibration_config
+        from foosball_skill_sequencing.calibration.camera_cv_calibration.calibrator import run_calibration_producer
 
     except Exception as e:
         print("[ERROR] Import failed. Ensure your package is installed / PYTHONPATH correct.", file=sys.stderr)
@@ -137,7 +140,7 @@ if __name__ == "__main__":
 
 
 
-# python scripts/subcategory_scripts/run_calibration.py --make-active
+
 
 
 # python scripts/run_calibration.py \

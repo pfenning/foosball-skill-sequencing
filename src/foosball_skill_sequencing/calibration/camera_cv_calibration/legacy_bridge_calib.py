@@ -96,17 +96,19 @@ def load_legacy_calib_modules(
 
 def compute_H_via_legacy_get_H(statedet: Any, img_gray: np.ndarray) -> Tuple[np.ndarray, List[List[int]]]:
     """
-    Calls legacy statedet.get_H(img_gray) and captures clicked points by temporarily wrapping pick_points.
+    Calls legacy statedet.get_H(img_gray).
+
+    Supports both variants:
+      A) legacy returns H only (np.ndarray)  -> capture clicked points by wrapping pick_points
+      B) legacy returns (H, pts_sorted)      -> use pts_sorted directly
     """
     if not hasattr(statedet, "get_H"):
         raise AttributeError("Legacy CV_statedetection.get_H(img_mono) not found.")
 
     h, w = img_gray.shape[:2]
-    # Provide dimensions expected by legacy get_H (UI scaling uses these)
     setattr(statedet, "cam_px_height", int(h))
     setattr(statedet, "cam_px_width", int(w))
 
-    # Provide default UI params if legacy expects them (not config; just UI defaults)
     if not hasattr(statedet, "scale"):
         setattr(statedet, "scale", 0.5)
     if not hasattr(statedet, "gamma"):
@@ -118,7 +120,7 @@ def compute_H_via_legacy_get_H(statedet: Any, img_gray: np.ndarray) -> Tuple[np.
     if callable(orig_pick_points):
         def _pick_points_wrapper(img, n):
             pts = orig_pick_points(img, n)
-            arr = np.asarray(pts).reshape(-1, 2)
+            arr = np.asarray(pts, dtype=float).reshape(-1, 2)
             captured_points.clear()
             captured_points.extend([[int(round(x)), int(round(y))] for x, y in arr.tolist()])
             return pts
@@ -126,14 +128,34 @@ def compute_H_via_legacy_get_H(statedet: Any, img_gray: np.ndarray) -> Tuple[np.
         setattr(statedet, "pick_points", _pick_points_wrapper)
 
     try:
-        H = np.asarray(statedet.get_H(img_gray), dtype=float)
+        ret = statedet.get_H(img_gray)
     finally:
         if callable(orig_pick_points):
             setattr(statedet, "pick_points", orig_pick_points)
 
+    # Variant B: (H, pts_sorted)
+    if isinstance(ret, (tuple, list)) and len(ret) == 2:
+        H, pts = ret
+        H = np.asarray(H, dtype=float)
+        pts_arr = np.asarray(pts, dtype=float).reshape(-1, 2)
+        pts_list = [[int(round(x)), int(round(y))] for x, y in pts_arr.tolist()]
+    # Variant A: H only
+    else:
+        H = np.asarray(ret, dtype=float)
+        pts_list = captured_points  # <-- comes from wrapped pick_points
+
     if H.shape != (3, 3):
         raise ValueError(f"Legacy H has invalid shape {H.shape}; expected (3,3)")
-    return H, captured_points
+
+    if len(pts_list) != 4:
+        raise ValueError(
+            f"Could not obtain 4 points from legacy. Got {len(pts_list)} points. "
+            f"If your legacy get_H returns only H, pick_points must be used and wrapped."
+        )
+
+    return H, pts_list
+
+
 
 
 def pick_x_lines_via_legacy(cvfuncs: Any, img_bgr: np.ndarray, n_lines: int) -> List[int]:

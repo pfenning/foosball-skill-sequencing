@@ -15,9 +15,21 @@ from .types import CalibrationArtifacts, CalibrationId, CalibrationMetadata, Cal
 def _ensure_parent_dir(p: Path) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
 
+def _json_default(o: Any):
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, (np.floating,)):
+        return float(o)
+    if isinstance(o, (np.ndarray,)):
+        return o.tolist()
+    return str(o)  # fallback (z.B. Path)
+
 def _write_json(path: Path, obj: Any) -> None:
-    _ensure_parent_dir(path)
-    path.write_text(json.dumps(obj, indent=2), encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)  # <-- add
+    path.write_text(
+        json.dumps(obj, indent=2, ensure_ascii=False, default=_json_default),
+        encoding="utf-8",
+    )
 
 def _save_png_unicode_safe(path: Path, img: np.ndarray) -> None:
     """
@@ -58,7 +70,7 @@ def artifacts_for(calib_id: CalibrationId, *, artifacts_root: Optional[Path] = N
 
         # images
         base_raw_image=img_dir / "base_raw.png",
-        raw_points_image=img_dir / "raw_points.png",
+        undistorted_points_image=img_dir / "undistorted_points.png",
         base_calibrated_image=img_dir / "base_calibrated.png",
         calibrated_points_image=img_dir / "calibrated_points.png",
         calibrated_x_lines_image=img_dir / "calibrated_x_lines.png",
@@ -72,6 +84,7 @@ def artifacts_for(calib_id: CalibrationId, *, artifacts_root: Optional[Path] = N
         undistort_map1_npy=arr_dir / "undistort_map1.npy",
         undistort_map2_npy=arr_dir / "undistort_map2.npy",
         combined_map_npy=arr_dir / "combined_map.npy",
+        x_lines_npy=arr_dir / "x_lines.npy",
 
         # json
         roi_json=json_dir / "roi.json",
@@ -126,19 +139,27 @@ def save_calibration_arrays(
     np.save(a.undistort_map1_npy, np.asarray(undistort_map1))
     np.save(a.undistort_map2_npy, np.asarray(undistort_map2))
     np.save(a.combined_map_npy, np.asarray(combined_map))
+    np.save(a.x_lines_npy, np.asarray(x_lines, dtype=np.int32))
 
     # json sidecars
     _write_json(a.roi_json, {"roi": {k: int(v) for k, v in roi.items()}})
     _write_json(a.x_lines_json, {"x_lines": [int(x) for x in x_lines]})
     # H_points must be List[List[int]] (pairs)
-    hp_norm: List[List[int]] = []
-    for pt in H_points or []:
-        if isinstance(pt, (list, tuple)) and len(pt) >= 2:
-            hp_norm.append([int(pt[0]), int(pt[1])])
-        elif isinstance(pt, dict) and "x" in pt and "y" in pt:
-            hp_norm.append([int(pt["x"]), int(pt["y"])])
-        else:
-            raise TypeError(f"Invalid H_point entry: {pt!r}")
+    # hp_norm: List[List[int]] = []
+    # for pt in ([] if H_points is None else H_points):
+        # if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+        #     hp_norm.append([int(pt[0]), int(pt[1])])
+        # elif isinstance(pt, dict) and "x" in pt and "y" in pt:
+        #     hp_norm.append([int(pt["x"]), int(pt["y"])])
+        # else:
+        #     raise TypeError(f"Invalid H_point entry: {pt!r}")
+    hp_norm = []
+    for pt in (H_points or []):
+        arr = np.asarray(pt, dtype=float).reshape(-1)  # <- flatten alles
+        if arr.size < 2:
+            continue
+        hp_norm.append([int(round(arr[0])), int(round(arr[1]))])
+
     _write_json(a.H_points_json, {"H_points": hp_norm})
     # Homography H als JSON (analog zu x_lines.json und H_points.json)
     H_list = np.asarray(homography_H, dtype=float).tolist()

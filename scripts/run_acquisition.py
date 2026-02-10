@@ -18,9 +18,9 @@ from foosball_skill_sequencing.acquisition.frame_grabber import FrameGrabber
 # functions for commiting run onto network
 from foosball_skill_sequencing.acquisition.commit import commit_run_with_png_conversion
 
-from foosball_skill_sequencing.acquisition.live_qc.types import LiveQcConfig
-from foosball_skill_sequencing.acquisition.live_qc.qc import run_posthoc_qc  #LiveQcConfig,
-from foosball_skill_sequencing.acquisition.live_qc.io import load_x_lines_json
+from foosball_skill_sequencing.acquisition.postrun_computer_vision.types import LiveQcConfig
+from foosball_skill_sequencing.acquisition.postrun_computer_vision.run_cv import run_posthoc_qc  #LiveQcConfig,
+from foosball_skill_sequencing.acquisition.postrun_computer_vision.io import load_x_lines_json
 
 
 
@@ -172,9 +172,9 @@ def main() -> int:
         # ------------
 
         # TODO
-        run_cfg = RunSpecificMetadataConfig(
-
-        )
+        # run_cfg = RunSpecificMetadataConfig(
+        #
+        # )
 
 
         qc_cfg = LiveQcConfig(
