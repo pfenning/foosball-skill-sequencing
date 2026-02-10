@@ -148,6 +148,7 @@ def _build_cv_from_yaml(cfg: Dict[str, Any]) -> Tuple[QcCvParams, np.ndarray, in
     o_m_list_mid = np.asarray(cfg["o_m_list_mid"], dtype=np.float32).reshape(-1)
     line_width_px = int(cfg.get("line_width", 10))
 
+
     params = QcCvParams(
         o_c=float(cfg.get("o_c", 40.0)),
         n_b=int(cfg.get("n_b", 3)),
@@ -190,8 +191,8 @@ def run_posthoc_qc(
     run_dir = Path(run_dir)
 
     # ---------- Log-Pfad (wie gewünscht) ----------
-    cv_logging_csv = REPO_ROOT / "data" / "raw" / run_dir.name / "cv_logs.csv"
-    _ensure_dir(cv_logging_csv.parent)
+    # cv_logging_csv = REPO_ROOT / "data" / "raw" / run_dir.name / "cv_logs.csv"
+    # _ensure_dir(cv_logging_csv.parent)
 
     # ---------- CV params aus YAML ----------
     cv_cfg = _load_cv_config_yaml(REPO_ROOT)
@@ -292,6 +293,8 @@ def run_posthoc_qc(
                 # y_trans_px ist *definiert* als pos_int_px + o_c (gleiches wie dbg["y_trans"])
                 y_trans_px = float(pos_int_px + params.o_c)
 
+                #TODO
+                # DAS HIER WERDEN DIE PARAMETER, DIE ICH FÜRS PLOTTEN NUTZE!!
                 per_frame.append(
                     RodFrameQc(
                         rod_index=int(r),
@@ -314,7 +317,7 @@ def run_posthoc_qc(
     notes: Dict[str, Any] = {
         "repo_root": str(REPO_ROOT),
         "cv_config_path": str(REPO_ROOT / "configs" / "computer_vision" / "cv_config.yaml"),
-        "cv_logging_csv": str(cv_logging_csv),
+        # "cv_logging_csv": str(cv_logging_csv),
         "run_dir": str(run_dir),
         "calib_id": str(calib_id),
         "arrays_dir": str(arrays_dir),
@@ -327,6 +330,7 @@ def run_posthoc_qc(
         "y_mm_calib_enabled": bool(y_mm_calib is not None),
         "calibration_applied": True,
     }
+
 
     result = LiveQcResult(
         calib_id=str(calib_id),
@@ -350,306 +354,3 @@ def run_posthoc_qc(
         _write_qc_csv(metadata_dir / f"{config.out_basename}.csv", per_frame)
 
     return result
-
-
-
-
-# import json
-# from pathlib import Path
-# from typing import Any, Dict, List, Tuple
-#
-# import numpy as np
-#
-# from .io import get_arrays_dir, load_calibration_arrays, read_active_calibration_id
-# from .raw_chunks import iter_frames_from_raw_chunks
-# from .types import LiveQcConfig, LiveQcResult, RodFrameQc, RodSummaryQc
-#
-# from .algorithms import (
-#     QcCvParams,
-#     estimate_and_log,
-#     PerRodPerFrame_Recorder,
-#     CV_LOG_HEADER,
-#     YMmCalibrationPerRod,
-# )
-#
-# REPO_ROOT = Path(__file__).resolve().parents[4]
-#
-#
-# def _ensure_dir(p: Path) -> None:
-#     p.mkdir(parents=True, exist_ok=True)
-#
-#
-# def _to_int_scalar(x: np.ndarray) -> int:
-#     if x.ndim == 0:
-#         return int(x.item())
-#     raise ValueError(f"Expected scalar array, got shape={x.shape}")
-#
-#
-# def _summarize_per_rod(per_frame: List[RodFrameQc], n_rods: int) -> List[RodSummaryQc]:
-#     out: List[RodSummaryQc] = []
-#     for r in range(n_rods):
-#         vals_r = [x for x in per_frame if x.rod_index == r]  # <- kein unresolved "vals"
-#         if not vals_r:
-#             out.append(RodSummaryQc(r, 0, float("nan"), float("nan"), float("nan"), float("nan")))
-#             continue
-#
-#         y_px = np.array([v.y_trans_px for v in vals_r], dtype=np.float32)
-#         a = np.array([v.angle_combined_deg for v in vals_r], dtype=np.float32)
-#
-#         out.append(
-#             RodSummaryQc(
-#                 rod_index=r,
-#                 n=int(len(vals_r)),
-#                 y_trans_median_px=float(np.median(y_px)),
-#                 y_trans_std_px=float(np.std(y_px)),
-#                 angle_median_deg=float(np.median(a)),
-#                 angle_std_deg=float(np.std(a)),
-#             )
-#         )
-#     return out
-#
-#
-# def _write_csv(path: Path, per_frame: List[RodFrameQc]) -> None:
-#     import csv
-#
-#     with path.open("w", newline="", encoding="utf-8") as f:
-#         w = csv.writer(f)
-#         w.writerow(
-#             [
-#                 "rod_index",
-#                 "frame_index_global",
-#                 "corr_pos_int_px",
-#                 "y_trans_px",
-#                 "y_trans_mm",
-#                 "angle_combined_deg",
-#                 "angle_gray_corr_deg",
-#                 "angle_gray_cut_corr_deg",
-#                 "phase_corrected_deg",
-#             ]
-#         )
-#         for r in per_frame:
-#             w.writerow(
-#                 [
-#                     r.rod_index,
-#                     r.frame_index_global,
-#                     f"{r.corr_pos_int:.6f}",
-#                     f"{r.y_trans_px:.6f}",
-#                     f"{r.y_trans_mm:.6f}" if np.isfinite(r.y_trans_mm) else "nan",
-#                     f"{r.angle_combined_deg:.6f}",
-#                     f"{r.angle_gray_corr_deg:.6f}",
-#                     f"{r.angle_gray_cut_corr_deg:.6f}",
-#                     f"{r.phase_corrected_deg:.6f}",
-#                 ]
-#             )
-#
-#
-# # -----------------------
-# #   CV config (YAML)
-# # -----------------------
-#
-# def _load_cv_config_yaml(repo_root: Path) -> Dict[str, Any]:
-#     cfg_path = repo_root / "configs" / "computer_vision" / "cv_config.yaml"
-#     if not cfg_path.exists():
-#         raise FileNotFoundError(f"cv_config.yaml not found: {cfg_path}")
-#
-#     try:
-#         import yaml  # type: ignore
-#     except Exception as e:
-#         raise RuntimeError("PyYAML fehlt. Bitte `pip install pyyaml` installieren.") from e
-#
-#     with cfg_path.open("r", encoding="utf-8") as f:
-#         cfg = yaml.safe_load(f)
-#
-#     if not isinstance(cfg, dict):
-#         raise ValueError(f"cv_config.yaml did not parse to dict: {cfg_path}")
-#
-#     return cfg
-#
-#
-# def _build_cv_from_yaml(cfg: Dict[str, Any]) -> Tuple[QcCvParams, np.ndarray, int, int]:
-#
-#     # Sicherheitsstep, um abzusichern, dass Backup-Werte vorhanden sind
-#     for k in ("ref_marker", "o_m_list_mid"):  #"x_lines", (das wird ja berechnet! die anderen sind intrinsische kamera-matrizen, die Leoni berechnet hat --> aus legacy VORGEGEBEN)
-#         if k not in cfg:
-#             raise KeyError(f"cv_config.yaml missing required key: {k}")
-#
-#     ref_marker = np.asarray(cfg["ref_marker"], dtype=np.float32).reshape(-1)
-#     o_m_list_mid = np.asarray(cfg["o_m_list_mid"], dtype=np.float32).reshape(-1)
-#
-#     n_rods = int(cfg.get("n_detected_rods")) #, x_lines.shape[0]))
-#     if o_m_list_mid.shape[0] != n_rods:
-#         raise ValueError(f"o_m_list_mid has {o_m_list_mid.shape[0]} but expected {n_rods}")
-#
-#     line_width_px = int(cfg.get("line_width", 10))
-#
-#     """
-#     QcCvParams gibt vor, was für Variablen existieren in diesem Objekt und besitzt auch default-Werte.
-#     Hier werden diese Werte gesetzt mit Werten, die in der cv_config.yaml vorgegeben sind!
-#     Falls diese nicht vorhanden sind, erhalten sie hier default-Werte.
-#     """
-#     params = QcCvParams(
-#         o_c=float(cfg.get("o_c", 40.0)),
-#         n_b=int(cfg.get("n_b", 3)),
-#         n_ph=int(cfg.get("n_ph", 5)),
-#         s_m=float(cfg.get("s_m_all", 13.0)),
-#         o_m_list_mid=o_m_list_mid, # o_m_list_mid,
-#         d_y_phase=int(cfg.get("d_y_phasenmessung", 3)),
-#         d_x_phase=int(cfg.get("d_x_phasenmessung", 20)),
-#         T_s_1=float(cfg.get("T_s_1", 16.0)),
-#         phase_shift=float(cfg.get("phase_shift", QcCvParams().phase_shift)),
-#         dft_correction_amp=float(cfg.get("dft_correction_amp", QcCvParams().dft_correction_amp)),
-#         dft_correction_phase=float(cfg.get("dft_correction_phase", QcCvParams().dft_correction_phase)),
-#     )
-#
-#     return params, ref_marker, line_width_px, n_rods
-#
-#
-# # -----------------------
-# #   Main
-# # -----------------------
-#
-# def run_posthoc_qc(
-#     *,
-#     run_dir: Path,
-#     config: LiveQcConfig = LiveQcConfig(),
-# ) -> LiveQcResult:
-#     run_dir = Path(run_dir)
-#
-#     # CV-Log: wie gewünscht
-#     cv_logging_csv = REPO_ROOT / "data" / "raw" / run_dir.name / "cv_logs.csv"
-#     _ensure_dir(cv_logging_csv.parent)
-#
-#     # CV params aus YAML
-#     cv_cfg = _load_cv_config_yaml(REPO_ROOT)
-#     params, ref_marker, line_width_cfg, n_rods = _build_cv_from_yaml(cv_cfg)
-#
-#     # calibration registry (Metadaten)
-#     artifacts_root = Path(config.artifacts_root)
-#     calib_id = read_active_calibration_id(artifacts_root, config.registry_relpath)
-#
-#     # liest hier alle Elemente aus dem arrays-folder
-#     """
-#     ("homography_H.npy", "homography_H", "homography.npy", "H.npy"),
-#     "intrinsics_mtx": ("intrinsics_mtx.npy", "intrinsics_mtx"),
-#     "camera_mtx": ("camera_mtx.npy", "camera_mtx"),
-#     "dist": ("dist.npy", "dist"),
-#     "undistort_map1": ("undistort_map1.npy", "undistort_map1"),
-#     "undistort_map2": ("undistort_map2.npy", "undistort_map2"),
-#     "combined_map": ("combined_map.npy", "combined_map"),
-#     "x_lines": ("x_lines.npy", "x_lines"),
-#     """
-#     arrays = load_calibration_arrays(artifacts_root, calib_id)
-#     arrays_dir = get_arrays_dir(artifacts_root, calib_id)
-#
-#     x_lines = arrays["line_width_px"]
-#
-#     # line_width: YAML default, arrays override falls vorhanden
-#     line_width_px = int(line_width_cfg)
-#     if "line_width_px" in arrays:
-#         try:
-#             line_width_px = _to_int_scalar(arrays["line_width_px"])
-#         except Exception:
-#             lw = arrays["line_width_px"].reshape(-1)
-#             line_width_px = int(np.median(lw))
-#
-#     # y-mm calibration (aktuell deaktiviert)
-#     y_mm_calib: YMmCalibrationPerRod | None = None
-#     # TODO
-#     # entweder aus config ziehen oder hier setzen!
-#     # y_mm_calib = YMmCalibrationPerRod(rods={
-#         # 0: RodYCalibration(y_min_px=..., y_max_px=..., y_min_mm=..., y_max_mm=...),
-#         # 1: RodYCalibration(...),
-#         # 2: RodYCalibration(...),
-#         # 3: RodYCalibration(...),
-#         # 4: RodYCalibration(...),
-#     # })
-#
-#     raw_chunks_dir = run_dir / config.raw_chunks_relpath
-#     chunks = index_raw_chunks(raw_chunks_dir)
-#     n_total = total_frames(chunks)
-#     sample_idx = select_frame_indices(n_total, config.sample_n_frames, config.sample_strategy)
-#
-#     per_frame: List[RodFrameQc] = []
-#
-#     with PerRodPerFrame_Recorder(cv_logging_csv, header=CV_LOG_HEADER) as rec:
-#         # TODO
-#         # frame_cal = calibrator(frame_raw)  # <-- HIER
-#         # gi is the frame_idx
-#         for gi, frame_gray in load_frames_by_global_indices(chunks, sample_idx):
-#             frame_gray = frame_gray.astype(np.float32)
-#
-#             for r in range(n_rods):
-#                 outputs = estimate_and_log(
-#                     rec,
-#                     run_id=run_dir.name,
-#                     frame_idx=int(gi),
-#                     timestamp_ns=None,
-#                     img_gray=frame_gray,
-#                     x_line=int(x_lines[r]),
-#                     line_width=int(line_width_px),
-#                     ref_marker=ref_marker,
-#                     rod_index=int(r),
-#                     params=params,
-#                     y_trans_hint=0.0,
-#                     y_mm_calib=y_mm_calib,
-#                 )
-#
-#                 # outputs: (pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm)
-#                 pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm = outputs
-#
-#                 # px-Translation (definiert über peak + o_c)
-#                 y_trans_px = float(pos_int_px + params.o_c)
-#
-#                 per_frame.append(
-#                     RodFrameQc(
-#                         rod_index=int(r),
-#                         frame_index_global=int(gi),
-#                         corr_pos_int=float(pos_int_px),
-#                         y_trans_px=float(y_trans_px),
-#                         y_trans_mm=float(y_trans_mm),
-#                         angle_combined_deg=float(angle_combined),
-#                         angle_gray_corr_deg=float(angle_gray_corr),
-#                         angle_gray_cut_corr_deg=float(angle_gray_cut_corr),
-#                         phase_corrected_deg=float(phase_corrected),
-#                     )
-#                 )
-#
-#     per_rod_summary = _summarize_per_rod(per_frame, n_rods)
-#
-#     notes: Dict[str, Any] = {
-#         "repo_root": str(REPO_ROOT),
-#         "cv_config_path": str(REPO_ROOT / "configs" / "computer_vision" / "cv_config.yaml"),
-#         "cv_logging_csv": str(cv_logging_csv),
-#         "n_total_frames": int(n_total),
-#         "n_sampled_frames": int(len(sample_idx)),
-#         "sample_strategy": config.sample_strategy,
-#         "line_width_px": int(line_width_px),
-#         "n_rods": int(n_rods),
-#         "x_lines": x_lines.astype(int).tolist(),
-#         "arrays_present": sorted(list(arrays.keys())),
-#         "y_mm_calib_enabled": bool(y_mm_calib is not None),
-#     }
-#
-#     result = LiveQcResult(
-#         calib_id=str(calib_id),
-#         run_dir=run_dir,
-#         arrays_dir=arrays_dir,
-#         per_frame=per_frame,
-#         per_rod_summary=per_rod_summary,
-#         notes=notes,
-#     )
-#
-#     metadata_dir = run_dir / config.metadata_relpath
-#     _ensure_dir(metadata_dir)
-#
-#     if config.write_json:
-#         (metadata_dir / f"{config.out_basename}.json").write_text(
-#             json.dumps(result.to_dict(), indent=2, ensure_ascii=False),
-#             encoding="utf-8",
-#         )
-#
-#     if config.write_csv:
-#         _write_csv(metadata_dir / f"{config.out_basename}.csv", per_frame)
-#
-#     return result
-#

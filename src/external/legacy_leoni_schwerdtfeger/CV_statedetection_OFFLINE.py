@@ -881,6 +881,7 @@ def run_cv(img, timestamp_img):
     # ==== Ergebnisse YOLO ====
     if yolo_on:
         observation = detector.get_observation(img)
+        print(f"Observation: {observation}")
         results = observation['detection_result']
         boxes = results[0].boxes.xywh.cpu().numpy()
         cls = results[0].boxes.cls.cpu().numpy()
@@ -888,6 +889,7 @@ def run_cv(img, timestamp_img):
 
         # Ball
         ball_idx = np.where(cls == 1)[0]
+        print(f"ball_idx: {ball_idx}")
         ball_pos = None
         if len(ball_idx) > 0:
             print(f"mehrere bälle {len(ball_idx)}")
@@ -906,15 +908,15 @@ def run_cv(img, timestamp_img):
                 cv2.waitKey(0)
 
         # Stangen
-        marker_idx = np.where(cls == 0)[0]
-        marker_pos = None  # zugriff: [stangen, xywh]
-        if len(marker_idx) > 0:
-            sorted_marker_idx = marker_idx[
-                np.argsort(conf[marker_idx])[::-1]]  # sortiert nach aufsteigender reihenfolge und kehrt dann um
-            idx_best_conf = sorted_marker_idx[:n_detected_rods]
-            marker_pos = boxes[idx_best_conf]
-            # nach x sortieren
-            marker_pos = marker_pos[np.argsort(marker_pos[:, 0])]
+        # marker_idx = np.where(cls == 0)[0]
+        # marker_pos = None  # zugriff: [stangen, xywh]
+        # if len(marker_idx) > 0:
+        #     sorted_marker_idx = marker_idx[
+        #         np.argsort(conf[marker_idx])[::-1]]  # sortiert nach aufsteigender reihenfolge und kehrt dann um
+        #     idx_best_conf = sorted_marker_idx[:n_detected_rods]
+        #     marker_pos = boxes[idx_best_conf]
+        #     # nach x sortieren
+        #     marker_pos = marker_pos[np.argsort(marker_pos[:, 0])]
 
     # ==== Klassische Bildverarbeitung ====
     # TODO Funktionen um einzelne parameter neu zu bestimmen (nicht dokumentiert)

@@ -8,6 +8,18 @@ from typing import Optional, Dict, Any, List, Union, Iterable, Tuple
 import numpy as np
 
 
+def triang_window(N: int) -> np.ndarray:
+    """
+    SciPy-kompatibles Triangular window (ähnlich scipy.signal.windows.triang).
+    Für unsere DFT-Phase völlig ausreichend und stabil.
+    """
+    if N <= 1:
+        return np.ones((max(N, 1),), dtype=np.float32)
+
+    n = np.arange(N, dtype=np.float32)
+    w = 1.0 - np.abs((n - (N - 1) / 2.0) / ((N + 1) / 2.0))
+    return np.clip(w, 0.0, 1.0).astype(np.float32)
+
 # ----------------------
 #   Documentation
 # ----------------------
@@ -113,35 +125,36 @@ class RodYCalibration:
         if abs(denom) < 1e-9:
             raise ValueError("Invalid rod calibration: y_max_px == y_min_px")
         return (self.y_max_mm - self.y_min_mm) / denom
-    #
-    # """ Leonis Umrechnung """
-    # @property
-    # def half_range(self) -> float:  # entspricht o
-    #     return (self.y_max_px + self.y_min_px) / 2.0
-    #
-    # def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
-    #     """
-    #     y_mm = (y_px - o) * k
-    #
-    #     y_mm = y_min_mm + (y_px - y_min_px) * mm_per_px
-    #     clamp=True: auf [min,max] mm begrenzen (physikalischer Freiraum).
-    #     """
-    #     y_mm = (y_px - self.half_range) * self.mm_per_px
-    #     if not clamp:
-    #         return float(y_mm)
-    #     lo, hi = (self.y_min_mm, self.y_max_mm) if self.y_min_mm <= self.y_max_mm else (self.y_max_mm, self.y_min_mm)
-    #     return float(np.clip(y_mm, lo, hi))
+
+    print(f"[RECALC METHOD] Leoni")
+    """ Leonis Umrechnung """
+    @property
+    def half_range(self) -> float:  # entspricht o
+        return (self.y_max_px + self.y_min_px) / 2.0
 
     def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
         """
+        y_mm = (y_px - o) * k
+
         y_mm = y_min_mm + (y_px - y_min_px) * mm_per_px
         clamp=True: auf [min,max] mm begrenzen (physikalischer Freiraum).
         """
-        y_mm = self.y_min_mm + (float(y_px) - self.y_min_px) * self.mm_per_px
+        y_mm = (y_px - self.half_range) * self.mm_per_px
         if not clamp:
             return float(y_mm)
         lo, hi = (self.y_min_mm, self.y_max_mm) if self.y_min_mm <= self.y_max_mm else (self.y_max_mm, self.y_min_mm)
         return float(np.clip(y_mm, lo, hi))
+
+    # def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
+    #     """
+    #     y_mm = y_min_mm + (y_px - y_min_px) * mm_per_px
+    #     clamp=True: auf [min,max] mm begrenzen (physikalischer Freiraum).
+    #     """
+    #     y_mm = self.y_min_mm + (float(y_px) - self.y_min_px) * self.mm_per_px
+    #     if not clamp:
+    #         return float(y_mm)
+    #     lo, hi = (self.y_min_mm, self.y_max_mm) if self.y_min_mm <= self.y_max_mm else (self.y_max_mm, self.y_min_mm)
+    #     return float(np.clip(y_mm, lo, hi))
 
 
 @dataclass(frozen=True)
@@ -338,9 +351,13 @@ def phase_of_main_frequency(
     if N <= 1:
         return 0.0
     n = np.arange(N, dtype=np.float32)  # only used for calculating w (window)
-    # window = triang(len(line_ac))  # LEONI
-    w = 1.0 - np.abs((n - (N - 1) / 2.0) / ((N + 1) / 2.0))
-    w = np.clip(w, 0.0, 1.0)
+
+    """ LEONI """
+    w = triang_window(N)
+
+    """ MEINS """
+    # w = 1.0 - np.abs((n - (N - 1) / 2.0) / ((N + 1) / 2.0))
+    # w = np.clip(w, 0.0, 1.0)
 
     line_w = line_ac * w
     k = np.arange(N, dtype=np.float32)  # k = np.arange(len(line_ac))
@@ -510,7 +527,7 @@ def estimate_translation_and_rotation(
     # 0) ROI / line profile
     # if x_line isn't exactly the center of the pole or line_width is poorly chosen, the signal becomes diluted
     stripe = img_gray[:, x0:x1]  # vertical "strip-ROI" around x_line
-    line_mean = np.mean(stripe, axis=1).astype(np.float32)  # 1D signal along y (average horizontally)
+    line_mean = np.mean(stripe, axis=1)# .astype(np.float32)  # 1D signal along y (average horizontally)
 
     if return_cv_logging:
         t_roi1 = time.perf_counter_ns()
@@ -589,38 +606,38 @@ def estimate_translation_and_rotation(
     idx_min = int(np.clip(idx_min, 0, img_gray.shape[0] - 1))
     idx_max = int(np.clip(idx_max, 0, img_gray.shape[0] - 1))
 
-    # val_min = float(line_mean[idx_min])
-    # val_max = float(line_mean[idx_max])
-    # thr = 0.5 * (val_min + val_max)
-    def robust_threshold(line: np.ndarray, a: int, b: int, w: int = 5) -> float:
-        """
-        Uses the median in windows around idx_min and idx_max.
-        Threshold = mean of both these medians.
-        Legacy:
-            val_min = line[idx_min]
-            val_max = line[idx_max]
-        Reasoning of change:
-            If translation is slightly off or the signal has noise/lighting, median-based thresholding is significantly more stable than line[idx_min], line[idx_max]
-        :param line:  line to be looked at
-        :param a:  idx_min
-        :param b:  idx_max
-        :param w:
-        :return:
-        """
-        n = line.shape[0]
-        a0, a1 = max(0, a - w), min(n, a + w + 1)
-        b0, b1 = max(0, b - w), min(n, b + w + 1)
-        va = float(np.median(line[a0:a1]))
-        vb = float(np.median(line[b0:b1]))
-        return 0.5 * (va + vb)
-
-    # LEONI Legacy:
-    # val_min = line[idx_min]
-    # val_max = line[idx_max]
     if return_cv_logging:
         t_gray0 = time.perf_counter_ns()
 
-    thr = robust_threshold(line_mean, idx_min, idx_max, w=6)  # TODO: warum 6??
+    """ LEONI """
+    val_min = float(line_mean[idx_min])
+    val_max = float(line_mean[idx_max])
+    thr = 0.5 * (val_min + val_max)
+
+    """ MEINS """
+    # def robust_threshold(line: np.ndarray, a: int, b: int, w: int = 5) -> float:
+    #     """
+    #     Uses the median in windows around idx_min and idx_max.
+    #     Threshold = mean of both these medians.
+    #     Legacy:
+    #         val_min = line[idx_min]
+    #         val_max = line[idx_max]
+    #     Reasoning of change:
+    #         If translation is slightly off or the signal has noise/lighting, median-based thresholding is significantly more stable than line[idx_min], line[idx_max]
+    #     :param line:  line to be looked at
+    #     :param a:  idx_min
+    #     :param b:  idx_max
+    #     :param w:
+    #     :return:
+    #     """
+    #     n = line.shape[0]
+    #     a0, a1 = max(0, a - w), min(n, a + w + 1)
+    #     b0, b1 = max(0, b - w), min(n, b + w + 1)
+    #     va = float(np.median(line[a0:a1]))
+    #     vb = float(np.median(line[b0:b1]))
+    #     return 0.5 * (va + vb)
+    #
+    # thr = robust_threshold(line_mean, idx_min, idx_max, w=6)  # TODO: warum 6??
 
     def sample_bit(line: np.ndarray, idx: int, w: int = 2) -> float:
         n = line.shape[0]
@@ -648,18 +665,38 @@ def estimate_translation_and_rotation(
     bit_samples: List[float] = []
     bit_margins: List[float] = []
 
+    """ LEONI """
     for i in range(1, params.n_ph + 1):
         idx = int(round(y_trans + o_m + (i - 3) * params.s_m))
         idx = int(np.clip(idx, 0, img_gray.shape[0] - 1))
-        v = sample_bit(line_mean, idx, w=2)  # in small window around idx
-        bit_is_one = v < thr  # is a polarity assumption
-        b = 1 if bit_is_one else 0
+        value = line_mean[idx]
+
+        b = 0 if value >= thr else 1
         gray_code = (gray_code << 1) | b
+
+        # v = sample_bit(line_mean, idx, w=2)  # in small window around idx
+        # bit_is_one = v < thr  # is a polarity assumption
+        # b = 1 if bit_is_one else 0
+        # gray_code = (gray_code << 1) | b
 
         bits.append(b)
         idx_bits.append(idx)
-        bit_samples.append(float(v))
-        bit_margins.append(float(abs(v - thr)))
+        bit_samples.append(float(value))
+        bit_margins.append(float(abs(value - thr)))
+
+    """ MEINS """
+    # for i in range(1, params.n_ph + 1):
+    #     idx = int(round(y_trans + o_m + (i - 3) * params.s_m))
+    #     idx = int(np.clip(idx, 0, img_gray.shape[0] - 1))
+    #     v = sample_bit(line_mean, idx, w=2)  # in small window around idx
+    #     bit_is_one = v < thr  # is a polarity assumption
+    #     b = 1 if bit_is_one else 0
+    #     gray_code = (gray_code << 1) | b
+    #
+    #     bits.append(b)
+    #     idx_bits.append(idx)
+    #     bit_samples.append(float(v))
+    #     bit_margins.append(float(abs(v - thr)))
 
     if return_cv_logging:
         t_gray1 = time.perf_counter_ns()  # threshold + bit sampling
@@ -683,7 +720,8 @@ def estimate_translation_and_rotation(
         dft_dbg = {"patch_empty": True, "dft_amp": 0.0, "dft_phase": 0.0, "shift_raw": 0.0, "shift_corrected": 0.0}
     else:
         # taking a horizontal barcode section and measuring its phase position
-        patch_mean = np.mean(patch, axis=0).astype(np.float32)  # 1D signal along x
+        # patch_mean = np.mean(patch, axis=0).astype(np.float32)  # 1D signal along x
+        patch_mean = np.mean(patch, axis=0)
         phase_shift_meas, dft_dbg = phase_of_main_frequency(
             patch_mean,
             1.0 / float(params.T_s_1),
@@ -702,8 +740,13 @@ def estimate_translation_and_rotation(
         gray_code, float(phase_shift_meas), params=params, return_cv_logging=True
     )
 
-    angle_gray_corr = 360.0 - angle_gray  # angle_gray_corrected
-    angle_gray_cut_corr = 360.0 - angle_gray_cut  # angle_gray_cut_corrected
+    """ MEINS + LEONI"""
+    angle_gray_corr = float(np.mod((360.0 - angle_gray) - 307.0, 360.0))
+    angle_gray_cut_corr = float(np.mod((360.0 - angle_gray_cut) - 307.0, 360.0))
+
+    """ LEONI """
+    angle_mess_corrected = float(np.mod(angle_combined - 307.0, 360.0))
+
     if return_cv_logging:
         t_fuse1 = time.perf_counter_ns()  # combination
 
@@ -725,7 +768,7 @@ def estimate_translation_and_rotation(
 
     outputs = (
         float(pos_int),  # translation peak (px)
-        float(angle_combined),  # final angle (deg)
+        float(angle_mess_corrected),  # final angle (deg) # TODO: war angle_combined!!
         float(angle_gray_corr),  # corrected gray (deg)
         float(angle_gray_cut_corr),  # corrected gray cut (deg)
         float(phase_corrected),  # corrected phase contribution (deg)
@@ -755,6 +798,8 @@ def estimate_translation_and_rotation(
         "o_c": float(params.o_c),
         "used_y_trans_hint": bool(used_y_trans_hint),
         "y_trans_hint": float(y_trans_hint),
+        "translation_corr_interpolated_px": float(pos_int),  # das ist pos_int
+        "y_trans_px": float(y_trans),  # das ist pos_int + o_c (physikalisch relevante)
 
         # correlation QC
         "corr_peak": float(corr_peak),
@@ -897,41 +942,3 @@ def estimate_and_log(
 
     recorder.log(row)
     return outputs
-
-
-"""
-USAGE (Beispiel):
-
-run_dir = Path(".../dein_run_dir...")   # --> run_dir / "qc_cv.jsonl"
-y_mm_calib = YMmCalibrationPerRod(rods={
-    0: RodYCalibration(y_min_px=..., y_max_px=..., y_min_mm=..., y_max_mm=...),
-    1: RodYCalibration(...),
-    # ...
-})
-with PerRodPerFrame_Recorder(run_dir / "qc_cv.jsonl") as rec:
-    for frame_idx, (img_gray, ts_ns) in enumerate(stream):
-        for rod_index, (x_line, marker) in enumerate(rod_specs):
-            estimate_and_log(
-                rec,
-                run_id="2026-02-09_run_xyz",
-                frame_idx=frame_idx,
-                timestamp_ns=ts_ns,
-                img_gray=img_gray,
-                x_line=x_line,
-                line_width=25,
-                ref_marker=marker,  # 1D pattern for correlation
-                rod_index=rod_index,
-                params=params,  # QcCvParams inkl. o_m_list_mid
-                y_trans_hint=0.0,  # nur setzen, wenn corr aus sein soll
-            )
-            
-            pos_int_px, angle_deg, angle_gray_deg, angle_gray_cut_deg, phase_deg = outputs
-
-Danach kannst du qc_cv.jsonl in pandas einlesen:
-    import pandas as pd
-    df = pd.read_json(run_dir / "qc_cv.jsonl", lines=True)
-
-Hinweis:
-- JSONL ist absichtlich gewählt, weil Listen (bits, idx_bits, bit_samples, ...) sauber drin bleiben.
-- Wenn du unbedingt CSV willst, musst du diese Listen flattenen (oder als JSON-String in eine CSV-Spalte schreiben).
-"""
