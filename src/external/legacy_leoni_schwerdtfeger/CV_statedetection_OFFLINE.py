@@ -31,9 +31,9 @@ rod_1 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib
 rod_23 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-54-32\raw_frames_png"
 rod_45 =r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-55-01\raw_frames_png"
 
+rotation_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-31-48\raw_frames_png"
 
-
-read_img_path = rod_45
+read_img_path = rotation_test
 
 
 
