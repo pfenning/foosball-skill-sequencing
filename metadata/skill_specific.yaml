@@ -1,0 +1,25 @@
+
+# muss in run_acquisition.py angegeben werden!!
+skill_information:
+  skill_id: ""  # (für spätere Zuordnung sinnvoll, für Datensatz-Sammlung und Ableitungen daraus)
+  skill_index: ""
+  name: ""
+  description: ""
+
+  rods_used: ["B3","B5","B2","B1"]
+  mode:
+    single: True  # bool  # False if Double
+
+  variations:
+    starting_condition_ball: ""  # static, dynamic
+    description: ""  # TODO !!!!
+#  opponent_setup: ""  # if opponents are installed: How are they aligned?
+
+expert:
+#  expert_id: None  # str, zB "E001" # TODO funktioniert das überhaupt, dass ich nur leere Felder übergebe?
+#  id_within_project: "XXX_E002"  # str , zB "XXX_E001"  # connection to NOT-PUBLISHED-INFORMATION
+  extra_instruction_given: ""  #str  # precision, speed, repeatability, clean_execution
+#  consent:
+#    verbal_consent_given: false  # boole
+#  sessions:
+#    session_id: None  # str

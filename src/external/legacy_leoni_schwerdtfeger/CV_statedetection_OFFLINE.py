@@ -33,6 +33,8 @@ rod_45 =r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib
 
 rotation_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-31-48\raw_frames_png"
 
+durchballern = r
+
 read_img_path = rotation_test
 
 

@@ -14,7 +14,6 @@ hinzuzufügen/zu aktualisieren, ohne "camera_calib_id" zu überschreiben.
 #TODO
 # die mm Werte aus config laden!
 
-from __future__ import annotations
 
 import argparse
 import json

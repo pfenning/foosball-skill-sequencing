@@ -2,27 +2,8 @@
 
 # Alles Folgende wird automatisch gelogged
 run:
-  run_id: None  # Str
-expert:
-  expert_id: None  # str, zB "E001" # TODO funktioniert das überhaupt, dass ich nur leere Felder übergebe?
-  id_within_project: "XXX_E002"  # str , zB "XXX_E001"  # connection to NOT-PUBLISHED-INFORMATION
-  instruction_given: None  #str  # precision, speed, repeatability, clean_execution
-  consent:
-    verbal_consent_given: false  # boole
-  sessions:
-    session_id: None  # str
-
-# muss in run_acquisition.py angegeben werden!!
-skill:
-  name: None  # str
-  rods_used: ["B3","B5","B2","B1"]
-  mode:
-    single: True  # bool  # False if Double
-  skill_id: None  # str (für spätere Zuordnung sinnvoll, für Datensatz-Sammlung und Ableitungen daraus)
-  description: None  # str  #
-  variations:
-    starting_condition_ball: None  # str  # static, dynamic
-  opponent_setup: None  # str  # if opponents are installed: How are they aligned?
+  run_id: ""
+  run_index: int
 
 # Notizen falls notwendig!
 notes:
