@@ -1,246 +1,385 @@
-"""foosball_skill_sequencing.common.data_layout
-
-Zweck
------
-Dieses Modul kapselt das gewünschte Daten-Layout und liefert für gegebene
-Session/Skill/Run deterministisch die zugehörigen Pfade.
-
-Layout (Soll)
-------------
-data/
-├─ raw/
-│  └─ session_YYYY-MM-DD/
-│     └─ <skill-id>/
-│        └─ <run-id>/
-│           ├─ raw_chunks/
-│           └─ frames.csv
-├─ derived/
-│  └─ session_YYYY-MM-DD/
-│     └─ <skill-id>/
-│        └─ <run-id>/
-│           ├─ rod_cv_logs/
-│           │  ├─ rod01_cv_log.csv
-│           │  └─ ...
-│           ├─ rod_cv_plots/
-│           │  ├─ <run-id>_rod01.png
-│           │  └─ qc_like_legacy.pdf
-│           └─ qc_results_for_plotting.csv
-└─ metadata/
-   └─ session_YYYY-MM-DD/
-      ├─ session_metadata.yaml
-      └─ <skill-id>/
-         ├─ skill_specific_metadata.yaml
-         └─ <run-id>_metadata.yaml
-
-Hinweis zur Skill-Auswahl
--------------------------
-Damit --new-skill ohne zusätzliche Nutzerinteraktion funktioniert, wird ein
-kleiner Session-State (JSON) im metadata/session_... Ordner geführt. Dieser
-State ist *intern* und nicht Teil der wissenschaftlichen Metadaten.
-"""
-
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import datetime
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
+import json
+import re
+import tempfile
+from zoneinfo import ZoneInfo
+from time import sleep
 
 
-# -------------------------
-#   Dataclasses: Paths
-# -------------------------
+# ----------------------------
+# Constants / helpers
+# ----------------------------
+
+_TZ = ZoneInfo("Europe/Berlin")
+_LEGACY_RUN_DATE_PREFIX = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})[_-].*$")
+
+
+def _now() -> datetime:
+    return datetime.now(tz=_TZ)
+
+
+def _ensure_dir(p: Path) -> Path:
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+    """
+    Atomic JSON write: write to temp file in same dir, then replace.
+    Works well on Windows for typical cases.
+    """
+    _ensure_dir(path.parent)
+    data = json.dumps(payload, indent=2, sort_keys=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=str(path.parent), delete=False) as tf:
+        tmp = Path(tf.name)
+        tf.write(data)
+        tf.flush()
+    tmp.replace(path)
+
+
+def _read_json(path: Path) -> Optional[Dict[str, Any]]:
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _find_data_root_from_path(p: Path) -> Path:
+    """
+    Tries to infer <repo-root>/data from an absolute path that contains ".../data/...".
+    If not found, fall back to p.parents[1] for .../data/raw/<run> cases.
+    """
+    parts = p.resolve().parts
+    if "data" in parts:
+        idx = parts.index("data")
+        return Path(*parts[: idx + 1])
+    # fallback: assume p = .../data/raw/<run> => parents[1] = .../data
+    return p.parents[1]
+
+
+def _legacy_session_from_run_id(run_id: str) -> str:
+    m = _LEGACY_RUN_DATE_PREFIX.match(run_id)
+    if m:
+        return f"session_{m.group('date')}"
+    return "session_legacy"
+
+
+def _default_session_id() -> str:
+    return f"session_{_now():%Y-%m-%d}"
+
+
+def _format_skill_id(index_1based: int) -> str:
+    """
+    Default format (stable): skill_001, skill_002, ...
+    (Dein Wunsch mit HH_MM_SS ist bewusst *nicht* aktiviert, weil du es erstmal
+    nicht anpassen wolltest.)
+    """
+    return f"skill_{index_1based:03d}"
+
+
+# ----------------------------
+# Dataclasses
+# ----------------------------
+
+@dataclass
+class RunLayout:
+    """
+    Canonical mapping for all paths belonging to a run.
+
+    raw run dir is either:
+      - new layout:  data/raw/session_X/<skill>/<run>/
+      - legacy:      data/raw/<run>/
+        (in that case we still write derived/metadata to new layout locations,
+         but raw_run_dir remains the legacy folder.)
+    """
+
+    data_root: Path
+    session_id: str
+    skill_id: str
+    run_id: str
+
+    # raw
+    raw_run_dir: Path
+    raw_chunks_dir: Path
+    frames_csv: Path
+
+    # derived
+    derived_run_dir: Path
+    rod_cv_logs_dir: Path
+    rod_cv_plots_dir: Path
+    qc_results_csv: Path
+    qc_results_json: Path  # optional usage, but path is defined
+
+    # metadata
+    metadata_session_dir: Path
+    metadata_skill_dir: Path
+    metadata_run_yaml: Path
+    metadata_session_yaml: Path
+    metadata_skill_yaml: Path
+
+    # internal state files (session-level)
+    session_state_path: Path
+    run_counter_path: Path
+
+    @property
+    def raw(self) -> RawPaths:
+        return RawPaths(
+            run_dir=self.raw_run_dir,
+            raw_chunks_dir=self.raw_chunks_dir,
+            frames_csv=self.frames_csv,
+        )
+
+    @property
+    def derived(self) -> DerivedPaths:
+        return DerivedPaths(
+            run_dir=self.derived_run_dir,
+            rod_cv_logs_dir=self.rod_cv_logs_dir,
+            rod_cv_plots_dir=self.rod_cv_plots_dir,
+            qc_results_csv=self.qc_results_csv,
+            qc_results_json=self.qc_results_json,
+        )
+
+    @property
+    def metadata(self) -> MetadataPaths:
+        return MetadataPaths(
+            session_dir=self.metadata_session_dir,
+            skill_dir=self.metadata_skill_dir,
+            session_yaml=self.metadata_session_yaml,
+            skill_yaml=self.metadata_skill_yaml,
+            run_yaml=self.metadata_run_yaml,
+        )
+
+    def ensure_dirs(self) -> None:
+        _ensure_dir(self.raw_run_dir)
+        _ensure_dir(self.raw_chunks_dir)
+        _ensure_dir(self.derived_run_dir)
+        _ensure_dir(self.rod_cv_logs_dir)
+        _ensure_dir(self.rod_cv_plots_dir)
+        _ensure_dir(self.metadata_session_dir)
+        _ensure_dir(self.metadata_skill_dir)
 
 
 @dataclass(frozen=True)
-class RawRunPaths:
+class RawPaths:
     run_dir: Path
-
-    @property
-    def raw_chunks_dir(self) -> Path:
-        return self.run_dir / "raw_chunks"
-
-    @property
-    def frames_csv(self) -> Path:
-        return self.run_dir / "frames.csv"
+    raw_chunks_dir: Path
+    frames_csv: Path
 
 
 @dataclass(frozen=True)
-class DerivedRunPaths:
+class DerivedPaths:
     run_dir: Path
-
-    @property
-    def rod_cv_logs_dir(self) -> Path:
-        return self.run_dir / "rod_cv_logs"
-
-    @property
-    def rod_cv_plots_dir(self) -> Path:
-        return self.run_dir / "rod_cv_plots"
-
-    @property
-    def qc_results_csv(self) -> Path:
-        return self.run_dir / "qc_results_for_plotting.csv"
-
-    @property
-    def qc_results_json(self) -> Path:
-        # optional (legacy / debugging)
-        return self.run_dir / "qc_results_for_plotting.json"
-
-    @property
-    def qc_pdf(self) -> Path:
-        return self.rod_cv_plots_dir / "qc_like_legacy.pdf"
+    rod_cv_logs_dir: Path
+    rod_cv_plots_dir: Path
+    qc_results_csv: Path
+    qc_results_json: Path
 
 
 @dataclass(frozen=True)
 class MetadataPaths:
     session_dir: Path
     skill_dir: Path
-
-    @property
-    def session_metadata_yaml(self) -> Path:
-        return self.session_dir / "session_metadata.yaml"
-
-    @property
-    def skill_specific_yaml(self) -> Path:
-        return self.skill_dir / "skill_specific_metadata.yaml"
-
-    def run_metadata_yaml(self, run_id: str) -> Path:
-        return self.skill_dir / f"{run_id}_metadata.yaml"
+    session_yaml: Path
+    skill_yaml: Path
+    run_yaml: Path
 
 
-@dataclass(frozen=True)
-class RunLayout:
-    data_root: Path
-    session_id: str
-    skill_id: str
-    run_id: str
-    raw: RawRunPaths
-    derived: DerivedRunPaths
-    meta: MetadataPaths
+@dataclass
+class SessionState:
+    """
+    Internal session steering:
+      - active skill id
+      - how many skills created so far
+    """
+    active_skill_id: str = ""
+    skill_count_total: int = 0
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "SessionState":
+        return cls(
+            active_skill_id=str(d.get("active_skill_id", "")),
+            skill_count_total=int(d.get("skill_count_total", 0)),
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "active_skill_id": self.active_skill_id,
+            "skill_count_total": self.skill_count_total,
+        }
 
 
-# -------------------------
-#   Helpers
-# -------------------------
+@dataclass
+class RunCounter:
+    """
+    Counts for a session.
+      - session_run_count: total runs recorded in the session
+      - skill_run_count: runs in the *currently active* skill
+      - skill_count_total: total skills created in the session
+    """
+    session_run_count: int = 0
+    skill_run_count: int = 0
+    skill_count_total: int = 0
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "RunCounter":
+        return cls(
+            session_run_count=int(d.get("session_run_count", 0)),
+            skill_run_count=int(d.get("skill_run_count", 0)),
+            skill_count_total=int(d.get("skill_count_total", 0)),
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "session_run_count": self.session_run_count,
+            "skill_run_count": self.skill_run_count,
+            "skill_count_total": self.skill_count_total,
+        }
 
 
-def _normalize_session_id(session_id: Optional[str]) -> str:
-    if session_id is None or str(session_id).strip() == "":
-        return f"session_{date.today().isoformat()}"
-    s = str(session_id).strip()
-    return s if s.startswith("session_") else f"session_{s}"
+# ----------------------------
+# Session skeleton + state
+# ----------------------------
+
+def ensure_session_skeleton(data_root: Path, session_id: Optional[str] = None) -> Path:
+    """
+    Ensures the top-level session folders exist in raw/derived/metadata.
+    Returns the session_dir under metadata (useful for state files).
+    """
+    data_root = data_root.resolve()
+    session_id = session_id or _default_session_id()
+
+    _ensure_dir(data_root / "raw" / session_id)
+    _ensure_dir(data_root / "derived" / session_id)
+    meta_session_dir = _ensure_dir(data_root / "metadata" / session_id)
+
+    return meta_session_dir
 
 
-def _ensure_dir(p: Path) -> None:
-    p.mkdir(parents=True, exist_ok=True)
+def _session_state_path(data_root: Path, session_id: str) -> Path:
+    return data_root / "metadata" / session_id / ".session_state.json"
 
 
-def _session_dirs(data_root: Path, session_id: str) -> Tuple[Path, Path, Path]:
-    raw_s = data_root / "raw" / session_id
-    derived_s = data_root / "derived" / session_id
-    meta_s = data_root / "metadata" / session_id
-    return raw_s, derived_s, meta_s
+def _run_counter_path(data_root: Path, session_id: str) -> Path:
+    return data_root / "metadata" / session_id / ".run_counter.json"
 
 
-def _state_path(meta_session_dir: Path) -> Path:
-    # intern, bewusst "hidden" -> nicht wissenschaftliche Metadaten
-    return meta_session_dir / ".session_state.json"
+def load_session_state(data_root: Path, session_id: str) -> SessionState:
+    path = _session_state_path(data_root, session_id)
+    d = _read_json(path)
+    if d is None:
+        return SessionState()
+    return SessionState.from_dict(d)
 
 
-def ensure_session_skeleton(data_root: Path, session_id: Optional[str] = None) -> str:
-    """Erstellt die Session-Top-Level-Ordner (raw/derived/metadata) falls nötig."""
-    sid = _normalize_session_id(session_id)
-    raw_s, derived_s, meta_s = _session_dirs(Path(data_root), sid)
-    _ensure_dir(raw_s)
-    _ensure_dir(derived_s)
-    _ensure_dir(meta_s)
-    return sid
+def save_session_state(data_root: Path, session_id: str, state: SessionState) -> None:
+    path = _session_state_path(data_root, session_id)
+    _atomic_write_json(path, state.to_dict())
 
 
-def get_active_skill_id(data_root: Path, session_id: str) -> Optional[str]:
-    """Liest den aktuell aktiven Skill aus dem Session-State (falls vorhanden)."""
-    _, _, meta_s = _session_dirs(Path(data_root), session_id)
-    p = _state_path(meta_s)
-    if not p.exists():
-        return None
-    try:
-        payload = json.loads(p.read_text(encoding="utf-8"))
-        skill_id = payload.get("active_skill_id")
-        return str(skill_id) if skill_id else None
-    except Exception:
-        return None
+def load_run_counter(data_root: Path, session_id: str) -> RunCounter:
+    path = _run_counter_path(data_root, session_id)
+    d = _read_json(path)
+    if d is None:
+        return RunCounter()
+    return RunCounter.from_dict(d)
 
 
-def _next_skill_id(meta_session_dir: Path) -> str:
-    p = _state_path(meta_session_dir)
-    counter = 0
-    if p.exists():
-        try:
-            payload = json.loads(p.read_text(encoding="utf-8"))
-            counter = int(payload.get("skill_counter", 0))
-        except Exception:
-            counter = 0
-    counter += 1
-    return f"skill_{counter:03d}"
+def save_run_counter(data_root: Path, session_id: str, counter: RunCounter) -> None:
+    path = _run_counter_path(data_root, session_id)
+    _atomic_write_json(path, counter.to_dict())
 
 
-def select_skill_id(
+def bump_counter_on_new_skill(data_root: Path, session_id: str) -> RunCounter:
+    """
+    Called only when a new skill is *actually created*.
+    """
+    c = load_run_counter(data_root, session_id)
+    c.skill_run_count = 0
+    c.skill_count_total += 1
+    save_run_counter(data_root, session_id, c)
+    return c
+
+
+def bump_counter_on_new_run(data_root: Path, session_id: str) -> RunCounter:
+    """
+    Called per new run.
+    """
+    c = load_run_counter(data_root, session_id)
+    c.session_run_count += 1
+    c.skill_run_count += 1
+    save_run_counter(data_root, session_id, c)
+    return c
+
+
+# ----------------------------
+# Skill selection / creation
+# ----------------------------
+
+def select_skill_context(
     *,
     data_root: Path,
     session_id: str,
-    new_skill: bool,
-    explicit_skill_id: Optional[str] = None,
-) -> str:
-    """Bestimmt/erstellt den Skill-Kontext für nachfolgende Runs.
-
-    Regeln:
-    - Wenn explicit_skill_id gesetzt ist: dieser wird verwendet (und aktiv gesetzt).
-    - Wenn new_skill=True: neuer Skill wird erzeugt (skill_001, skill_002, ...).
-    - Wenn new_skill=False: vorhandener active_skill_id wird wiederverwendet;
-      falls keiner existiert, wird skill_001 erzeugt.
+    skill_id: Optional[str] = None,
+    new_skill: bool = False,
+) -> Tuple[str, bool]:
     """
-    sid = _normalize_session_id(session_id)
-    raw_s, derived_s, meta_s = _session_dirs(Path(data_root), sid)
-    _ensure_dir(raw_s)
-    _ensure_dir(derived_s)
-    _ensure_dir(meta_s)
+    Determines the active skill id.
 
-    if explicit_skill_id:
-        skill_id = str(explicit_skill_id).strip()
-    else:
-        current = get_active_skill_id(Path(data_root), sid)
-        if new_skill or not current:
-            skill_id = _next_skill_id(meta_s)
-        else:
-            skill_id = current
+    Returns:
+      (skill_id, created_new_skill)
 
-    # persist state
-    state = {}
-    if _state_path(meta_s).exists():
-        try:
-            state = json.loads(_state_path(meta_s).read_text(encoding="utf-8"))
-        except Exception:
-            state = {}
+    Rules:
+      - If skill_id is explicitly given: set active skill_id to that value, no auto-creation.
+      - If new_skill is True: create a new incremental skill and set it active.
+      - Else: use existing active skill; if none exists, auto-create skill_001 as initial.
+    """
+    data_root = data_root.resolve()
+    ensure_session_skeleton(data_root, session_id)
 
-    # update skill_counter if pattern skill_###
-    if skill_id.startswith("skill_"):
-        try:
-            n = int(skill_id.split("_", 1)[1])
-            state["skill_counter"] = max(int(state.get("skill_counter", 0)), n)
-        except Exception:
-            pass
+    state = load_session_state(data_root, session_id)
+    created_new = False
 
-    state["active_skill_id"] = skill_id
-    _state_path(meta_s).write_text(json.dumps(state, indent=2), encoding="utf-8")
+    # explicit override
+    if skill_id:
+        state.active_skill_id = skill_id
+        save_session_state(data_root, session_id, state)
+        return state.active_skill_id, False
 
-    # ensure skill dirs exist
-    _ensure_dir(raw_s / skill_id)
-    _ensure_dir(derived_s / skill_id)
-    _ensure_dir(meta_s / skill_id)
+    if new_skill:
+        # increment skill count and generate new id
+        next_index = state.skill_count_total + 1
+        new_id = _format_skill_id(next_index)
 
-    return skill_id
+        # ensure uniqueness at folder level (rare, but safe)
+        skill_parent = data_root / "raw" / session_id
+        # If someone manually created skill_001 already, this loop keeps increasing index.
+        while (skill_parent / new_id).exists():
+            next_index += 1
+            new_id = _format_skill_id(next_index)
+            sleep(0.05)
 
+        state.skill_count_total = next_index
+        state.active_skill_id = new_id
+        save_session_state(data_root, session_id, state)
+        created_new = True
+        return state.active_skill_id, created_new
+
+    # no explicit skill_id, no new_skill: use active, else create initial
+    if not state.active_skill_id:
+        state.skill_count_total = max(state.skill_count_total, 1)
+        state.active_skill_id = _format_skill_id(1)
+        save_session_state(data_root, session_id, state)
+        created_new = True  # first-time init creates a skill folder logically
+    return state.active_skill_id, created_new
+
+
+# ----------------------------
+# Layout builders / inference
+# ----------------------------
 
 def build_run_layout(
     *,
@@ -248,73 +387,115 @@ def build_run_layout(
     session_id: str,
     skill_id: str,
     run_id: str,
-    create: bool = True,
+    ensure_dirs: bool = True,
+    raw_run_dir_override: Optional[Path] = None,
 ) -> RunLayout:
-    """Erzeugt alle relevanten Pfade für einen Run.
-
-    Wenn create=True werden die notwendigen Ordner angelegt (ohne Dateien).
     """
-    sid = _normalize_session_id(session_id)
-    raw_s, derived_s, meta_s = _session_dirs(Path(data_root), sid)
+    Constructs the canonical layout object for a run.
 
-    raw_run = raw_s / skill_id / run_id
-    derived_run = derived_s / skill_id / run_id
-    meta_skill = meta_s / skill_id
+    raw_run_dir_override is essential for legacy runs:
+      - raw files stay in legacy raw dir (data/raw/<run-id>)
+      - derived/metadata go to new structure (session/skill/run)
+    """
+    data_root = data_root.resolve()
 
-    raw = RawRunPaths(run_dir=raw_run)
-    derived = DerivedRunPaths(run_dir=derived_run)
-    meta = MetadataPaths(session_dir=meta_s, skill_dir=meta_skill)
+    # raw run dir: new default
+    new_raw_run_dir = data_root / "raw" / session_id / skill_id / run_id
+    raw_run_dir = raw_run_dir_override.resolve() if raw_run_dir_override else new_raw_run_dir
 
-    if create:
-        _ensure_dir(raw_run)
-        _ensure_dir(raw.raw_chunks_dir)
-        _ensure_dir(derived_run)
-        _ensure_dir(derived.rod_cv_logs_dir)
-        _ensure_dir(derived.rod_cv_plots_dir)
-        _ensure_dir(meta_s)
-        _ensure_dir(meta_skill)
+    raw_chunks_dir = raw_run_dir / "raw_chunks"
+    frames_csv = raw_run_dir / "frames.csv"
 
-    return RunLayout(
-        data_root=Path(data_root),
-        session_id=sid,
+    # derived
+    derived_run_dir = data_root / "derived" / session_id / skill_id / run_id
+    rod_cv_logs_dir = derived_run_dir / "rod_cv_logs"
+    rod_cv_plots_dir = derived_run_dir / "rod_cv_plots"
+    qc_results_csv = derived_run_dir / "qc_results_for_plotting.csv"
+    qc_results_json = derived_run_dir / "qc_results_for_plotting.json"
+
+    # metadata
+    metadata_session_dir = data_root / "metadata" / session_id
+    metadata_skill_dir = metadata_session_dir / skill_id
+    metadata_run_yaml = metadata_skill_dir / f"{run_id}_metadata.yaml"
+    metadata_session_yaml = metadata_session_dir / "session_metadata.yaml"
+    metadata_skill_yaml = metadata_skill_dir / "skill_specific_metadata.yaml"
+
+    session_state_path = _session_state_path(data_root, session_id)
+    run_counter_path = _run_counter_path(data_root, session_id)
+
+    layout = RunLayout(
+        data_root=data_root,
+        session_id=session_id,
         skill_id=skill_id,
         run_id=run_id,
-        raw=raw,
-        derived=derived,
-        meta=meta,
+        raw_run_dir=raw_run_dir,
+        raw_chunks_dir=raw_chunks_dir,
+        frames_csv=frames_csv,
+        derived_run_dir=derived_run_dir,
+        rod_cv_logs_dir=rod_cv_logs_dir,
+        rod_cv_plots_dir=rod_cv_plots_dir,
+        qc_results_csv=qc_results_csv,
+        qc_results_json=qc_results_json,
+        metadata_session_dir=metadata_session_dir,
+        metadata_skill_dir=metadata_skill_dir,
+        metadata_run_yaml=metadata_run_yaml,
+        metadata_session_yaml=metadata_session_yaml,
+        metadata_skill_yaml=metadata_skill_yaml,
+        session_state_path=session_state_path,
+        run_counter_path=run_counter_path,
     )
+
+    if ensure_dirs:
+        layout.ensure_dirs()
+
+    return layout
 
 
 def infer_layout_from_run_dir(run_dir: Path) -> RunLayout:
-    """Inferiert Session/Skill/Run aus einem Pfad innerhalb von data/raw/... oder data/derived/...."""
-    p = Path(run_dir).resolve()
+    """
+    Infers layout from a raw run_dir path.
 
+    Supported:
+      A) new:    .../data/raw/session_YYYY-MM-DD/<skill-id>/<run-id>/
+      B) legacy: .../data/raw/<run-id>/
+    """
+    p = run_dir.resolve()
     parts = p.parts
-    # Suche nach "raw" oder "derived" Segment
-    idx = None
-    kind = None
-    for i in range(len(parts) - 1):
-        if parts[i] in ("raw", "derived"):
-            kind = parts[i]
-            idx = i
-            break
-    if idx is None or kind is None:
-        raise ValueError(f"run_dir liegt nicht unter .../data/raw oder .../data/derived: {p}")
 
-    # Erwartet: <data_root>/raw/<session>/<skill>/<run>
-    # bzw.     <data_root>/derived/<session>/<skill>/<run>
     try:
-        data_root = Path(*parts[:idx])
-        session_id = parts[idx + 1]
-        skill_id = parts[idx + 2]
-        run_id = parts[idx + 3]
-    except Exception as e:
-        raise ValueError(f"Unerwartete Run-Pfadstruktur: {p}") from e
+        idx_raw = parts.index("raw")
+    except ValueError as e:
+        raise ValueError(f"Kein 'raw' im Pfad gefunden: {p}") from e
+
+    data_root = _find_data_root_from_path(p)
+
+    # New layout detection: raw/session_*/skill/run
+    # Need at least: raw + session + skill + run
+    if len(parts) >= idx_raw + 4:
+        candidate_session = parts[idx_raw + 1]
+        if candidate_session.startswith("session_"):
+            session_id = candidate_session
+            skill_id = parts[idx_raw + 2]
+            run_id = parts[idx_raw + 3]
+            return build_run_layout(
+                data_root=data_root,
+                session_id=session_id,
+                skill_id=skill_id,
+                run_id=run_id,
+                ensure_dirs=True,
+                raw_run_dir_override=p,  # raw is already correct here
+            )
+
+    # Legacy: raw/<run-id>
+    run_id = p.name
+    session_id = _legacy_session_from_run_id(run_id)
+    skill_id = "skill_legacy"
 
     return build_run_layout(
         data_root=data_root,
         session_id=session_id,
         skill_id=skill_id,
         run_id=run_id,
-        create=False,
+        ensure_dirs=True,
+        raw_run_dir_override=p,  # raw stays legacy
     )

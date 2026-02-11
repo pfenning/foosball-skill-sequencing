@@ -1,3 +1,20 @@
+# """
+# python .\scripts\run_acquisition.py
+#
+#     Erste Aufnahme in neuer Session (Skill wird automatisch `skill_001`)
+#          --record --session session_2026-02-12
+#     Neuen Skill starten (ab jetzt gehen neue Runs in den neuen Skill)
+#          --record --session session_2026-02-12 --new-skill
+#      Explizit Skill setzen (überschreibt „active skill“)
+#         --record --session session_2026-02-12 --skill-id <dein_skill_id>
+#
+# IMMER ZUSÄTZLICH
+#     --show-plots --open-pdf --duration-s 5
+#
+# Sonst noch nötig vielleicht:
+#     --show-plots --open-pdf --process-existing "C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28"
+# """
+
 import argparse
 from datetime import datetime, date
 from pathlib import Path
@@ -33,10 +50,20 @@ from foosball_skill_sequencing.acquisition.plotting.qc_results_plotting import (
 
 from foosball_skill_sequencing.common.data_layout import (
     ensure_session_skeleton,
-    select_skill_id,
+    select_skill_context,
     build_run_layout,
     infer_layout_from_run_dir,
+    bump_counter_on_new_skill,
+    bump_counter_on_new_run,
 )
+
+from foosball_skill_sequencing.metadata import (
+    deploy_global_metadata_templates,
+    deploy_session_metadata_template,
+    deploy_skill_metadata_template,
+    deploy_run_metadata_template,
+)
+from foosball_skill_sequencing.metadata.writers import find_repo_root
 
 
 # -----------------------
@@ -173,11 +200,27 @@ def main() -> int:
         data_root = Path(local_root)
 
         session_id = ensure_session_skeleton(data_root, args.session)
-        skill_id = select_skill_id(
+        skill_id, created_new_skill = select_skill_context(
             data_root=data_root,
             session_id=session_id,
             new_skill=bool(args.new_skill),
             explicit_skill_id=args.skill_id,
+        )
+
+        # --------- internal counters (run/skill counting) ---------
+        # nur dann als "neuer Skill" zählen, wenn wirklich ein neuer Skill-ID erzeugt wurde
+        if created_new_skill:
+            bump_counter_on_new_skill(data_root, session_id)
+
+        # --------- metadata templates deployment ---------
+        repo_root = find_repo_root(Path.cwd())
+        deploy_global_metadata_templates(repo_root=repo_root, data_root=data_root)
+
+        # Session-Metadaten einmalig pro Session
+        # (wird nur kopiert, wenn sie noch nicht existiert)
+        deploy_session_metadata_template(
+            repo_root=repo_root,
+            session_meta_yaml=(data_root / "metadata" / session_id / "session_metadata.yaml"),
         )
 
         run_id = now_run_id()
@@ -192,6 +235,14 @@ def main() -> int:
 
         if run_dir.exists() and any(run_dir.iterdir()):
             raise FileExistsError(f"Run directory already exists and is not empty: {run_dir}")
+
+        # Skill-/Run-Metadaten zur richtigen Zeit erzeugen:
+        # - Skill: nur beim erstmaligen Anlegen (created_new_skill) sinnvoll, aber "copy_if_missing" ist idempotent.
+        deploy_skill_metadata_template(repo_root=repo_root, skill_meta_yaml=layout.meta.skill_specific_yaml)
+        deploy_run_metadata_template(repo_root=repo_root, run_meta_yaml=layout.meta.run_metadata_yaml(run_id))
+
+        # Run-Zähler fortschreiben (pro Run genau einmal)
+        bump_counter_on_new_run(data_root, session_id)
 
         acq_cfg = AcquisitionConfig(
             fps=float(args.fps),
@@ -334,7 +385,7 @@ def main() -> int:
             # 2) Otherwise interpret as run_id in current session/active skill
             data_root = Path(local_root)
             session_id = ensure_session_skeleton(data_root, args.session)
-            skill_id = select_skill_id(
+            skill_id, _created = select_skill_context(
                 data_root=data_root,
                 session_id=session_id,
                 new_skill=False,
@@ -362,6 +413,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
 
 

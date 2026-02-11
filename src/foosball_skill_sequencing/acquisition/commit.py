@@ -205,6 +205,44 @@ def commit_run_with_png_conversion(
 #             shutil.copy2(s, d)
 
 
+
+
+
+# def commit_run_to_network(local_run_dir: Path, network_root: Path) -> Path:
+#     """
+#     Kopiert local_run_dir nach network_root/<run_id> atomar:
+#     - copy -> <run_id>.__tmp__
+#     - rename -> <run_id>
+#     """
+#     run_id = local_run_dir.name
+#     dst_final = network_root / run_id
+#     dst_tmp = network_root / f"{run_id}.__tmp__"
+#
+#     if dst_tmp.exists():
+#         shutil.rmtree(dst_tmp)
+#     if dst_final.exists():
+#         # je nach Policy: entweder abbrechen oder überschreiben
+#         raise FileExistsError(f"Network run already exists: {dst_final}")
+#
+#     dst_tmp.parent.mkdir(parents=True, exist_ok=True)
+#     shutil.copytree(local_run_dir, dst_tmp)
+#     dst_tmp.rename(dst_final)
+#     return dst_final
+
+#
+# def _copytree_into(src: Path, dst: Path) -> None:
+#     """
+#     copies src to dst recursively (here: local SSD to network)
+#     """
+#     for item in src.iterdir():          # loop over each item in
+#         s = item
+#         d = dst / item.name
+#         if item.is_dir():
+#             shutil.copytree(s, d)
+#         else:
+#             shutil.copy2(s, d)
+
+
 """
 
     LIEF AM 11.02. SUPER
