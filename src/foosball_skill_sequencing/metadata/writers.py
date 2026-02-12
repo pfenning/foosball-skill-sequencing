@@ -51,15 +51,42 @@ def deploy_session_metadata_template(*, repo_root: Path, session_meta_yaml: Path
         _copy_if_missing(src, session_meta_yaml)
 
 
+# def deploy_skill_metadata_template(*, repo_root: Path, skill_meta_yaml: Path) -> None:
+#     """Kopiert skill_specific_metadata.yaml in data/metadata/session.../<skill>/, falls fehlt."""
+#     # Dein Repo hat aktuell 'skill_specific.yaml' (legacy). Wir unterstützen beide.
+#     src_dir = Path(repo_root) / "metadata"
+#     for fname in ["skill_specific_metadata.yaml", "skill_specific.yaml", "skill_specific.yml"]:
+#         src = src_dir / fname
+#         if src.exists():
+#             _copy_if_missing(src, skill_meta_yaml)
+#             return
+
 def deploy_skill_metadata_template(*, repo_root: Path, skill_meta_yaml: Path) -> None:
-    """Kopiert skill_specific_metadata.yaml in data/metadata/session.../<skill>/, falls fehlt."""
-    # Dein Repo hat aktuell 'skill_specific.yaml' (legacy). Wir unterstützen beide.
+    """
+    Kopiert ein Skill-Template nach data/metadata/<session>/<skill>/<skill-id>_metadata.yaml,
+    falls die Zieldatei noch nicht existiert.
+
+    Unterstützt legacy Template-Namen im Repo: skill_specific_metadata.yaml / skill_specific.yaml / .yml
+    """
+    # 0) Legacy-Migration im Zielordner:
+    # Falls noch eine alte Zieldatei "skill_specific_metadata.yaml" existiert, aber der neue Name nicht,
+    # dann umbenennen -> verhindert Doppeldateien.
+    legacy_target = skill_meta_yaml.parent / "skill_specific_metadata.yaml"
+    if legacy_target.exists() and not skill_meta_yaml.exists():
+        legacy_target.replace(skill_meta_yaml)
+
+    # 1) Template aus Repo kopieren (copy-if-missing)
     src_dir = Path(repo_root) / "metadata"
     for fname in ["skill_specific_metadata.yaml", "skill_specific.yaml", "skill_specific.yml"]:
         src = src_dir / fname
         if src.exists():
             _copy_if_missing(src, skill_meta_yaml)
             return
+
+    raise FileNotFoundError(
+        f"Kein Skill-Template im Repo gefunden in {src_dir}. "
+        "Erwartet eines von: skill_specific_metadata.yaml, skill_specific.yaml, skill_specific.yml"
+    )
 
 
 def deploy_run_metadata_template(*, repo_root: Path, run_meta_yaml: Path) -> None:

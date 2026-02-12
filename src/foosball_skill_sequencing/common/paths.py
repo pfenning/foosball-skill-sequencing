@@ -35,12 +35,12 @@ class Subfolders(BaseModel):
     processed: SubfolderDef
     raw: SubfolderDef
 
-
-class PathsLocalConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    local_data_path: LocalDataPath
-    subfolders: Subfolders
-
+#
+# class PathsLocalConfig(BaseModel):
+#     model_config = ConfigDict(extra="forbid")
+#     local_data_path: LocalDataPath
+#     subfolders: Subfolders
+#
 
 # ---------- Repo Root + Loader ----------
 

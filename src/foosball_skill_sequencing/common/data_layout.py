@@ -318,12 +318,12 @@ def bump_counter_on_new_run(data_root: Path, session_id: str) -> RunCounter:
 # ----------------------------
 # Skill selection / creation
 # ----------------------------
-
 def select_skill_context(
     *,
     data_root: Path,
     session_id: str,
     skill_id: Optional[str] = None,
+    explicit_skill_id: Optional[str] = None,
     new_skill: bool = False,
 ) -> Tuple[str, bool]:
     """
@@ -333,9 +333,9 @@ def select_skill_context(
       (skill_id, created_new_skill)
 
     Rules:
-      - If skill_id is explicitly given: set active skill_id to that value, no auto-creation.
+      - If an explicit skill id is given: set active skill to that value (no auto-create).
       - If new_skill is True: create a new incremental skill and set it active.
-      - Else: use existing active skill; if none exists, auto-create skill_001 as initial.
+      - Else: use existing active skill; if none exists, auto-create skill_001.
     """
     data_root = data_root.resolve()
     ensure_session_skeleton(data_root, session_id)
@@ -343,20 +343,21 @@ def select_skill_context(
     state = load_session_state(data_root, session_id)
     created_new = False
 
+    # Backwards-compat for older call-sites
+    if explicit_skill_id is not None:
+        skill_id = explicit_skill_id
+
     # explicit override
     if skill_id:
-        state.active_skill_id = skill_id
+        state.active_skill_id = str(skill_id)
         save_session_state(data_root, session_id, state)
         return state.active_skill_id, False
 
     if new_skill:
-        # increment skill count and generate new id
         next_index = state.skill_count_total + 1
         new_id = _format_skill_id(next_index)
 
-        # ensure uniqueness at folder level (rare, but safe)
         skill_parent = data_root / "raw" / session_id
-        # If someone manually created skill_001 already, this loop keeps increasing index.
         while (skill_parent / new_id).exists():
             next_index += 1
             new_id = _format_skill_id(next_index)
@@ -365,15 +366,17 @@ def select_skill_context(
         state.skill_count_total = next_index
         state.active_skill_id = new_id
         save_session_state(data_root, session_id, state)
+
         created_new = True
         return state.active_skill_id, created_new
 
-    # no explicit skill_id, no new_skill: use active, else create initial
+    # default: use active skill; if none, init skill_001
     if not state.active_skill_id:
         state.skill_count_total = max(state.skill_count_total, 1)
         state.active_skill_id = _format_skill_id(1)
         save_session_state(data_root, session_id, state)
-        created_new = True  # first-time init creates a skill folder logically
+        created_new = True
+
     return state.active_skill_id, created_new
 
 
@@ -388,8 +391,10 @@ def build_run_layout(
     skill_id: str,
     run_id: str,
     ensure_dirs: bool = True,
+    create: Optional[bool] = None,
     raw_run_dir_override: Optional[Path] = None,
 ) -> RunLayout:
+
     """
     Constructs the canonical layout object for a run.
 
@@ -398,6 +403,11 @@ def build_run_layout(
       - derived/metadata go to new structure (session/skill/run)
     """
     data_root = data_root.resolve()
+
+    # Backwards-compat: older call-sites use `create=...`
+    if create is not None:
+        ensure_dirs = bool(create)
+
 
     # raw run dir: new default
     new_raw_run_dir = data_root / "raw" / session_id / skill_id / run_id
@@ -417,8 +427,8 @@ def build_run_layout(
     metadata_session_dir = data_root / "metadata" / session_id
     metadata_skill_dir = metadata_session_dir / skill_id
     metadata_run_yaml = metadata_skill_dir / f"{run_id}_metadata.yaml"
-    metadata_session_yaml = metadata_session_dir / "session_metadata.yaml"
-    metadata_skill_yaml = metadata_skill_dir / "skill_specific_metadata.yaml"
+    metadata_session_yaml = metadata_session_dir / f"{session_id}_metadata.yaml"
+    metadata_skill_yaml = metadata_skill_dir / f"{skill_id}_metadata.yaml"
 
     session_state_path = _session_state_path(data_root, session_id)
     run_counter_path = _run_counter_path(data_root, session_id)

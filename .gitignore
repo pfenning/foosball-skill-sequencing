@@ -25,3 +25,5 @@ paths_local.yaml
 experts_DO_NOT_PUBLISH.yaml
 metadata_DO_NOT_PUBLISH.py
 /metadata/
+/data_test/
+/data - Kopie/
