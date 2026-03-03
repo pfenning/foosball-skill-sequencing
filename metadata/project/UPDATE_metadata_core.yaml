@@ -20,18 +20,15 @@ project:
     date_of_reference: "2026-01-12"
     url: "https://creativecommons.org/licenses/by/4.0/"
 
-software:
-  code_repository:
-    name: "foosball_skill_sequencing"
-    git_commit_hash: ""
-  virtual_environment_snapshot: ""
-  config_snapshot: ""
-
 hardware:
-  operating_system: "Windows 11"
-  setup_id: "ims_foosball_setup_v1"
-  cpu: ""
-  gpu: ""
+  operating_system: "Microsoft Windows 11 Pro"
+  system:
+    producer: "ASUS"
+    type: "x64-based computer"
+  CPU: "AMD Ryzen 7 5700G with Radeon Graphics, 3801 MHz, 8 cores, 16 threads"
+  RAM: "32 GB"
+  GPU: "NVIDIA GeForce RTX 4070 SUPER"
+  setup_id: "ims_foosball_setup_v1"  # TODO: Wo kommt das her?
 
 camera:
   id: 1
@@ -52,9 +49,9 @@ camera:
 computer_vision:
   rotation_method: "gray-code + phase interpolation"
   translation_method: "normalized cross-correlation of barcode pattern"
-  marker_id: "marker_set_v1"
+  marker_id: "marker_set_v1"  # TODO
 
-calibration:
+calibration:  # TODO
   calibration_id: "calib_YYYY_MM_DD_vX"
   intrinsics:
     mtx_source: "provided"

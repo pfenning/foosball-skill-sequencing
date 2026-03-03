@@ -8,11 +8,16 @@
 #      Explizit Skill setzen (überschreibt „active skill“)
 #         --record --session session_2026-02-12 --skill-id <dein_skill_id>
 #
+
 # IMMER ZUSÄTZLICH
 #     --show-plots --open-pdf --duration-s 5
 #
 # Sonst noch nötig vielleicht:
 #     --show-plots --open-pdf --process-existing "C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28"
+
+
+# python .\scripts\run_acquisition.py  --record --session session_2026-02-12 --show-plots --open-pdf
+
 # """
 
 import argparse
@@ -82,6 +87,7 @@ _TZ = ZoneInfo("Europe/Berlin")
 def load_paths(paths_local_yaml: Path) -> tuple[Path, Path]:
     data = yaml.safe_load(paths_local_yaml.read_text(encoding="utf-8"))
     network_root = Path(data["network_data_path"]["raw_data_root"])
+    intermediate_storage = Path(data["intermediate_storage_path"]["raw_data_root"])  # TODO: Muss jetzt verarbeitet werden!! Mit skill-Ordner-Logik
     local_root = Path(data["intermediate_local_data_path"]["data_root"])
     return local_root, network_root
 

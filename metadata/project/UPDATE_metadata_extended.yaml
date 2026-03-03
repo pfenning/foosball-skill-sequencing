@@ -16,8 +16,8 @@ references:
     clone_version: "1 parent 9d4617f commit 19534cd"
     subbranches:
       - "Leoni Schwerdtfeger"
-      - "Niklas Schröder"
-      - "Jose Pablo Chew"
+#      - "Niklas Schröder"
+#      - "Jose Pablo Chew"  # TODO
 
 camera_1:
   model: "acA1440-220uc"
@@ -125,7 +125,7 @@ measurement_requirements:
     range_deg: [0.0, 360.0]
   translation:
     accuracy_mm: [-1.0, 1.0]
-    range_mm_per_rod:
+    range_mm_per_rod:  # TODO
       W1: null
       W2: null
       W5: null

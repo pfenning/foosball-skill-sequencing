@@ -33,9 +33,12 @@ rod_45 =r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib
 
 rotation_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration\2026-02-02_09-31-48\raw_frames_png"
 
-durchballern = r
+skill1_run1 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_16-56-59\raw_frames_png"
+skill1_run2 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-01-08\raw_frames_png"
 
-read_img_path = rotation_test
+# durchballern = r
+
+read_img_path = skill1_run2
 
 
 
@@ -48,11 +51,11 @@ read_img_path = rotation_test
 use_cam_on = False # True  # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
 
 
-yolo_on = False  # False
+yolo_on = True  # False
 plot_with_yolo = False
 if yolo_on:
     # show_ball_pos = True  # BB von einem ball anzeigen  # wird nicht genutzt
-    show_all_balls = False  # TODO: True  # BB von allen Bällen anzeigen
+    show_all_balls = True  # TODO: True  # BB von allen Bällen anzeigen
 
 
     print("trying to import ObjectDetector")
@@ -906,19 +909,21 @@ def run_cv(img, timestamp_img):
                     x_max = int(x_c + w / 2)
                     y_max = int(y_c + h / 2)
                     cv2.rectangle(img_draw, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
-                cv2.imshow("Bälle", cv2.resize(img_draw, (0, 0), fx=0.5, fy=0.5))  # TODO: war eig einkommentiert
+                cv2.imshow("Baelle", cv2.resize(img_draw, (0, 0), fx=0.5, fy=0.5))  # TODO: war eig einkommentiert
                 cv2.waitKey(0)
 
         # Stangen
-        # marker_idx = np.where(cls == 0)[0]
-        # marker_pos = None  # zugriff: [stangen, xywh]
-        # if len(marker_idx) > 0:
-        #     sorted_marker_idx = marker_idx[
-        #         np.argsort(conf[marker_idx])[::-1]]  # sortiert nach aufsteigender reihenfolge und kehrt dann um
-        #     idx_best_conf = sorted_marker_idx[:n_detected_rods]
-        #     marker_pos = boxes[idx_best_conf]
-        #     # nach x sortieren
-        #     marker_pos = marker_pos[np.argsort(marker_pos[:, 0])]
+        # ==== nächster Abschnitt war kurz auskommentiert??
+        marker_idx = np.where(cls == 0)[0]
+        marker_pos = None  # zugriff: [stangen, xywh]
+        if len(marker_idx) > 0:
+            sorted_marker_idx = marker_idx[
+                np.argsort(conf[marker_idx])[::-1]]  # sortiert nach aufsteigender reihenfolge und kehrt dann um
+            idx_best_conf = sorted_marker_idx[:n_detected_rods]
+            marker_pos = boxes[idx_best_conf]
+            # nach x sortieren
+            marker_pos = marker_pos[np.argsort(marker_pos[:, 0])]
+        # ====
 
     # ==== Klassische Bildverarbeitung ====
     # TODO Funktionen um einzelne parameter neu zu bestimmen (nicht dokumentiert)
@@ -932,7 +937,7 @@ def run_cv(img, timestamp_img):
     # TODO=====
     if show_messpunkte_img_on:
         img_plot_messpunkte_gray = img.copy()
-        if yolo_on:
+        if yolo_on and ball_pos is not None:
             x_c, y_c, w, h = ball_pos  # YOLO-Format
             x_min = int(x_c - w / 2)
             y_min = int(y_c - h / 2)
@@ -942,11 +947,19 @@ def run_cv(img, timestamp_img):
             cv2.rectangle(img_plot_messpunkte_gray, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
     # TODO=====
 
+    have_markers = (marker_pos is not None) and (len(marker_pos) == n_detected_rods)
     for idx_stange, name_stange in enumerate(stangen_namen_arr):
-        if yolo_on and (len(marker_pos) == 5):
-            pos_t_pixel = marker_pos[idx_stange, 1]  # in Pixel
+        if yolo_on and have_markers:
+            pos_t_pixel = float(marker_pos[idx_stange, 1])
         else:
-            pos_t_pixel = 0
+            pos_t_pixel = 0.0
+
+    # VON LEONI:
+    # for idx_stange, name_stange in enumerate(stangen_namen_arr):
+    #     if yolo_on and (len(marker_pos) == 5):
+    #         pos_t_pixel = marker_pos[idx_stange, 1]  # in Pixel
+    #     else:
+    #         pos_t_pixel = 0
         # pos_t_pixel = round(- (pos_t[idx_stange].item() / 0.7659 * 1000) + 540) # TODO
 
         # phase_1, translation_corr not used

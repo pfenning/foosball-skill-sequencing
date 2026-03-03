@@ -12,10 +12,19 @@ session_information:
     purpose: "trajectory data creation"  # training, test, debug, comparison
     source: "Human expert"  # motor control
 
-code_versioning:  # TODO
-    code_version: "v1_2026_02_12"
-    git_commit_hash: ""
-    venv_snapshot: ""
+
+software:
+  code_repository:
+    name: "foosball_skill_sequencing"
+    git:
+      commit_hash: "c1e0ba33cc0e789f927b04649baa06dbb57a9ac3"
+      branch: "dev"
+      date: "2026-02-12T14:19:08+01:00"
+      remote:
+        name: "origin"
+        url: "https://github.com/pfenning/foosball-skill-sequencing.git"
+  virtual_environment_snapshot: ""  # TODO
+  config_snapshot: ""  # TODO
 
 image_preprocessing:  # if all is None: saved frames will NOT be geometrically or photometrically calibrated!
     demosaicing: None

@@ -149,7 +149,9 @@ class FrameGrabber:
 
                 # --- blocking grab timing ---
                 grab_start = time.perf_counter()
-                img, ts_cam_ns = next(frames_iter)
+                img, ts_cam_ns = next(frames_iter)  # next(frames_iter) ist ein blockierender Call, der MAL genau bis zum nächsten Frame blockiert und MAL sofort zurückkommt, wenn bereits Frames im Treiber-/SDK-Buffer warten.
+                # < 4ms: frames schon gepuffert, man "holt auf"
+                # > 4ms: CPU war kurz blockiert, nächster grab returnt etwas später
                 grab_end = time.perf_counter()
 
                 # Backwards-compatible host receive time
