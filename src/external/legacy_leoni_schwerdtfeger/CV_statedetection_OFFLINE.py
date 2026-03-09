@@ -1,6 +1,7 @@
 import threading
 import pypylon.pylon as py
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 import traceback
 import time
@@ -13,6 +14,7 @@ from datetime import datetime
 import csv
 # from scipy.signal import triang
 import math
+from pathlib import Path
 
 # meine funktionen
 from cv_functions import *
@@ -35,10 +37,12 @@ rotation_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\da
 
 skill1_run1 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_16-56-59\raw_frames_png"
 skill1_run2 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-01-08\raw_frames_png"
-
+skill1_run3 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-20-20\raw_frames_png"
+skill1_run4 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10\raw_frames_png"
 # durchballern = r
 
-read_img_path = skill1_run2
+read_img_path = skill1_run4
+test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10"
 
 
 
@@ -51,11 +55,11 @@ read_img_path = skill1_run2
 use_cam_on = False # True  # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
 
 
-yolo_on = True  # False
+yolo_on = False  # False
 plot_with_yolo = False
 if yolo_on:
     # show_ball_pos = True  # BB von einem ball anzeigen  # wird nicht genutzt
-    show_all_balls = True  # TODO: True  # BB von allen Bällen anzeigen
+    show_all_balls = True  # TODO: True  # BB von allen Bällen anzeigen (wenn True: öffnet Fenster, was 1000x geschlossen werden muss, damit der Prozess weitermacht)
 
 
     print("trying to import ObjectDetector")
@@ -231,6 +235,8 @@ gamma = 1  # 0.3 # Hellikeit < 1 heller, > 1 dunkler # TODO: was macht das?
 # ----------------------------
 #   Leere Arrays zum Befüllen mit Ergebnissen (oder Counter-Variablen)
 # ----------------------------
+frame_log_rows = []
+
 if img_list_on:
     img_list = []
 if save_img_messpunkte:
@@ -242,6 +248,9 @@ messwerte_stangen = {name: {messwerte: [] for messwerte in messwerte_namen_arr} 
 count_img_messpunkte = 0
 count_show_angle = 0
 show_angle = 0
+
+det_rows = []          # long-format rows (1 row per detection)
+frame_rows = []        # optional: 1 row per frame (summary)
 
 # ----------------------------
 #   Debugging
@@ -877,115 +886,319 @@ def CV_stange(img, pos_t, x_line, idx_stange, img_plot_messpunkte_gray):
 
 # =======   MAIN CV-run     ========
 
-# TODO
-# IN run_cv.py WIEDERZUFINDEN!! TODO: Oder wo?!
-# Bildverarbeitung von img
+# # TODO
+# # IN run_cv.py WIEDERZUFINDEN!! TODO: Oder wo?!
+# # Bildverarbeitung von img
+# def run_cv(img, timestamp_img):
+#     global stangen_namen_arr, messwerte_stangen, messwerte_stangen, count_img_messpunkte, count_show_angle, show_angle, n_detected_rods
+#
+#     # ==== Ergebnisse YOLO ====
+#     if yolo_on:
+#         # --- Frame index: sauber hochzählen (global) ---
+#         global_frame_idx = getattr(run_cv, "_frame_idx", 0)
+#
+#         observation = detector.get_observation(img)
+#         print(f"Observation: {observation}")
+#         results = observation['detection_result']
+#         r0 = results[0]
+#         boxes = results[0].boxes.xywh.cpu().numpy()
+#         cls = results[0].boxes.cls.cpu().numpy()
+#         conf = results[0].boxes.conf.cpu().numpy()
+#
+#         # Mapping class_id -> name (liegt in r0.names)
+#         names = r0.names  # {0:'Marker', 1:'Ball'}
+#
+#         # --- Long-format rows: eine Zeile pro Detektion ---
+#         for det_i in range(len(cls)):
+#             x_c, y_c, w, h = boxes[det_i].tolist()
+#             class_id = int(cls[det_i])
+#             det_rows.append({
+#                 "frame_idx": global_frame_idx,
+#                 "ts": float(timestamp_img),
+#                 "class_id": class_id,
+#                 "class_name": names.get(class_id, str(class_id)),
+#                 "det_idx": det_i,
+#                 "x_c": x_c, "y_c": y_c, "w": w, "h": h,
+#                 "conf": float(conf[det_i]),
+#             })
+#
+#         # --- Optional: Frame summary (Ball best / #markers) ---
+#         ball_idx = np.where(cls == 1)[0]
+#         marker_idx = np.where(cls == 0)[0]
+#
+#         best_ball = None
+#         if len(ball_idx) > 0:
+#             bi = ball_idx[np.argmax(conf[ball_idx])]
+#             best_ball = boxes[bi]
+#
+#         frame_rows.append({
+#             "frame_idx": global_frame_idx,
+#             "ts": float(timestamp_img),
+#             "n_ball": int(len(ball_idx)),
+#             "n_marker": int(len(marker_idx)),
+#             "ball_x_c": (float(best_ball[0]) if best_ball is not None else ""),
+#             "ball_y_c": (float(best_ball[1]) if best_ball is not None else ""),
+#             "ball_conf": (float(conf[bi]) if best_ball is not None else ""),
+#         })
+#
+#         run_cv._frame_idx = global_frame_idx + 1
+#
+#         # Ball
+#         ball_idx = np.where(cls == 1)[0]
+#         print(f"ball_idx: {ball_idx}")
+#         ball_pos = None
+#         if len(ball_idx) > 0:
+#             print(f"mehrere bälle {len(ball_idx)}")
+#             best_ball_idx = ball_idx[np.argmax(conf[ball_idx])]
+#             ball_pos = boxes[best_ball_idx]
+#             if show_all_balls:
+#                 img_draw = img.copy()
+#                 for idx in ball_idx:
+#                     x_c, y_c, w, h = boxes[idx]  # YOLO-Format
+#                     x_min = int(x_c - w / 2)
+#                     y_min = int(y_c - h / 2)
+#                     x_max = int(x_c + w / 2)
+#                     y_max = int(y_c + h / 2)
+#                     cv2.rectangle(img_draw, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
+#                 cv2.imshow("Baelle", cv2.resize(img_draw, (0, 0), fx=0.5, fy=0.5))  # TODO: war eig einkommentiert
+#                 # cv2.waitKey(0)  # TODO: war vorher einkommentiert!!
+#
+#         # Stangen
+#         # ==== nächster Abschnitt war kurz auskommentiert??
+#         marker_idx = np.where(cls == 0)[0]
+#         marker_pos = None  # zugriff: [stangen, xywh]
+#         if len(marker_idx) > 0:
+#             sorted_marker_idx = marker_idx[
+#                 np.argsort(conf[marker_idx])[::-1]]  # sortiert nach aufsteigender reihenfolge und kehrt dann um
+#             idx_best_conf = sorted_marker_idx[:n_detected_rods]
+#             marker_pos = boxes[idx_best_conf]
+#             # nach x sortieren
+#             marker_pos = marker_pos[np.argsort(marker_pos[:, 0])]
+#         # ====
+#
+#     # ==== Klassische Bildverarbeitung ====
+#     # TODO Funktionen um einzelne parameter neu zu bestimmen (nicht dokumentiert)
+#     # o_m, s_m = get_bitbreite_graycode(img)
+#     # T_s = get_T_s(img)
+#     # x_lines = pick_lines_cv2(img, 5)  # n anzahl zu wählender linien # x position der stangen auswählen
+#     # points = pick_points(img, 4)
+#     # H = get_H(img)
+#
+#     img_plot_messpunkte_gray = np.array([[]])
+#     # TODO=====
+#     if show_messpunkte_img_on:
+#         img_plot_messpunkte_gray = img.copy()
+#         if yolo_on and ball_pos is not None:
+#             x_c, y_c, w, h = ball_pos  # YOLO-Format
+#             x_min = int(x_c - w / 2)
+#             y_min = int(y_c - h / 2)
+#             x_max = int(x_c + w / 2)
+#             y_max = int(y_c + h / 2)
+#
+#             cv2.rectangle(img_plot_messpunkte_gray, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
+#     # TODO=====
+#
+#     have_markers = (marker_pos is not None) and (len(marker_pos) == n_detected_rods)
+#     for idx_stange, name_stange in enumerate(stangen_namen_arr):
+#         if yolo_on and have_markers:
+#             pos_t_pixel = float(marker_pos[idx_stange, 1])
+#         else:
+#             pos_t_pixel = 0.0
+#
+#     # VON LEONI:
+#     # for idx_stange, name_stange in enumerate(stangen_namen_arr):
+#     #     if yolo_on and (len(marker_pos) == 5):
+#     #         pos_t_pixel = marker_pos[idx_stange, 1]  # in Pixel
+#     #     else:
+#     #         pos_t_pixel = 0
+#         # pos_t_pixel = round(- (pos_t[idx_stange].item() / 0.7659 * 1000) + 540) # TODO
+#
+#         # phase_1, translation_corr not used
+#         # angle_mess, angle_gray, angle_gray_cut, phase_1, translation_corr, translation_corr_interpoliert = CV_stange(img, pos_t_pixel,x_lines[idx_stange], idx_stange,img_plot_messpunkte_gray)
+#         angle_mess, angle_gray, angle_gray_cut, _, _, translation_corr_interpoliert = CV_stange(img, pos_t_pixel,x_lines[idx_stange], idx_stange,img_plot_messpunkte_gray)
+#         if plot_on:
+#             messwerte_stangen[name_stange]["angle_mess"].append(angle_mess)  # angle_mess_corrected
+#             messwerte_stangen[name_stange]["angle_gray"].append(angle_gray)  # angle_gray_corrected
+#             messwerte_stangen[name_stange]["angle_gray_cut"].append(angle_gray_cut)  # angle_gray_cut_corrected
+#             messwerte_stangen[name_stange]["trans_mess"].append(
+#                 pos_t_pixel)
+#             messwerte_stangen[name_stange]["translation_corr_interpoliert"].append(translation_corr_interpoliert)
+#             messwerte_stangen[name_stange]["time"].append(timestamp_img)
+#
+#     # TODO=====
+#     if show_messpunkte_img_on:
+#         if count_img_messpunkte == 10:  # nur jedes 10 bild wird angezeigt
+#             show_img(img_plot_messpunkte_gray, 'messpunkte graycode')
+#             if save_img_messpunkte:
+#                 img_messpunkte_list.append(img_plot_messpunkte_gray)
+#             cv2.waitKey(1)
+#             count_img_messpunkte = 0
+#             count_show_angle += 1
+#     count_img_messpunkte += 1
+#     # TODO=====
 def run_cv(img, timestamp_img):
-    global stangen_namen_arr, messwerte_stangen, messwerte_stangen, count_img_messpunkte, count_show_angle, show_angle, n_detected_rods
+    """
+    Pro-Frame Verarbeitung:
+      - YOLO: Ball + Marker auslesen (inkl. best-ball Auswahl)
+      - Rod-CV: Winkel/Translation pro Stange bestimmen
+      - Logging:
+          (1) bestehendes Gerüst: messwerte_stangen[name][...].append(...)
+          (2) zusätzlich: frame_log_rows.append(row)  -> eine Zeile pro Frame mit ALLEM (wide)
+    Voraussetzungen (global):
+      - yolo_on, detector, show_all_balls, n_detected_rods, stangen_namen_arr, x_lines
+      - messwerte_stangen, plot_on
+      - frame_log_rows (list)
+      - CV_stange(...)
+    """
 
-    # ==== Ergebnisse YOLO ====
+    global stangen_namen_arr, messwerte_stangen, count_img_messpunkte, count_show_angle, show_angle, n_detected_rods
+    global frame_log_rows
+
+    # ----------------------------
+    # Frame index / row init
+    # ----------------------------
+    frame_idx = getattr(run_cv, "_frame_idx", 0)
+    row = {
+        "frame_idx": int(frame_idx),
+        "ts": float(timestamp_img),
+    }
+
+    # ----------------------------
+    # YOLO: Ball + Marker
+    # ----------------------------
+    ball_pos = None
+    best_ball_conf = None
+    marker_pos = None  # expected shape (n_detected_rods, 4) in xywh
+
     if yolo_on:
         observation = detector.get_observation(img)
-        print(f"Observation: {observation}")
-        results = observation['detection_result']
-        boxes = results[0].boxes.xywh.cpu().numpy()
-        cls = results[0].boxes.cls.cpu().numpy()
-        conf = results[0].boxes.conf.cpu().numpy()
+        results = observation["detection_result"]
+        r0 = results[0]
 
-        # Ball
+        boxes = r0.boxes.xywh.cpu().numpy()          # (N,4) float
+        cls = r0.boxes.cls.cpu().numpy().astype(int) # (N,) int
+        conf = r0.boxes.conf.cpu().numpy()           # (N,) float
+        names = r0.names                              # {0:'Marker', 1:'Ball'}
+
+        # indices
         ball_idx = np.where(cls == 1)[0]
-        print(f"ball_idx: {ball_idx}")
-        ball_pos = None
-        if len(ball_idx) > 0:
-            print(f"mehrere bälle {len(ball_idx)}")
-            best_ball_idx = ball_idx[np.argmax(conf[ball_idx])]
-            ball_pos = boxes[best_ball_idx]
-            if show_all_balls:
-                img_draw = img.copy()
-                for idx in ball_idx:
-                    x_c, y_c, w, h = boxes[idx]  # YOLO-Format
-                    x_min = int(x_c - w / 2)
-                    y_min = int(y_c - h / 2)
-                    x_max = int(x_c + w / 2)
-                    y_max = int(y_c + h / 2)
-                    cv2.rectangle(img_draw, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
-                cv2.imshow("Baelle", cv2.resize(img_draw, (0, 0), fx=0.5, fy=0.5))  # TODO: war eig einkommentiert
-                cv2.waitKey(0)
-
-        # Stangen
-        # ==== nächster Abschnitt war kurz auskommentiert??
         marker_idx = np.where(cls == 0)[0]
-        marker_pos = None  # zugriff: [stangen, xywh]
+
+        row["n_ball"] = int(len(ball_idx))
+        row["n_marker"] = int(len(marker_idx))
+
+        # best ball
+        best_ball_idx = None
+        if len(ball_idx) > 0:
+            best_ball_idx = int(ball_idx[np.argmax(conf[ball_idx])])
+            ball_pos = boxes[best_ball_idx]
+            best_ball_conf = float(conf[best_ball_idx])
+
+        # put ball into row (stable columns)
+        if ball_pos is not None:
+            x_c, y_c, w, h = [float(v) for v in ball_pos.tolist()]
+            row.update({
+                "ball_x_c": x_c, "ball_y_c": y_c, "ball_w": w, "ball_h": h,
+                "ball_conf": best_ball_conf,
+                "ball_class_name": names.get(1, "Ball"),
+            })
+        else:
+            row.update({
+                "ball_x_c": "", "ball_y_c": "", "ball_w": "", "ball_h": "",
+                "ball_conf": "", "ball_class_name": names.get(1, "Ball"),
+            })
+
+        # marker selection for rod translation seed
         if len(marker_idx) > 0:
-            sorted_marker_idx = marker_idx[
-                np.argsort(conf[marker_idx])[::-1]]  # sortiert nach aufsteigender reihenfolge und kehrt dann um
+            sorted_marker_idx = marker_idx[np.argsort(conf[marker_idx])[::-1]]  # high->low conf
             idx_best_conf = sorted_marker_idx[:n_detected_rods]
             marker_pos = boxes[idx_best_conf]
-            # nach x sortieren
+            # sort by x center so it matches rod order
             marker_pos = marker_pos[np.argsort(marker_pos[:, 0])]
-        # ====
 
-    # ==== Klassische Bildverarbeitung ====
-    # TODO Funktionen um einzelne parameter neu zu bestimmen (nicht dokumentiert)
-    # o_m, s_m = get_bitbreite_graycode(img)
-    # T_s = get_T_s(img)
-    # x_lines = pick_lines_cv2(img, 5)  # n anzahl zu wählender linien # x position der stangen auswählen
-    # points = pick_points(img, 4)
-    # H = get_H(img)
+        # optional visualization of all detected balls (non-blocking)
+        if show_all_balls and len(ball_idx) > 0:
+            img_draw = img.copy()
+            for idx in ball_idx:
+                x_c, y_c, w, h = boxes[idx]
+                x_min = int(x_c - w / 2)
+                y_min = int(y_c - h / 2)
+                x_max = int(x_c + w / 2)
+                y_max = int(y_c + h / 2)
+                cv2.rectangle(img_draw, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
+            cv2.imshow("Baelle", cv2.resize(img_draw, (0, 0), fx=0.5, fy=0.5))
+            cv2.waitKey(1)
 
+    else:
+        # stable columns even if yolo is off
+        row.update({
+            "n_ball": 0, "n_marker": 0,
+            "ball_x_c": "", "ball_y_c": "", "ball_w": "", "ball_h": "",
+            "ball_conf": "", "ball_class_name": "Ball",
+        })
+
+    # ----------------------------
+    # Classic CV per rod
+    # ----------------------------
     img_plot_messpunkte_gray = np.array([[]])
-    # TODO=====
     if show_messpunkte_img_on:
         img_plot_messpunkte_gray = img.copy()
         if yolo_on and ball_pos is not None:
-            x_c, y_c, w, h = ball_pos  # YOLO-Format
+            x_c, y_c, w, h = ball_pos
             x_min = int(x_c - w / 2)
             y_min = int(y_c - h / 2)
             x_max = int(x_c + w / 2)
             y_max = int(y_c + h / 2)
-
             cv2.rectangle(img_plot_messpunkte_gray, (x_min, y_min), (x_max, y_max), (0, 255, 0), 2)
-    # TODO=====
 
     have_markers = (marker_pos is not None) and (len(marker_pos) == n_detected_rods)
+
     for idx_stange, name_stange in enumerate(stangen_namen_arr):
+        # translation seed from YOLO marker center y if available
         if yolo_on and have_markers:
             pos_t_pixel = float(marker_pos[idx_stange, 1])
         else:
             pos_t_pixel = 0.0
 
-    # VON LEONI:
-    # for idx_stange, name_stange in enumerate(stangen_namen_arr):
-    #     if yolo_on and (len(marker_pos) == 5):
-    #         pos_t_pixel = marker_pos[idx_stange, 1]  # in Pixel
-    #     else:
-    #         pos_t_pixel = 0
-        # pos_t_pixel = round(- (pos_t[idx_stange].item() / 0.7659 * 1000) + 540) # TODO
+        angle_mess, angle_gray, angle_gray_cut, _, _, translation_corr_interpoliert = CV_stange(
+            img, pos_t_pixel, x_lines[idx_stange], idx_stange, img_plot_messpunkte_gray
+        )
 
-        # phase_1, translation_corr not used
-        # angle_mess, angle_gray, angle_gray_cut, phase_1, translation_corr, translation_corr_interpoliert = CV_stange(img, pos_t_pixel,x_lines[idx_stange], idx_stange,img_plot_messpunkte_gray)
-        angle_mess, angle_gray, angle_gray_cut, _, _, translation_corr_interpoliert = CV_stange(img, pos_t_pixel,x_lines[idx_stange], idx_stange,img_plot_messpunkte_gray)
+        # existing per-rod logging
         if plot_on:
-            messwerte_stangen[name_stange]["angle_mess"].append(angle_mess)  # angle_mess_corrected
-            messwerte_stangen[name_stange]["angle_gray"].append(angle_gray)  # angle_gray_corrected
-            messwerte_stangen[name_stange]["angle_gray_cut"].append(angle_gray_cut)  # angle_gray_cut_corrected
-            messwerte_stangen[name_stange]["trans_mess"].append(
-                pos_t_pixel)
+            messwerte_stangen[name_stange]["angle_mess"].append(angle_mess)
+            messwerte_stangen[name_stange]["angle_gray"].append(angle_gray)
+            messwerte_stangen[name_stange]["angle_gray_cut"].append(angle_gray_cut)
+            messwerte_stangen[name_stange]["trans_mess"].append(pos_t_pixel)
             messwerte_stangen[name_stange]["translation_corr_interpoliert"].append(translation_corr_interpoliert)
             messwerte_stangen[name_stange]["time"].append(timestamp_img)
 
-    # TODO=====
+        # frame-wide logging (one row per frame)
+        prefix = name_stange
+        row[f"{prefix}_angle_mess"] = float(angle_mess)
+        row[f"{prefix}_angle_gray"] = float(angle_gray)
+        row[f"{prefix}_angle_gray_cut"] = float(angle_gray_cut)
+        row[f"{prefix}_trans_mess"] = float(pos_t_pixel)
+        row[f"{prefix}_translation_corr_interpoliert"] = float(translation_corr_interpoliert)
+
+    # ----------------------------
+    # Visualization of messpunkte (keep your existing throttle)
+    # ----------------------------
     if show_messpunkte_img_on:
-        if count_img_messpunkte == 10:  # nur jedes 10 bild wird angezeigt
-            show_img(img_plot_messpunkte_gray, 'messpunkte graycode')
+        if count_img_messpunkte == 10:
+            show_img(img_plot_messpunkte_gray, "messpunkte graycode")
             if save_img_messpunkte:
                 img_messpunkte_list.append(img_plot_messpunkte_gray)
             cv2.waitKey(1)
             count_img_messpunkte = 0
             count_show_angle += 1
     count_img_messpunkte += 1
-    # TODO=====
 
+    # ----------------------------
+    # Finalize per-frame row
+    # ----------------------------
+    frame_log_rows.append(row)
+    run_cv._frame_idx = frame_idx + 1
 
 
 
@@ -1001,17 +1214,36 @@ def run_cv(img, timestamp_img):
 # ---------------------------
 # TODO
 # statt live bilder der kamer werden hier gespeicherte bilder verwendet
+# def read_img(path):
+#     for datei in os.listdir(path):
+#         if datei.lower().endswith((".png", ".jpg", ".jpeg", ".bmp", ".tiff")):
+#             bildpfad = os.path.join(path, datei)
+#             img_mono_raw = cv2.imread(bildpfad)
+#             img_mono_raw = cv2.cvtColor(img_mono_raw, cv2.COLOR_BGR2GRAY)
+#             if linear_interpolation_on:
+#                 img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR)
+#             else:
+#                 img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_NEAREST)
+#             run_cv(img_mono, 0)
+
 def read_img(path):
-    for datei in os.listdir(path):
-        if datei.lower().endswith((".png", ".jpg", ".jpeg", ".bmp", ".tiff")):
-            bildpfad = os.path.join(path, datei)
-            img_mono_raw = cv2.imread(bildpfad)
-            img_mono_raw = cv2.cvtColor(img_mono_raw, cv2.COLOR_BGR2GRAY)
-            if linear_interpolation_on:
-                img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR)
-            else:
-                img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_NEAREST)
-            run_cv(img_mono, 0)
+    files = sorted(
+        [p for p in Path(path).iterdir() if p.suffix.lower() in {".png",".jpg",".jpeg",".bmp",".tiff"}],
+        key=lambda p: p.name
+    )
+    for frame_idx, p in enumerate(files):
+        img_mono_raw = cv2.imread(str(p))
+        img_mono_raw = cv2.cvtColor(img_mono_raw, cv2.COLOR_BGR2GRAY)
+        if linear_interpolation_on:
+            img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR)
+        else:
+            img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_NEAREST)
+        # img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR if linear_interpolation_on else cv2.INTER_NEAREST)
+
+        # Optional: in run_cv als metadata durchreichen (z.B. über global)
+        run_cv._current_path = str(p)
+
+        run_cv(img_mono, timestamp_img=frame_idx)  # oder echter ts, falls vorhanden
 
 
 # TODO
@@ -1093,72 +1325,223 @@ def plot_angle(name_stange):
 # ---------------------------
 
 
-# TODO main-funktion
+# ---------------------------
+#   MAIN-PROGRAM
+# ---------------------------
+
+# 1) Run acquisition / offline evaluation
 if use_cam_on:
-    # Liveaufnahmen
-    # cProfile.run("BackGroundLoopSample()") # um Laufzeiten der funktionen zu messen
-    BackGroundLoopSample()  # ruft grabbing-loop auf
-    # cam.StopGrabbing()
+    BackGroundLoopSample()
 else:
-    # bilder aus ordner laden
-    read_img(read_img_path)  # ordner in dem bilder gespeichert sind
+    read_img(read_img_path)
 
+# 2) Output directory (where CSVs go)
+out_dir = Path(test_ball_path)  # e.g. ...\data\raw\2026-02-12_17-01-08
+out_dir.mkdir(parents=True, exist_ok=True)
 
+# 3) Write "ALL-IN-ONE per frame" CSV (the new target artifact)
+frame_log_path = out_dir / "frame_log.csv"
+if frame_log_rows:
+    with frame_log_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(frame_log_rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(frame_log_rows)
+print("Wrote:", frame_log_path)
 
-# bilder und messergebnisse speichern
-if save_img:
+# 4) Optional: keep your other CSVs, if you still collect them
+#    (Only if you actually still fill det_rows / frame_rows in run_cv)
+if "det_rows" in globals():
+    det_path = out_dir / "detections.csv"
+    if det_rows:
+        with det_path.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(det_rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(det_rows)
+        print("Wrote:", det_path)
+
+if "frame_rows" in globals():
+    frames_path = out_dir / "frames.csv"
+    if frame_rows:
+        with frames_path.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(frame_rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(frame_rows)
+        print("Wrote:", frames_path)
+
+# 5) Optional: save images (only makes sense if img_list is actually filled)
+if save_img and ("img_list" in globals()) and img_list:
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    save_sub_dir = os.path.join(save_dir, f"img_{timestamp}")
-    os.makedirs(save_sub_dir, exist_ok=True)
+    save_sub_dir = Path(save_dir) / f"img_{timestamp}"
+    save_sub_dir.mkdir(parents=True, exist_ok=True)
     for i, img_i in enumerate(img_list):
-        filename = os.path.join(save_sub_dir, f"frame_{i:04d}.png")
-        cv2.imwrite(filename, img_i)
-if save_img_messpunkte:
+        cv2.imwrite(str(save_sub_dir / f"frame_{i:04d}.png"), img_i)
+
+if save_img_messpunkte and ("img_messpunkte_list" in globals()) and img_messpunkte_list:
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    save_sub_dir = os.path.join(save_dir_messpunkte, f"img_messpunkte_{timestamp}")
-    os.makedirs(save_sub_dir, exist_ok=True)
+    save_sub_dir = Path(save_dir_messpunkte) / f"img_messpunkte_{timestamp}"
+    save_sub_dir.mkdir(parents=True, exist_ok=True)
     for k, img_k in enumerate(img_messpunkte_list):
-        filename = os.path.join(save_sub_dir, f"frame_{k:04d}.png")
-        cv2.imwrite(filename, img_k)
+        cv2.imwrite(str(save_sub_dir / f"frame_{k:04d}.png"), img_k)
 
-cam.Close()
+# 6) Close camera only if it was used
+if use_cam_on and ("cam" in globals()) and (cam is not None):
+    cam.Close()
 
-# TODO=====
-# Ergebnisse plotten
+# 7) Plotting
 if plot_on:
-    for idx_stange, name_stange in enumerate(stangen_namen_arr):
-        plot_angle(name_stange)  # TODO: FUnktionsaufruf von oben!!
+    # existing plots (per rod)
+    for name_stange in stangen_namen_arr:
+        plot_angle(name_stange)
+
+    # optional: ball plots from the new "frame_log.csv"
+    # (requires: import pandas as pd)
+    if yolo_on:
+        df = pd.read_csv(frame_log_path)
+
+        dfb = df[(df["ball_x_c"].notna()) & (df["ball_x_c"] != "")].copy()
+        dfb["ball_x_c"] = dfb["ball_x_c"].astype(float)
+        dfb["ball_y_c"] = dfb["ball_y_c"].astype(float)
+
+        plt.figure()
+        plt.plot(dfb["ball_x_c"], dfb["ball_y_c"])
+        plt.gca().invert_yaxis()  # WICHTIG: Bildkoordinaten haben Ursprung oben links
+        plt.xlabel("x [px]")
+        plt.ylabel("y [px]")
+        plt.title("Ball trajectory (image coordinates)")
+        plt.axis("equal")  # gleiche Skalierung in x und y
+        plt.grid(True)
+
+        # # keep only frames with ball_x_c filled
+        # dfb = df[(df["ball_x_c"].notna()) & (df["ball_x_c"] != "")].copy()
+        # if not dfb.empty:
+        #     dfb["ball_x_c"] = dfb["ball_x_c"].astype(float)
+        #     dfb["ball_y_c"] = dfb["ball_y_c"].astype(float)
+        #     dfb["ball_conf"] = dfb["ball_conf"].astype(float)
+        #
+        #     plt.figure()
+        #     plt.plot(dfb["frame_idx"], dfb["ball_x_c"], label="ball_x_c")
+        #     plt.plot(dfb["frame_idx"], dfb["ball_y_c"], label="ball_y_c")
+        #     plt.legend()
+        #     plt.grid(True)
+        #
+        #     plt.figure()
+        #     plt.plot(dfb["frame_idx"], dfb["ball_conf"], label="ball_conf")
+        #     plt.legend()
+        #     plt.grid(True)
+
     plt.show()
 
+# 8) Save rod measurements (existing function)
 if save_messergebnisse and plot_on:
-    speichere_stangen_messwerte("Keeper_W", messwerte_stangen,
-                                messwerte_namen_arr)  # TODO für die angegebene stangen werden daten in csv datei gespeichert
+    speichere_stangen_messwerte("Keeper_W", messwerte_stangen, messwerte_namen_arr)
 
-if debug_on:
-    # print(
-    #     "Zeit zwischen zwei Bildern in schleife gemessen [s]:")  # zeit zwischen zwei durchläufen in grabbing loop gemessen
-    # print(t_diff_list)
-    # t_diff_list.pop(0)
-    # print(f"Maximaler Zyklus: {max(t_diff_list)} s")
-    # print(f"Minimaler Zyklus: {min(t_diff_list)} s")
-    # print(f"Durchschnittlicher Zyklus: {np.mean(t_diff_list)} s")
-    # diffs = [img_timestamp_list[i + 1] - img_timestamp_list[i] for i in range(len(img_timestamp_list) - 1)]
-    # print(
-    #     "zeit zwischen startzeitpunkten exposure time [ns]")  # zeit zwischen begin exporsuretime zwischen zwei aufeinanderfolgendenen bildern (von kamera)
-    # print(diffs)
-    # print("Sleep Time [s]")  # zeit die gewartet wurde
-    # sleep_time_list.pop(0)
-    # print(sleep_time_list)
+# 9) Debug output (optional)
+if debug_on and use_cam_on:
+    print(
+        f"Timestamps:\n"
+        f"  Zeit zw frames (Cam): {delta_cam_list}\n"
+        f"  loop-end-ts: {host_end_ts_list}\n"
+        f"  Loop-Dauer: {host_loop_duration}\n"
+    )
+    print("MaxNumBuffer:", cam.MaxNumBuffer.GetValue())
 
-
-    print(f"Timestamps: \n "
-          f"Zeit zw frames (Cam): {delta_cam_list} \n "
-          f"loop-end-ts: {host_end_ts_list} \n "
-          # f"sleep-time: {sleep_time_list} \n"
-          f"Loop-Dauer: {host_loop_duration}")
-    #loop-start-ts: {ts_host_receive_list} \n
-    print("MaxNumBuffer: ", cam.MaxNumBuffer.GetValue())
-# TODO=====
-
-# ACHTUNG
-        # solang "delta_cam_list" ungefähr um die 4ms beträgt, wurden KEINE frames gedropped!! Sonst wären Einträge ein Vielfaches von 4!!
+#
+# # TODO main-funktion
+# if use_cam_on:
+#     # Liveaufnahmen
+#     # cProfile.run("BackGroundLoopSample()") # um Laufzeiten der funktionen zu messen
+#     BackGroundLoopSample()  # ruft grabbing-loop auf
+#     # cam.StopGrabbing()
+# else:
+#     # bilder aus ordner laden
+#     read_img(read_img_path)  # ordner in dem bilder gespeichert sind
+#
+# # ----- CSV schreiben (nachdem det_rows gefüllt wurden) -----
+# out_dir = Path(test_ball_path)  # test_ball_path kann str sein
+# out_dir.mkdir(parents=True, exist_ok=True)
+#
+# det_path = out_dir / "detections.csv"  # das ist eine DATEI, kein Ordner!
+#
+# if det_rows:
+#     with det_path.open("w", newline="", encoding="utf-8") as f:
+#         writer = csv.DictWriter(f, fieldnames=list(det_rows[0].keys()))
+#         writer.writeheader()
+#         writer.writerows(det_rows)
+#
+# print("Wrote:", det_path)
+#
+#
+#
+# # bilder und messergebnisse speichern
+# if save_img:
+#     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+#     save_sub_dir = os.path.join(save_dir, f"img_{timestamp}")
+#     os.makedirs(save_sub_dir, exist_ok=True)
+#     for i, img_i in enumerate(img_list):
+#         filename = os.path.join(save_sub_dir, f"frame_{i:04d}.png")
+#         cv2.imwrite(filename, img_i)
+# if save_img_messpunkte:
+#     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+#     save_sub_dir = os.path.join(save_dir_messpunkte, f"img_messpunkte_{timestamp}")
+#     os.makedirs(save_sub_dir, exist_ok=True)
+#     for k, img_k in enumerate(img_messpunkte_list):
+#         filename = os.path.join(save_sub_dir, f"frame_{k:04d}.png")
+#         cv2.imwrite(filename, img_k)
+#
+# cam.Close()
+#
+# # TODO=====
+# # Ergebnisse plotten
+# if plot_on:
+#     for idx_stange, name_stange in enumerate(stangen_namen_arr):
+#         plot_angle(name_stange)  # TODO: FUnktionsaufruf von oben!!
+#
+#     if show_all_balls:
+#         df = pd.read_csv("data/raw/test_ballerkennung/frames.csv")
+#         # Ball vorhanden filtern
+#         dfb = df[df["ball_x_c"].notna() & (df["ball_x_c"] != "")].copy()
+#         dfb["ball_x_c"] = dfb["ball_x_c"].astype(float)
+#         dfb["ball_y_c"] = dfb["ball_y_c"].astype(float)
+#         dfb["ball_conf"] = dfb["ball_conf"].astype(float)
+#
+#         plt.figure()
+#         plt.plot(dfb["frame_idx"], dfb["ball_x_c"], label="ball_x_c")
+#         plt.plot(dfb["frame_idx"], dfb["ball_y_c"], label="ball_y_c")
+#         plt.legend()
+#         plt.grid(True)
+#
+#         plt.figure()
+#         plt.plot(dfb["frame_idx"], dfb["ball_conf"], label="ball_conf")
+#         plt.legend()
+#         plt.grid(True)
+#
+#     plt.show()
+#
+# if save_messergebnisse and plot_on:
+#     speichere_stangen_messwerte("Keeper_W", messwerte_stangen,
+#                                 messwerte_namen_arr)  # TODO für die angegebene stangen werden daten in csv datei gespeichert
+#
+# if debug_on:
+#     # print(
+#     #     "Zeit zwischen zwei Bildern in schleife gemessen [s]:")  # zeit zwischen zwei durchläufen in grabbing loop gemessen
+#     # print(t_diff_list)
+#     # t_diff_list.pop(0)
+#     # print(f"Maximaler Zyklus: {max(t_diff_list)} s")
+#     # print(f"Minimaler Zyklus: {min(t_diff_list)} s")
+#     # print(f"Durchschnittlicher Zyklus: {np.mean(t_diff_list)} s")
+#     # diffs = [img_timestamp_list[i + 1] - img_timestamp_list[i] for i in range(len(img_timestamp_list) - 1)]
+#     # print(
+#     #     "zeit zwischen startzeitpunkten exposure time [ns]")  # zeit zwischen begin exporsuretime zwischen zwei aufeinanderfolgendenen bildern (von kamera)
+#     # print(diffs)
+#     # print("Sleep Time [s]")  # zeit die gewartet wurde
+#     # sleep_time_list.pop(0)
+#     # print(sleep_time_list)
+#
+#
+#     print(f"Timestamps: \n "
+#           f"Zeit zw frames (Cam): {delta_cam_list} \n "
+#           f"loop-end-ts: {host_end_ts_list} \n "
+#           # f"sleep-time: {sleep_time_list} \n"
+#           f"Loop-Dauer: {host_loop_duration}")
+#     #loop-start-ts: {ts_host_receive_list} \n
+#     print("MaxNumBuffer: ", cam.MaxNumBuffer.GetValue())

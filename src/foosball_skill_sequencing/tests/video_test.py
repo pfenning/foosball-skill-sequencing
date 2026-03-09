@@ -2,8 +2,8 @@ import cv2
 import os
 from glob import glob
 
-input_dir = r"C:\Pfad\zu\deinen\pngs"
-output_file = r"C:\Pfad\output_250fps.mp4"
+input_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10\raw_frames_png"
+output_file = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10\output_250fps.mp4"
 
 fps = 250
 

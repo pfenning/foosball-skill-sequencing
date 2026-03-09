@@ -1,0 +1,114 @@
+{
+  "calib_id": "calib_2026-02-12T11-07-10Z_homography_manual_legacy",
+  "method": "homography_manual_legacy",
+  "created_utc": "2026-02-12T11:08:05+00:00",
+  "source_config_files": {
+    "acquisition_active": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\acquisition\\active.yaml",
+    "acquisition_stream": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\acquisition\\stream.yaml",
+    "acquisition_camera": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\acquisition\\basler_camera.yaml",
+    "calibration_active": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\calibration\\active.yaml",
+    "calibration_config": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\calibration\\homography_manual.yaml"
+  },
+  "camera_meta": {
+    "ts_cam_ns": 2768141914280568,
+    "device_cfg_dump": {
+      "schema_version": "1",
+      "kind": "basler_pylon",
+      "identification": {
+        "model": "acA1440-220uc",
+        "serial_number": null,
+        "sensor": "Sony IMX273"
+      },
+      "sensor_characteristics": {
+        "shutter": "global",
+        "scan_type": "progressive",
+        "pixel_size_um_x": 3.45,
+        "pixel_size_um_y": 3.45,
+        "adc_bit_depth": "TODO",
+        "output_bit_depth_supported": [
+          10,
+          12
+        ]
+      },
+      "acquisition": {
+        "user_set": {
+          "selector": "Default",
+          "load": true
+        },
+        "pixel_format": "Mono8",
+        "exposure_time_micros": 3500.0,
+        "gain_db": null,
+        "gamma": null,
+        "acquisition_frame_rate_enable": true,
+        "acquisition_fps": 250.0,
+        "roi": {
+          "width": 1432,
+          "height": 900,
+          "offset_x": 24,
+          "offset_y": 96
+        },
+        "retrieve_timeout_ms": 5000,
+        "max_num_buffer": 10
+      },
+      "transport": {
+        "interface": "USB3 Vision",
+        "host_buffer_count": 64,
+        "device_link_throughput_limit": "TODO"
+      },
+      "timestamps": {
+        "enable_chunk_data": true,
+        "chunk_timestamp": "TODO"
+      },
+      "calibration_reference": {
+        "intrinsic_mtx": null,
+        "distortion_coeffs": null,
+        "calibration_date_utc": null,
+        "calibration_method": null
+      },
+      "environment_context": {
+        "lighting": "TODO",
+        "table_state": "TODO",
+        "marker_state": "TODO",
+        "mechanical_pretension": "TODO",
+        "temperature_c": "TODO"
+      }
+    },
+    "stream_cfg_dump": {
+      "schema_version": "1",
+      "image_format": "png",
+      "lossless_required": true,
+      "require_strict_monotonic_ids": true,
+      "require_no_drops": true,
+      "timestamps": {
+        "host_timestamp": "perf_counter_ns",
+        "utc_wallclock": true,
+        "device_timestamp": true,
+        "delta_time_compute": true,
+        "drop_flags_explicit": true
+      },
+      "outputs": {
+        "frames_dir": "raw/frames",
+        "index_csv": "raw/index.csv",
+        "run_start_yaml": "run_start.yaml",
+        "manifest_yaml": "manifest.yaml",
+        "video_preview": {
+          "enabled": true,
+          "path": "raw/preview.mp4",
+          "never_as_only_source": true
+        }
+      },
+      "staging_enabled": true,
+      "staging_root": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\raw",
+      "commit_enabled": true,
+      "commit_mode": "copy",
+      "network_data_root": null
+    }
+  },
+  "image_shape_hw": [
+    900,
+    1432
+  ],
+  "interpolation": "linear",
+  "notes": "Manual homography + x_lines (Legacy UI), generation of combined_map for live remap",
+  "extra": null
+}

@@ -13,15 +13,13 @@ wheels/
 /isaac_sim.pth
 
 # folders
-/src/foosball_skill_sequencing/history/v0_1_evtl_verwerfen
-/src/foosball_skill_sequencing/history/v0_2_evtl_verwerfen
+/_dump/
 /history/
-/src/foosball_skill_sequencing/history/
+/src/_history/
 /data/
 /metadata/
 /data_test/
 /data - Kopie/
-/artifacts/
 
 # files
 paths_local.yaml
