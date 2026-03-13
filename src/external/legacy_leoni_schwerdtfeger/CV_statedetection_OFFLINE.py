@@ -38,11 +38,11 @@ rotation_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\da
 skill1_run1 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_16-56-59\raw_frames_png"
 skill1_run2 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-01-08\raw_frames_png"
 skill1_run3 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-20-20\raw_frames_png"
-skill1_run4 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10\raw_frames_png"
+skill1_run4 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-14-21\raw_frames_png"
 # durchballern = r
 
 read_img_path = skill1_run4
-test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10"
+test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-14-2\yolov51"
 
 
 
@@ -55,16 +55,16 @@ test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\d
 use_cam_on = False # True  # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
 
 
-yolo_on = False  # False
+yolo_on = True  # False
 plot_with_yolo = False
 if yolo_on:
-    # show_ball_pos = True  # BB von einem ball anzeigen  # wird nicht genutzt
-    show_all_balls = True  # TODO: True  # BB von allen Bällen anzeigen (wenn True: öffnet Fenster, was 1000x geschlossen werden muss, damit der Prozess weitermacht)
+    # show_ball_pos = True  # BB von allen Bällen anzeigen
+    show_all_balls = True  # TODO: True
 
 
     print("trying to import ObjectDetector")
-    from external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.object_detector_maker import \
-        ObjectDetector
+    # from external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
+    from external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.object_detector_maker import ObjectDetector
     print("imported ObjectDetector")
 
     #   TODO: die Unterordner und Dateien fehlen in meinem Git-Zugang
@@ -84,7 +84,7 @@ if yolo_on:
             }
         },
         'save_results': False,
-        'save_path': 'data/raw/test_ballerkennung'  # Pfad zur repo-root
+        'save_path': 'data/raw/test_ballerkennung/yollov5'  # Pfad zur repo-root
     }
     detector = ObjectDetector(None, object_detection, "cuda:0")
 
@@ -1233,7 +1233,7 @@ def read_img(path):
     )
     for frame_idx, p in enumerate(files):
         img_mono_raw = cv2.imread(str(p))
-        img_mono_raw = cv2.cvtColor(img_mono_raw, cv2.COLOR_BGR2GRAY)
+        img_mono_raw = cv2.cvtColor(img_mono_raw, cv2.COLOR_BGR2GRAY)  # TODO: verstehen, wie die Bilder vorliegen!!
         if linear_interpolation_on:
             img_mono = cv2.remap(img_mono_raw, map_combined, None, cv2.INTER_LINEAR)
         else:

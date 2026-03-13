@@ -25,6 +25,7 @@ dependencies = [
     "pypylon>=4.2.0",
     "pyyaml>=6.0.3",
     "reportlab>=4.4.9",
+    "ruptures>=1.1.10",
     "scipy>=1.15.3",
     "svglib>=1.6.0",
     "torch>=2.10.0",
