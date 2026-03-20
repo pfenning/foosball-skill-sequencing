@@ -39,10 +39,15 @@ skill1_run1 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data
 skill1_run2 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-01-08\raw_frames_png"
 skill1_run3 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-20-20\raw_frames_png"
 skill1_run4 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-14-21\raw_frames_png"
+
 # durchballern = r
 
-read_img_path = skill1_run4
-test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-14-2\yolov51"
+img_name = "2026-02-12_12-18-54_min_ballTopLeft"
+
+ball_pos = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\calibration_base\\"+img_name+"\\raw_frames_png"
+
+read_img_path = ball_pos
+test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\calibration_base\\" + img_name
 
 
 
@@ -193,12 +198,12 @@ ref_marker = np.array(
      25.875, 33.375, 61.625, 83.125, 89.375, 87.875, 82.25, 51.625, 14.875, 17.125, 18.625, 19.875, 19.25, 18.375,
      18.875, 22.75, 31.5, 51.5, 78.625, 85.5, 89.5, 89.25, 89.875, 90.25, 89.75, 88., 82., 57., 28.5, 27., 38.375])
 
-x_lines = [138, 466, 798, 1130, 1296]  # [132, 466, 800, 1128, 1296]  # # X-Position der einzelnen Stangen (Mittelline der Stange) Reihenfolge wie stangen_namen_arr
+x_lines = [137, 469, 801, 1133, 1299]  # [132, 466, 800, 1128, 1296]  # # X-Position der einzelnen Stangen (Mittelline der Stange) Reihenfolge wie stangen_namen_arr
 line_width = 10  # breite über die gemittelt wird (zur bestimmung der pixelreihe entlang stangenmitte)
 n_detected_rods = 5  # Anzahl Stangen mit Markern die im bild zu sehen sind
 
 # Parameter Graycode
-o_m_list_mid = [230, 105 + 43.75, 94 + 43.75, 78 + 43.75, 106 + 43.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
+o_m_list_mid = [230.0, 148.75, 140.75, 121.75, 151.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
 o_c = 40  # Halbe Höhe Translations Marker (Offset Korrelationsmessug)
 n_b = 3  # number of graycode bits
 n_ph = 5  # Bit das für phasenbestimmung verwendet wird
@@ -221,9 +226,12 @@ dist = np.array(
 # angepasste Matrix
 h, w = cam_px_height, cam_px_width
 # Homographie
-H = np.array([[9.81229410e-01, 5.62657710e-03, -2.72841422e+00],
+H_ = np.array([[9.81229410e-01, 5.62657710e-03, -2.72841422e+00],
               [-5.95571347e-03, 1.00104667e+00, 4.07303666e-01],
               [-1.49578889e-05, 4.19580693e-06, 1.00000000e+00]], dtype=np.float64)  # H = np.array([[1.02245593e+00, 1.88124298e-02, -1.56993272e+01],[1.85308898e-03, 1.02371112e+00, -4.03306145e+00],[2.25162696e-06, 2.43380579e-05, 1.00000000e+00]], dtype=np.float64)
+H = np.array([[1.0103852289008366,0.0161868116458774,-13.812522390606574],
+    [-0.0045825379981012755,1.0181429659739276,-0.477196752828265],
+    [-5.334735737021273e-06,2.1828727271772883e-05,1.0]], dtype=np.float64)
 
 # === EXTRA WINDOW TO SHOW RECOGNITION ===
 """ Also ob extra Fenster geöffnet wird und in welcher Größe usw. """
@@ -1340,7 +1348,7 @@ out_dir = Path(test_ball_path)  # e.g. ...\data\raw\2026-02-12_17-01-08
 out_dir.mkdir(parents=True, exist_ok=True)
 
 # 3) Write "ALL-IN-ONE per frame" CSV (the new target artifact)
-frame_log_path = out_dir / "frame_log.csv"
+frame_log_path = out_dir / "ball_detection.csv"
 if frame_log_rows:
     with frame_log_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(frame_log_rows[0].keys()))

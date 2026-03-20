@@ -1,236 +1,465 @@
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
-import cv2  # type: ignore
+import pandas as pd
+import yaml
 
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.algorithms_transl_rot import (
-    QcCvParams,
-    estimate_translation_and_rotation,
-)
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.io import (
-    load_calibration_arrays,
-)
-from foosball_skill_sequencing.common.registry import read_active_calibration_pointer
-
-from .io import save_rod_calibration
-from .types import RodRangeCalibrationProduct
+from .io import save_ball_pos_calibration
+import json
+from .types import BallPositionCalibrationProduct
 
 
-def _utc_timestamp_id(prefix: str = "calib_rod") -> str:
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ")
-    return f"{prefix}_{ts}"
+ArrayLike = Union[Sequence[float], np.ndarray]
+StrSeq = Sequence[str]
 
 
-def _wrap_360(deg: float) -> float:
-    return float(deg % 360.0)
+@dataclass(frozen=True)
+class BallMmCalibrationModel:
+    rod_names: np.ndarray
+    rod_x_px: np.ndarray
+    rod_x_mm: np.ndarray
+    rod_y_min_px: np.ndarray
+    rod_y_max_px: np.ndarray
+    rod_y_min_mm: np.ndarray
+    rod_y_max_mm: np.ndarray
 
 
-def _circular_mean_deg(values_deg: List[float]) -> float:
-    """Kreisförmiges Mittel (0..360) für Winkel in Grad."""
-    if not values_deg:
-        return 0.0
-    ang = np.deg2rad(np.asarray(values_deg, dtype=np.float64))
-    s = float(np.mean(np.sin(ang)))
-    c = float(np.mean(np.cos(ang)))
-    return _wrap_360(math.degrees(math.atan2(s, c)))
+def _utc_timestamp_id(prefix: str = 'calib_ball_pos') -> str:
+    ts = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H-%M-%SZ')
+    return f'{prefix}_{ts}'
 
 
-def _load_cv_config_yaml(repo_root: Path) -> Dict:
-    cfg_path = repo_root / "configs" / "computer_vision" / "cv_config.yaml"
-    if not cfg_path.exists():
-        raise FileNotFoundError(f"cv_config.yaml not found: {cfg_path}")
-    try:
-        import yaml  # type: ignore
-    except Exception as e:
-        raise RuntimeError("PyYAML fehlt. Bitte `pip install pyyaml` installieren.") from e
-    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-    if not isinstance(cfg, dict):
-        raise ValueError(f"cv_config.yaml did not parse to dict: {cfg_path}")
-    return cfg
+def _as_1d_float(a: ArrayLike, name: str) -> np.ndarray:
+    arr = np.asarray(a, dtype=np.float64).reshape(-1)
+    if arr.size == 0:
+        raise ValueError(f'{name} must not be empty')
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(f'{name} contains non-finite values')
+    return arr
 
 
-def _build_cv_params(cfg: Dict, *, n_rods: int) -> Tuple[QcCvParams, np.ndarray, int]:
-    for k in ("ref_marker", "o_m_list_mid"):
-        if k not in cfg:
-            raise KeyError(f"cv_config.yaml missing required key: {k}")
+def _as_rod_names(names: StrSeq) -> np.ndarray:
+    arr = np.asarray(list(names), dtype=object).reshape(-1)
+    if arr.size == 0:
+        raise ValueError('rod_names must not be empty')
+    if len(set(map(str, arr.tolist()))) != arr.size:
+        raise ValueError('rod_names must be unique')
+    return arr.astype(str)
 
-    ref_marker = np.asarray(cfg["ref_marker"], dtype=np.float32).reshape(-1)
-    o_m_list_mid = np.asarray(cfg["o_m_list_mid"], dtype=np.float32).reshape(-1)
-    if o_m_list_mid.shape[0] != n_rods:
-        raise ValueError(f"o_m_list_mid has {o_m_list_mid.shape[0]} but expected n_rods={n_rods}")
 
-    line_width_px = int(cfg.get("line_width", 10))
+def _validate_lengths(*arrays: Tuple[str, np.ndarray]) -> None:
+    lengths = {name: arr.size for name, arr in arrays}
+    if len(set(lengths.values())) != 1:
+        raise ValueError(f'All calibration arrays must have identical length, got: {lengths}')
 
-    params = QcCvParams(
-        o_c=float(cfg.get("o_c", 40.0)),
-        n_b=int(cfg.get("n_b", 3)),
-        n_ph=int(cfg.get("n_ph", 5)),
-        s_m=float(cfg.get("s_m_all", 13.0)),
-        o_m_list_mid=o_m_list_mid,
-        d_y_phase=int(cfg.get("d_y_phasenmessung", 3)),
-        d_x_phase=int(cfg.get("d_x_phasenmessung", 20)),
-        T_s_1=float(cfg.get("T_s_1", 16.0)),
-        phase_shift=float(cfg.get("phase_shift", QcCvParams().phase_shift)),
-        dft_correction_amp=float(cfg.get("dft_correction_amp", QcCvParams().dft_correction_amp)),
-        dft_correction_phase=float(cfg.get("dft_correction_phase", QcCvParams().dft_correction_phase)),
+
+def _sort_by_x(*, rod_names: np.ndarray, rod_x_px: np.ndarray, rod_x_mm: np.ndarray, rod_y_min_px: np.ndarray,
+               rod_y_max_px: np.ndarray, rod_y_min_mm: np.ndarray, rod_y_max_mm: np.ndarray) -> BallMmCalibrationModel:
+    order = np.argsort(rod_x_px)
+    return BallMmCalibrationModel(
+        rod_names=rod_names[order],
+        rod_x_px=rod_x_px[order],
+        rod_x_mm=rod_x_mm[order],
+        rod_y_min_px=rod_y_min_px[order],
+        rod_y_max_px=rod_y_max_px[order],
+        rod_y_min_mm=rod_y_min_mm[order],
+        rod_y_max_mm=rod_y_max_mm[order],
     )
-    return params, ref_marker, line_width_px
 
 
-def _rod_mm_ranges_for_5_rods() -> Tuple[np.ndarray, np.ndarray]:
-    """Erzeugt y_min_mm/y_max_mm arrays der Länge 5 entsprechend der gewünschten Rod-Reihenfolge."""
-    # Weltkoordinaten (mm) je Bar-Typ
-    ranges = {
-        "bar_1": (-118.5, 118.5),
-        "bar_2": (-182.5, 182.5),
-        "bar_3": (-116.0, 116.0),
-        "bar_5": (-57.5, 57.5),
-    }
-    # idx0=bar_1, idx1=bar_3, idx2=bar_5, idx3=bar_2, idx4=bar_1
-    order = ["bar_1", "bar_3", "bar_5", "bar_2", "bar_1"]
-    y_min = np.asarray([ranges[k][0] for k in order], dtype=np.float32)
-    y_max = np.asarray([ranges[k][1] for k in order], dtype=np.float32)
-    return y_min, y_max
-
-
-def run_rod_range_calibration(
+def build_ball_mm_model(
     *,
-    repo_root: Path,
-    calibration_base_dir: Path,
-    rod_calib_id: Optional[str] = None,
-    make_active: bool = True,
-) -> RodRangeCalibrationProduct:
-    """Berechnet Rod-Translation-Range (y_px -> y_mm) und Nullwinkel pro Rod.
+    rod_names: StrSeq,
+    rod_x_px: ArrayLike,
+    rod_x_mm: ArrayLike,
+    rod_y_min_px: ArrayLike,
+    rod_y_max_px: ArrayLike,
+    rod_y_min_mm: ArrayLike,
+    rod_y_max_mm: ArrayLike,
+) -> BallMmCalibrationModel:
+    rod_names = _as_rod_names(rod_names)
+    rod_x_px = _as_1d_float(rod_x_px, 'rod_x_px')
+    rod_x_mm = _as_1d_float(rod_x_mm, 'rod_x_mm')
+    rod_y_min_px = _as_1d_float(rod_y_min_px, 'rod_y_min_px')
+    rod_y_max_px = _as_1d_float(rod_y_max_px, 'rod_y_max_px')
+    rod_y_min_mm = _as_1d_float(rod_y_min_mm, 'rod_y_min_mm')
+    rod_y_max_mm = _as_1d_float(rod_y_max_mm, 'rod_y_max_mm')
 
-    Erwartete Dateien (raw frames) in calibration_base_dir:
-      - rod_<rod_idx>_min.png
-      - rod_<rod_idx>_max.png
-    mit rod_idx in {0..4}.
-    """
-    repo_root = Path(repo_root)
-    calibration_base_dir = Path(calibration_base_dir)
-    rod_calib_id = rod_calib_id or _utc_timestamp_id()
-
-    # --- aktives Kamera-Kalib-ID ---
-    ptr = read_active_calibration_pointer()
-    if ptr is None or not ptr.camera_calib_id:
-        raise FileNotFoundError(
-            "Keine aktive Kamera-Kalibrierung gesetzt. "
-            "Erwarte artifacts/registry/active_calibration_pointer.json mit camera_calib_id."
-        )
-    camera_calib_id = str(ptr.camera_calib_id)
-
-    # --- Kamera-Kalibrierungsarrays (combined_map + x_lines) ---
-    arrays = load_calibration_arrays(repo_root / "artifacts", camera_calib_id)
-    if "combined_map" not in arrays:
-        raise KeyError("Calibration arrays missing 'combined_map' (combined_map.npy).")
-    if "x_lines" not in arrays:
-        raise KeyError("Calibration arrays missing 'x_lines' (x_lines.npy).")
-    combined_map = np.asarray(arrays["combined_map"])
-    x_lines = np.asarray(arrays["x_lines"], dtype=np.int32).reshape(-1)
-    n_rods = int(x_lines.shape[0])
-    if n_rods != 5:
-        raise ValueError(f"Expected x_lines length 5 (rods), got {n_rods}")
-
-    # --- CV params (ref_marker, o_m_list_mid, etc.) ---
-    cv_cfg = _load_cv_config_yaml(repo_root)
-    params, ref_marker, line_width_px = _build_cv_params(cv_cfg, n_rods=n_rods)
-
-    # --- erwartete mm-Ranges (Weltkoordinaten) ---
-    y_min_mm, y_max_mm = _rod_mm_ranges_for_5_rods()
-
-    # --- pro Rod: min/max messen ---
-    y_min_px = np.zeros((n_rods,), dtype=np.float32)
-    y_max_px = np.zeros((n_rods,), dtype=np.float32)
-    angle_zero_deg = np.zeros((n_rods,), dtype=np.float32)
-
-    interp = cv2.INTER_LINEAR
-
-    for r in range(n_rods):
-        p_min = calibration_base_dir / f"rod_{r}_min.png"
-        p_max = calibration_base_dir / f"rod_{r}_max.png"
-        if not p_min.exists():
-            raise FileNotFoundError(f"Missing calibration image: {p_min}")
-        if not p_max.exists():
-            raise FileNotFoundError(f"Missing calibration image: {p_max}")
-
-        img_min_raw = cv2.imread(str(p_min), cv2.IMREAD_UNCHANGED)
-        img_max_raw = cv2.imread(str(p_max), cv2.IMREAD_UNCHANGED)
-        if img_min_raw is None or img_max_raw is None:
-            raise RuntimeError(f"Failed to read PNG(s): {p_min} / {p_max}")
-
-        # Remap (undistort+homography)
-        img_min_cal = cv2.remap(np.ascontiguousarray(img_min_raw), combined_map, None, interp)
-        img_max_cal = cv2.remap(np.ascontiguousarray(img_max_raw), combined_map, None, interp)
-
-        # algorithms expects float32 grayscale 2D
-        img_min_gray = img_min_cal.astype(np.float32)
-        img_max_gray = img_max_cal.astype(np.float32)
-
-        out_min, dbg_min = estimate_translation_and_rotation(
-            img_min_gray,
-            x_line=int(x_lines[r]),
-            line_width=int(line_width_px),
-            ref_marker=ref_marker,
-            rod_index=int(r),
-            params=params,
-            y_trans_hint=0.0,
-            y_mm_calib=None,
-            clamp_mm=False,
-            return_cv_logging=True,
-        )
-        out_max, dbg_max = estimate_translation_and_rotation(
-            img_max_gray,
-            x_line=int(x_lines[r]),
-            line_width=int(line_width_px),
-            ref_marker=ref_marker,
-            rod_index=int(r),
-            params=params,
-            y_trans_hint=0.0,
-            y_mm_calib=None,
-            clamp_mm=False,
-            return_cv_logging=True,
-        )
-
-        # y_trans_px ist im dbg bereits inkl. o_c
-        y_min_px[r] = float(dbg_min["y_trans"])
-        y_max_px[r] = float(dbg_max["y_trans"])
-
-        # Nullwinkel: Kreis-Mittel aus min/max (robust gegen wrap)
-        angle_zero_deg[r] = float(_circular_mean_deg([float(out_min[1]), float(out_max[1])]))
-
-        if not np.isfinite(y_min_px[r]) or not np.isfinite(y_max_px[r]):
-            raise ValueError(f"Non-finite y_px for rod {r}: {y_min_px[r]} / {y_max_px[r]}")
-
-        if abs(float(y_max_px[r]) - float(y_min_px[r])) < 1e-6:
-            raise ValueError(f"Degenerate y-range for rod {r}: y_max_px ~= y_min_px")
-
-    # --- Persist artifact ---
-    root = save_rod_calibration(
-        rod_calib_id=rod_calib_id,
-        y_min_px=y_min_px,
-        y_max_px=y_max_px,
-        y_min_mm=y_min_mm,
-        y_max_mm=y_max_mm,
-        angle_zero_deg=angle_zero_deg,
-        camera_calib_id=camera_calib_id,
-        artifacts_root=repo_root / "artifacts",
+    _validate_lengths(
+        ('rod_names', rod_names),
+        ('rod_x_px', rod_x_px),
+        ('rod_x_mm', rod_x_mm),
+        ('rod_y_min_px', rod_y_min_px),
+        ('rod_y_max_px', rod_y_max_px),
+        ('rod_y_min_mm', rod_y_min_mm),
+        ('rod_y_max_mm', rod_y_max_mm),
     )
 
-    # optional: pointer update erfolgt im Script (bewusst nicht hier, um side effects zu trennen)
-    return RodRangeCalibrationProduct(
-        rod_calib_id=str(rod_calib_id),
-        artifacts_dir=root,
-        y_min_px=[float(x) for x in y_min_px.tolist()],
-        y_max_px=[float(x) for x in y_max_px.tolist()],
-        y_min_mm=[float(x) for x in y_min_mm.tolist()],
-        y_max_mm=[float(x) for x in y_max_mm.tolist()],
-        angle_zero_deg=[float(x) for x in angle_zero_deg.tolist()],
+    if np.any(np.diff(np.sort(rod_x_px)) <= 0.0):
+        raise ValueError('rod_x_px values must be pairwise distinct')
+    if np.any(np.abs(rod_y_max_px - rod_y_min_px) < 1e-9):
+        raise ValueError('At least one rod has a degenerate y-px range')
+
+    return _sort_by_x(
+        rod_names=rod_names,
+        rod_x_px=rod_x_px,
+        rod_x_mm=rod_x_mm,
+        rod_y_min_px=rod_y_min_px,
+        rod_y_max_px=rod_y_max_px,
+        rod_y_min_mm=rod_y_min_mm,
+        rod_y_max_mm=rod_y_max_mm,
+    )
+
+
+def load_rod_travel_ranges_from_yaml(config_path: Union[str, Path], rod_names: StrSeq) -> Dict[str, np.ndarray]:
+    config_path = Path(config_path)
+    data = yaml.safe_load(config_path.read_text(encoding='utf-8'))
+    if not isinstance(data, dict):
+        raise ValueError(f'Invalid YAML structure in {config_path}')
+
+    y_min_mm = []
+    y_max_mm = []
+    for rod_name in rod_names:
+        if rod_name not in data:
+            raise KeyError(f'Rod "{rod_name}" not found in {config_path}')
+        entry = data[rod_name]
+        if not isinstance(entry, dict):
+            raise ValueError(f'Invalid config entry for rod "{rod_name}"')
+        if 'y_min_mm' not in entry or 'y_max_mm' not in entry:
+            raise KeyError(f'Rod "{rod_name}" in {config_path} requires y_min_mm and y_max_mm')
+        y_min_mm.append(float(entry['y_min_mm']))
+        y_max_mm.append(float(entry['y_max_mm']))
+
+    return {
+        'rod_names': np.asarray(list(rod_names), dtype=object),
+        'rod_y_min_mm': np.asarray(y_min_mm, dtype=np.float64),
+        'rod_y_max_mm': np.asarray(y_max_mm, dtype=np.float64),
+    }
+
+
+def _interp_scalar(x: float, xp: np.ndarray, fp: np.ndarray, *, clamp: bool) -> float:
+    if clamp:
+        x = float(np.clip(x, xp[0], xp[-1]))
+    return float(np.interp(x, xp, fp))
+
+
+def _neighbor_interval(x: float, xp: np.ndarray) -> Tuple[int, int, float]:
+    if x <= xp[0]:
+        return 0, 0, 0.0
+    if x >= xp[-1]:
+        i = xp.size - 1
+        return i, i, 0.0
+    j = int(np.searchsorted(xp, x, side='right'))
+    i = j - 1
+    x0 = float(xp[i])
+    x1 = float(xp[j])
+    alpha = 0.0 if abs(x1 - x0) < 1e-12 else float((x - x0) / (x1 - x0))
+    return i, j, alpha
+
+
+def convert_ball_px_to_mm(
+    ball_x_px: float,
+    ball_y_px: float,
+    *,
+    model: BallMmCalibrationModel,
+    clamp_x: bool = True,
+    clamp_y_within_each_rod: bool = False,
+) -> Tuple[float, float]:
+    x_px = float(ball_x_px)
+    y_px = float(ball_y_px)
+
+    x_mm = _interp_scalar(x_px, model.rod_x_px, model.rod_x_mm, clamp=clamp_x)
+    i0, i1, alpha = _neighbor_interval(x_px, model.rod_x_px)
+
+    def y_map_at_rod(idx: int) -> float:
+        px0 = float(model.rod_y_min_px[idx])
+        px1 = float(model.rod_y_max_px[idx])
+        mm0 = float(model.rod_y_min_mm[idx])
+        mm1 = float(model.rod_y_max_mm[idx])
+        if clamp_y_within_each_rod:
+            y_local = float(np.clip(y_px, min(px0, px1), max(px0, px1)))
+        else:
+            y_local = y_px
+        return float(np.interp(y_local, [px0, px1], [mm0, mm1]))
+
+    y0_mm = y_map_at_rod(i0)
+    y1_mm = y_map_at_rod(i1)
+    y_mm = (1.0 - alpha) * y0_mm + alpha * y1_mm
+    return float(x_mm), float(y_mm)
+
+
+def convert_ball_series_px_to_mm(
+    ball_x_px: ArrayLike,
+    ball_y_px: ArrayLike,
+    *,
+    model: BallMmCalibrationModel,
+    clamp_x: bool = True,
+    clamp_y_within_each_rod: bool = False,
+) -> Tuple[np.ndarray, np.ndarray]:
+    x_arr = _as_1d_float(ball_x_px, 'ball_x_px')
+    y_arr = _as_1d_float(ball_y_px, 'ball_y_px')
+    if x_arr.size != y_arr.size:
+        raise ValueError('ball_x_px and ball_y_px must have the same length')
+
+    out_x = np.empty_like(x_arr, dtype=np.float64)
+    out_y = np.empty_like(y_arr, dtype=np.float64)
+    for k, (xv, yv) in enumerate(zip(x_arr, y_arr)):
+        out_x[k], out_y[k] = convert_ball_px_to_mm(
+            float(xv),
+            float(yv),
+            model=model,
+            clamp_x=clamp_x,
+            clamp_y_within_each_rod=clamp_y_within_each_rod,
+        )
+    return out_x, out_y
+
+
+def convert_ball_dataframe_px_to_mm(
+    df: pd.DataFrame,
+    *,
+    x_col: str = 'ball_x_c',
+    y_col: str = 'ball_y_c',
+    out_x_col: str = 'ball_x_mm',
+    out_y_col: str = 'ball_y_mm',
+    model: BallMmCalibrationModel,
+    detected_col: Optional[str] = 'ball_detected',
+    clamp_x: bool = True,
+    clamp_y_within_each_rod: bool = False,
+) -> pd.DataFrame:
+    out = df.copy()
+    out[out_x_col] = np.nan
+    out[out_y_col] = np.nan
+
+    if detected_col is not None and detected_col in out.columns:
+        mask = out[detected_col].fillna(False).astype(bool).to_numpy()
+    else:
+        mask = np.isfinite(out[x_col].to_numpy(dtype=float)) & np.isfinite(out[y_col].to_numpy(dtype=float))
+
+    if np.any(mask):
+        x_mm, y_mm = convert_ball_series_px_to_mm(
+            out.loc[mask, x_col].to_numpy(dtype=float),
+            out.loc[mask, y_col].to_numpy(dtype=float),
+            model=model,
+            clamp_x=clamp_x,
+            clamp_y_within_each_rod=clamp_y_within_each_rod,
+        )
+        out.loc[mask, out_x_col] = x_mm
+        out.loc[mask, out_y_col] = y_mm
+    return out
+
+
+def create_ball_position_calibration(
+    *,
+    rod_names: StrSeq,
+    rod_x_px: ArrayLike,
+    rod_x_mm: ArrayLike,
+    rod_y_min_px: ArrayLike,
+    rod_y_max_px: ArrayLike,
+    rod_y_min_mm: ArrayLike,
+    rod_y_max_mm: ArrayLike,
+    rod_calib_id: Optional[str] = None,
+    camera_calib_id: Optional[str] = None,
+    ball_pos_calib_id: Optional[str] = None,
+    artifacts_root: Optional[Path] = None,
+) -> BallPositionCalibrationProduct:
+    model = build_ball_mm_model(
+        rod_names=rod_names,
+        rod_x_px=rod_x_px,
+        rod_x_mm=rod_x_mm,
+        rod_y_min_px=rod_y_min_px,
+        rod_y_max_px=rod_y_max_px,
+        rod_y_min_mm=rod_y_min_mm,
+        rod_y_max_mm=rod_y_max_mm,
+    )
+
+    ball_pos_calib_id = ball_pos_calib_id or _utc_timestamp_id()
+    root = save_ball_pos_calibration(
+        ball_pos_calib_id=ball_pos_calib_id,
+        rod_names=model.rod_names.tolist(),
+        rod_x_px=model.rod_x_px,
+        rod_x_mm=model.rod_x_mm,
+        rod_y_min_px=model.rod_y_min_px,
+        rod_y_max_px=model.rod_y_max_px,
+        rod_y_min_mm=model.rod_y_min_mm,
+        rod_y_max_mm=model.rod_y_max_mm,
+        rod_calib_id=rod_calib_id,
         camera_calib_id=camera_calib_id,
+        artifacts_root=artifacts_root,
+    )
+
+    return BallPositionCalibrationProduct(
+        ball_pos_calib_id=str(ball_pos_calib_id),
+        artifacts_dir=root,
+        rod_calib_id=rod_calib_id,
+        camera_calib_id=camera_calib_id,
+        rod_names=model.rod_names.astype(str).tolist(),
+        rod_x_px=model.rod_x_px.astype(float).tolist(),
+        rod_x_mm=model.rod_x_mm.astype(float).tolist(),
+        rod_y_min_px=model.rod_y_min_px.astype(float).tolist(),
+        rod_y_max_px=model.rod_y_max_px.astype(float).tolist(),
+        rod_y_min_mm=model.rod_y_min_mm.astype(float).tolist(),
+        rod_y_max_mm=model.rod_y_max_mm.astype(float).tolist(),
+    )
+
+
+def create_ball_position_calibration_from_yaml(
+    *,
+    rod_names: StrSeq,
+    rod_x_px: ArrayLike,
+    rod_x_mm: ArrayLike,
+    rod_y_min_px: ArrayLike,
+    rod_y_max_px: ArrayLike,
+    rods_config_yaml: Union[str, Path],
+    rod_calib_id: Optional[str] = None,
+    camera_calib_id: Optional[str] = None,
+    ball_pos_calib_id: Optional[str] = None,
+    artifacts_root: Optional[Path] = None,
+) -> BallPositionCalibrationProduct:
+    mm_ranges = load_rod_travel_ranges_from_yaml(rods_config_yaml, rod_names=rod_names)
+    return create_ball_position_calibration(
+        rod_names=rod_names,
+        rod_x_px=rod_x_px,
+        rod_x_mm=rod_x_mm,
+        rod_y_min_px=rod_y_min_px,
+        rod_y_max_px=rod_y_max_px,
+        rod_y_min_mm=mm_ranges['rod_y_min_mm'],
+        rod_y_max_mm=mm_ranges['rod_y_max_mm'],
+        rod_calib_id=rod_calib_id,
+        camera_calib_id=camera_calib_id,
+        ball_pos_calib_id=ball_pos_calib_id,
+        artifacts_root=artifacts_root,
+    )
+
+
+
+
+CANONICAL_5_ROD_NAMES = ("bar_1", "bar_3", "bar_5", "bar_2", "bar_1")
+
+
+def _load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def load_rod_calibration_from_artifacts(
+    *,
+    rod_calib_id: str,
+    artifacts_root: Union[str, Path] = 'artifacts',
+    rod_names: Optional[StrSeq] = None,
+) -> Dict[str, np.ndarray]:
+    artifacts_root = Path(artifacts_root)
+    root = artifacts_root / 'calibrations' / str(rod_calib_id)
+    meta_path = root / 'metadata.json'
+    if not meta_path.exists():
+        raise FileNotFoundError(f'Rod calibration metadata not found: {meta_path}')
+    meta = _load_json(meta_path)
+    files = meta.get('files', {})
+
+    def _load_arr(key: str) -> np.ndarray:
+        rel = files.get(key)
+        if rel is None:
+            raise KeyError(f'Rod calibration metadata missing file entry: {key}')
+        arr_path = root / rel
+        if not arr_path.exists():
+            raise FileNotFoundError(f'Rod calibration array not found: {arr_path}')
+        return np.load(arr_path, allow_pickle=False).reshape(-1)
+
+    n_rods = int(meta.get('n_rods', 0))
+    if n_rods <= 0:
+        raise ValueError(f'Invalid n_rods in {meta_path}: {n_rods}')
+
+    if rod_names is None:
+        if n_rods == 5:
+            names = np.asarray(CANONICAL_5_ROD_NAMES, dtype=object)
+        else:
+            raise ValueError(
+                'rod_names wurden nicht übergeben und können nur für n_rods=5 automatisch '
+                'zugeordnet werden.'
+            )
+    else:
+        names = _as_rod_names(rod_names)
+        if names.size != n_rods:
+            raise ValueError(f'rod_names length {names.size} != n_rods {n_rods}')
+
+    return {
+        'rod_names': names.astype(str),
+        'rod_y_min_px': _load_arr('rod_y_min_px').astype(np.float64),
+        'rod_y_max_px': _load_arr('rod_y_max_px').astype(np.float64),
+        'rod_y_min_mm': _load_arr('rod_y_min_mm').astype(np.float64),
+        'rod_y_max_mm': _load_arr('rod_y_max_mm').astype(np.float64),
+        'camera_calib_id': meta.get('camera_calib_id'),
+    }
+
+
+def load_camera_x_lines_from_artifacts(
+    *,
+    camera_calib_id: str,
+    artifacts_root: Union[str, Path] = 'artifacts',
+) -> np.ndarray:
+    artifacts_root = Path(artifacts_root)
+    root = artifacts_root / 'calibrations' / str(camera_calib_id)
+    npy_path = root / 'arrays' / 'x_lines.npy'
+    if npy_path.exists():
+        return np.load(npy_path, allow_pickle=False).reshape(-1).astype(np.float64)
+
+    meta_path = root / 'metadata.json'
+    if meta_path.exists():
+        meta = _load_json(meta_path)
+        files = meta.get('files', {})
+        rel = files.get('x_lines')
+        if rel is not None:
+            arr_path = root / rel
+            if arr_path.exists():
+                return np.load(arr_path, allow_pickle=False).reshape(-1).astype(np.float64)
+
+    raise FileNotFoundError(
+        f'Camera calibration x_lines not found under {root}. Expected arrays/x_lines.npy or metadata file entry.'
+    )
+
+
+def create_ball_position_calibration_from_existing_rod_calibration(
+    *,
+    rod_calib_id: str,
+    rod_x_mm: ArrayLike,
+    artifacts_root: Union[str, Path] = 'artifacts',
+    camera_calib_id: Optional[str] = None,
+    rod_names: Optional[StrSeq] = None,
+    ball_pos_calib_id: Optional[str] = None,
+) -> BallPositionCalibrationProduct:
+    rod = load_rod_calibration_from_artifacts(
+        rod_calib_id=rod_calib_id,
+        artifacts_root=artifacts_root,
+        rod_names=rod_names,
+    )
+    cam_id = str(camera_calib_id or rod.get('camera_calib_id') or '')
+    if not cam_id:
+        raise ValueError('camera_calib_id ist weder explizit übergeben noch in der Rod-Kalibrierung hinterlegt.')
+
+    rod_x_px = load_camera_x_lines_from_artifacts(
+        camera_calib_id=cam_id,
+        artifacts_root=artifacts_root,
+    )
+
+    return create_ball_position_calibration(
+        rod_names=rod['rod_names'],
+        rod_x_px=rod_x_px,
+        rod_x_mm=rod_x_mm,
+        rod_y_min_px=rod['rod_y_min_px'],
+        rod_y_max_px=rod['rod_y_max_px'],
+        rod_y_min_mm=rod['rod_y_min_mm'],
+        rod_y_max_mm=rod['rod_y_max_mm'],
+        rod_calib_id=rod_calib_id,
+        camera_calib_id=cam_id,
+        ball_pos_calib_id=ball_pos_calib_id,
+        artifacts_root=Path(artifacts_root),
+    )
+
+def default_rod_x_mm_for_4_human_rods() -> np.ndarray:
+    raise NotImplementedError(
+        'Die realen x-Positionen der Stangenachsen sind weiterhin setupspezifisch und '
+        'müssen aus der Tischgeometrie ergänzt werden.'
     )
