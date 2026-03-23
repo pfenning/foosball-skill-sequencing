@@ -32,9 +32,12 @@ camera_1:
   pixel:
     size_um: [3.45, 3.45]
     supported_formats:
-      mono: ["Mono8","Mono10","Mono12p"]
-      bayer: ["BayerRG8","BayerRG12","BayerRG12p"]
-      rgb: ["RGB8","BGR8"]
+      # SINGLE-channel 8-bit, 12-bit (p: USB3-Vision-method)
+      mono: ["Mono8"]  # fps_max: [271.15], 8-bit monochrome packed format
+      bayer: ["BayerRG8","BayerRG12","BayerRG12p"]  # fps_max: [ 271.15 , 147.41 , 196.54] --- 8-bit bayer red green packed format,
+      # MULTI-channel COLOR MODES
+      rgb: ["RGB8","BGR8"]  # fps_max: [ 98.28 , 98.28] --- 8-bit red-green-blue packed format,	8-bit blue-green-red packed format
+      xx: ["YCbCr422_8"]  # fps_max: [147.41] --- 8-bit Y-Cb-Cr 4:2:2 format (R, G, B values are in the range of [0,255]
   interface: "USB 3.0 (nominal max 5 Gbit/s)"
   power_W:
     default: 3.3

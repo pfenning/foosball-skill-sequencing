@@ -40,14 +40,16 @@ skill1_run2 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data
 skill1_run3 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_17-20-20\raw_frames_png"
 skill1_run4 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-14-21\raw_frames_png"
 
+tic_tac = r"D:\foosball-skill-sequencing\data\derived\2026-02-12_17-54-24\raw_frames_png"
+
 # durchballern = r
 
 img_name = "2026-02-12_12-18-54_min_ballTopLeft"
 
 ball_pos = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\calibration_base\\"+img_name+"\\raw_frames_png"
 
-read_img_path = ball_pos
-test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\calibration_base\\" + img_name
+read_img_path = tic_tac
+test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\raw\\2026-02-12_19-14-21"
 
 
 
@@ -89,7 +91,7 @@ if yolo_on:
             }
         },
         'save_results': False,
-        'save_path': 'data/raw/test_ballerkennung/yollov5'  # Pfad zur repo-root
+        'save_path': 'data/raw/test_ballerkennung/yollov11'  # Pfad zur repo-root
     }
     detector = ObjectDetector(None, object_detection, "cuda:0")
 

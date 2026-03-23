@@ -15,7 +15,7 @@ from .types import LiveQcConfig, LiveQcResult, RodFrameQc, RodSummaryQc
 
 from foosball_skill_sequencing.common.data_layout import infer_layout_from_run_dir
 from foosball_skill_sequencing.common.registry import read_active_calibration_pointer
-from foosball_skill_sequencing.calibration.rod_range_calibration.io import load_rod_calibration_arrays
+# from foosball_skill_sequencing.calibration.rod_range_calibration.io import load_rod_calibration_arrays
 
 from .algorithms_transl_rot import (
     QcCvParams,

@@ -16,7 +16,7 @@ class BaslerConfig:
     # acquisition
     fps: float = 250.0  # target frame rate per second
     exposure_time_micros: float = 3500.0
-    pixel_format: PixelFormat = "Mono8"
+    pixel_format: PixelFormat = "BayerRG8"  # Mono8
 
     # ROI
     width: int = 1432
