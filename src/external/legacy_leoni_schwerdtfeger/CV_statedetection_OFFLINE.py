@@ -49,7 +49,8 @@ img_name = "2026-02-12_12-18-54_min_ballTopLeft"
 ball_pos = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\calibration_base\\"+img_name+"\\raw_frames_png"
 
 read_img_path = tic_tac
-test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\raw\\2026-02-12_19-14-21"
+# test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\raw\\2026-02-12_19-14-21"
+test_ball_path = r"D:\data-backup_Kopie\raw\session_2026-02-12\skill_009\2026-02-12_17-54-24\leoni-ball"
 
 
 

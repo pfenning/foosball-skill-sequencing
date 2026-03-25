@@ -57,27 +57,35 @@ def _load_ball_calibration_points(config_path: Path) -> Tuple[np.ndarray, np.nda
     return np.asarray(image_points, dtype=np.float32), np.asarray(world_points, dtype=np.float32)
 
 
+"""
+    FALSCH
+        unbedingt neu schreiben und vorhandene H benutzen!!
+        - pointer und vorhandene Daten nutzen!
+"""
 def load_ball_homography(config_path: Path | str = DEFAULT_CONFIG_PATH) -> np.ndarray:
     """Berechnet die Homographiematrix H aus der YAML-Kalibrierung."""
     image_points, world_points = _load_ball_calibration_points(Path(config_path))
     H = cv2.getPerspectiveTransform(image_points, world_points)
     return H
 
-
-def convert_ball_px_to_mm(
-    ball_x_px: float,
-    ball_y_px: float,
-    config_path: Path | str = DEFAULT_CONFIG_PATH,
-    H: np.ndarray | None = None,
-) -> Tuple[float, float]:
-    """Rechnet eine einzelne Ballposition von Pixel in Weltkoordinaten [mm] um."""
-    if H is None:
-        H = load_ball_homography(config_path)
-
-    point_px = np.array([[[float(ball_x_px), float(ball_y_px)]]], dtype=np.float32)
-    point_mm = cv2.perspectiveTransform(point_px, H)
-    ball_x_mm, ball_y_mm = point_mm[0, 0]
-    return float(ball_x_mm), float(ball_y_mm)
+# """
+#     FALSCH
+#         soll ja nicht über H direkt berechnet werden, sondern über die Abmessungen und der config extra dafür
+# """
+# def convert_ball_px_to_mm(
+#     ball_x_px: float,
+#     ball_y_px: float,
+#     config_path: Path | str = DEFAULT_CONFIG_PATH,
+#     H: np.ndarray | None = None,
+# ) -> Tuple[float, float]:
+#     """Rechnet eine einzelne Ballposition von Pixel in Weltkoordinaten [mm] um."""
+#     if H is None:
+#         H = load_ball_homography(config_path)
+#
+#     point_px = np.array([[[float(ball_x_px), float(ball_y_px)]]], dtype=np.float32)
+#     point_mm = cv2.perspectiveTransform(point_px, H)
+#     ball_x_mm, ball_y_mm = point_mm[0, 0]
+#     return float(ball_x_mm), float(ball_y_mm)
 
 
 def create_ball_mm_dataframe(
@@ -110,6 +118,7 @@ def create_ball_mm_dataframe(
     if missing:
         raise ValueError(f"Pflichtspalten fehlen in {input_csv}: {missing}")
 
+    # TODO: HIER UNBEDINGT ÄNDERN!
     H = load_ball_homography(config_path)
 
     # Nur dort transformieren, wo beide Ballkoordinaten vorhanden sind.
