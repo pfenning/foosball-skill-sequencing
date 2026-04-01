@@ -4,7 +4,7 @@ from typing import Optional, Any, Dict #Literal,
 import yaml
 from pydantic import BaseModel, ConfigDict #, Field, field_validator, model_validator
 
-from .basler_camera.basler_config import BaslerConfig
+from foosball_skill_sequencing.acquisition.basler_camera.basler_config import BaslerConfig
 
 
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Iterator, Tuple
 
 import numpy as np
 
@@ -10,14 +10,14 @@ import numpy as np
 import cv2  # type: ignore
 
 from .io import get_arrays_dir, load_calibration_arrays, read_active_calibration_id
-from .raw_chunks import iter_frames_from_raw_chunks
+# from .raw_chunks import iter_frames_from_raw_chunks
 from .types import LiveQcConfig, LiveQcResult, RodFrameQc, RodSummaryQc
 
 from foosball_skill_sequencing.common.data_layout import infer_layout_from_run_dir
 from foosball_skill_sequencing.common.registry import read_active_calibration_pointer
 # from foosball_skill_sequencing.calibration.rod_range_calibration.io import load_rod_calibration_arrays
 
-from .algorithms_transl_rot import (
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
     QcCvParams,
     estimate_and_log,
     PerRodPerFrame_Recorder,
@@ -175,6 +175,71 @@ def _build_cv_from_yaml(cfg: Dict[str, Any]) -> Tuple[QcCvParams, np.ndarray, in
 # -----------------------
 #   Main (offline CV pass)
 # -----------------------
+
+def iter_frames_from_raw_chunks(
+    chunks_dir: Path,
+    *,
+    show_progress: bool = False,
+    progress_every_s: float = 0.5,
+    mmap: bool = True,
+) -> Iterator[Tuple[int, np.ndarray]]:
+    """
+    Iteriert alle Frames in raw_chunks/chunk_*.npy in globaler Reihenfolge.
+    Gibt (frame_idx_global, frame_gray_uint8_or_uint16) zurück.
+
+    RAM-schonend:
+      - mit mmap=True wird jeder Chunk via np.load(..., mmap_mode="r") gemappt,
+        sodass nicht der ganze Chunk in den RAM geladen wird.
+    """
+    chunks_dir = Path(chunks_dir)
+    chunk_paths = sorted(chunks_dir.glob("chunk_*.npy"))
+    if not chunk_paths:
+        raise FileNotFoundError(f"No chunk_*.npy found in {chunks_dir}")
+
+    # 1) total_frames bestimmen
+    total_frames = 0
+    for cp in chunk_paths:
+        arr = np.load(cp, mmap_mode="r" if mmap else None, allow_pickle=False)
+        if arr.ndim != 3:
+            raise ValueError(f"Chunk has unexpected shape {arr.shape} in {cp} (expected (N,H,W))")
+        total_frames += int(arr.shape[0])
+
+    # 2) Iteration + optional progress
+    frame_idx = 0
+    t_start = time.time()
+    last_print = 0.0
+
+    for cp in chunk_paths:
+        arr = np.load(cp, mmap_mode="r" if mmap else None, allow_pickle=False)  # shape: (N,H,W)
+
+        for i in range(int(arr.shape[0])):
+            frame = arr[i]  # view (bei mmap) oder array (ohne mmap)
+
+            # IMPORTANT:
+            # frame ist ggf. nicht contiguous; für OpenCV-remap ist contiguous oft sicherer.
+            # -> erst im Caller vor remap: np.ascontiguousarray(frame)
+            yield frame_idx, frame
+
+            frame_idx += 1
+
+            if show_progress:
+                now = time.time()
+                if (now - last_print) > progress_every_s or frame_idx == total_frames:
+                    elapsed = now - t_start
+                    progress = frame_idx / total_frames if total_frames > 0 else 1.0
+                    eta = (elapsed / frame_idx) * (total_frames - frame_idx) if frame_idx > 0 else 0.0
+                    print(
+                        f"[RUN_CV] {frame_idx:6d}/{total_frames} "
+                        f"({progress:6.2%}) | elapsed {elapsed:6.1f}s | ETA {eta:6.1f}s",
+                        end="\r",
+                        flush=True,
+                    )
+                    last_print = now
+
+    if show_progress:
+        print()  # newline after progress
+
+
 
 def run_posthoc_qc(
     *,

@@ -51,9 +51,11 @@ def read_active_rod_calibration_id(artifacts_root: Path, registry_relpath: Path)
         raise FileNotFoundError(f"Active calibration pointer not found: {p}")
 
     obj = json.loads(p.read_text(encoding="utf-8"))
+    # ===================== HIER NEU, Rest ist identisch zu anderer Funktion! (read_active_calibration_id)
     rid = obj.get("rod_calib_id")
     if isinstance(rid, str) and rid.strip():
         return rid.strip()
+    # =====================
     raise ValueError(f"Could not parse rod_calib_id from: {p}")
 
 

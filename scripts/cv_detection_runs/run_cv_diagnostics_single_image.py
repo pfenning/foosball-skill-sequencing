@@ -16,14 +16,14 @@ import numpy as np
 import yaml  # type: ignore
 
 from foosball_skill_sequencing.common.registry import read_active_calibration_pointer
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.io import (
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.io import (
     load_calibration_arrays,
     read_active_calibration_id,
 )
 from foosball_skill_sequencing.calibration.rod_range_calibration.io import (
     load_rod_calibration_arrays,
 )
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.algorithms_transl_rot import (
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
     QcCvParams,
     YMmCalibrationPerRod,
     RodYCalibration,

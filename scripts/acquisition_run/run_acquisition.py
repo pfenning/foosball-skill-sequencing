@@ -44,14 +44,14 @@ from foosball_skill_sequencing.acquisition.basler_camera.basler_device import Ba
 from foosball_skill_sequencing.acquisition.frame_grabber import FrameGrabber
 
 # commit
-from foosball_skill_sequencing.acquisition.commit import commit_run_with_png_conversion
+from foosball_skill_sequencing.posthoc_processing.commit_to_network import commit_run_with_png_conversion
 
 # offline CV
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.types import LiveQcConfig
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.run_cv import run_posthoc_qc
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision import LiveQcConfig
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.run_cv_legacy import run_posthoc_qc
 
 # plotting
-from foosball_skill_sequencing.acquisition.plotting.qc_results_plotting import (
+from foosball_skill_sequencing.posthoc_processing.plotting import (
     plot_qc_results_like_legacy,
     LegacyPlotConfig,
 )

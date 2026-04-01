@@ -5,11 +5,11 @@ import threading
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Tuple
 
 import numpy as np
 
-from .camera_config import AcquisitionConfig
+from foosball_skill_sequencing.acquisition.camera_config import AcquisitionConfig
 from .basler_camera.basler_device import BaslerDevice
 from .frame_buffer import FrameBuffer
 from .raw_chunk_writer import dump_raw_chunks_and_metadata, ChunkWriteConfig

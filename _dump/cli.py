@@ -12,8 +12,8 @@ Ursprüngliche Funktion:
 import argparse
 from pathlib import Path
 
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.run_cv import run_posthoc_qc
-from foosball_skill_sequencing.acquisition.postrun_computer_vision.types import LiveQcConfig
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.run_cv_legacy import run_posthoc_qc
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision import LiveQcConfig
 
 
 def main() -> int:
