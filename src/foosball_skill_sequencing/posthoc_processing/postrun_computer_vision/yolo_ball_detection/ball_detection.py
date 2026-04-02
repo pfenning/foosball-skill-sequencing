@@ -237,7 +237,7 @@ class YoloBallDetector:
         best_ball = max(balls, key=lambda d: d.conf) if balls else None
         markers_sorted_x = sorted(markers, key=lambda d: d.x_c)
 
-        if expected_markers is not None and expected_markers > 0 and len(markers_sorted_x) > expected_markers:
+        if expected_markers is not None and 0 < expected_markers < len(markers_sorted_x):
             markers_sorted_x = sorted(markers, key=lambda d: d.conf, reverse=True)[:expected_markers]
             markers_sorted_x = sorted(markers_sorted_x, key=lambda d: d.x_c)
 
