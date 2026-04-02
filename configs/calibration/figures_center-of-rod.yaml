@@ -1,0 +1,17 @@
+# HELP: see DOCS/table-setup/coordinate-system_definitions.pdf  # TODO
+
+bar_1: # goaly
+  pos_fig_1: xx
+bar_2: # defense
+  pos_fig_1: xx
+  pos_fig_2: xx
+bar_5: # midfied
+  pos_fig_1: xx
+  pos_fig_2: xx
+  pos_fig_3: xx
+  pos_fig_4: xx
+  pos_fig_5: xx
+bar_3: # offense
+  pos_fig_1: xx
+  pos_fig_2: xx
+  pos_fig_3: xx

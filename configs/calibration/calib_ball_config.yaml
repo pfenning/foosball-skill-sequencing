@@ -1,30 +1,5 @@
-top_left:  # 2026-02-12_12-18-54_min_ballTopLeft
-  x:
-    px: 107.2
-    world: 582.65
-  y:
-    px: 93.75
-    world: -322.65
-top_right:  # 2026-02-12_12-20-21_min_ballTopRight
-  x:
-    px: 1320.0
-    world: -582.65
-  y:
-    px: 105.0
-    world: -322.65
-bottom_right:  # 2026-02-12_12-23-18_max_ballBottomRight
-  x:
-    px: 1331.3
-    world: -582.65
-  y:
-    px: 805.8
-    world: 322.65
-bottom_left:  # 2026-02-12_12-21-50_max_ballBottomLeft
-  x:
-    px: 118.0
-    world: 582.65
-  y:
-    px: 792.0
-    world: 322.65
-# die Position wurde mit dem YOLOv11-Modell detektiert!
-# händisch aus den Ergebnissen der legacy abgelesen!! Es wurde Leonis Code benutzt!
+ball_mm_positions:
+  top_left: [582.65, -322.65]  # [x_mm, y_mm], 2026-02-12_12-18-54_min_ballTopLeft
+  top_right: [-582.65, -322.65]  # [x_mm, y_mm], 2026-02-12_12-20-21_min_ballTopRight
+  bottom_right: [-582.65, 322.65]  # [x_mm, y_mm], 2026-02-12_12-23-18_max_ballBottomRight
+  bottom_left: [582.65, 322.65]  # [x_mm, y_mm], 2026-02-12_12-21-50_max_ballBottomLeft
