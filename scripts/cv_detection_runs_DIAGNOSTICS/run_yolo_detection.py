@@ -31,7 +31,7 @@ from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.io imp
 )
 
 try:
-    from foosball_skill_sequencing.calibration.rod_range_calibration.io import (
+    from foosball_skill_sequencing.calibration.rod_range_calib.io import (
         load_rod_calibration_arrays,
     )
 except Exception:  # pragma: no cover

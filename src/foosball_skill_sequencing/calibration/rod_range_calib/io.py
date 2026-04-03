@@ -14,6 +14,16 @@ def ensure_dir(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
     return path
 
+def load_rod_calibration_arrays(*, rod_calib_id: str, artifacts_root: Path) -> dict[str, np.ndarray]:
+    arrays_dir = artifacts_root / "calibrations" / rod_calib_id / "arrays"
+    if not arrays_dir.exists():
+        raise FileNotFoundError(f"Rod calibration arrays directory not found: {arrays_dir}")
+
+    out: dict[str, np.ndarray] = {}
+    for path in arrays_dir.glob("*.npy"):
+        out[path.stem] = np.load(path, allow_pickle=True)
+    return out
+
 
 def save_rod_range_calibration(
     artifacts_root: Path,
