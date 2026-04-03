@@ -41,7 +41,7 @@ skill1_run3 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data
 skill1_run4 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-14-21\raw_frames_png"
 
 tic_tac = r"D:\foosball-skill-sequencing\data\derived\2026-02-12_17-54-24\raw_frames_png"
-ball_det_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration_base_DO-NOT-DELETE\ball_range_calibration_2026_02_12"
+ball_det_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib_detection_test\2026-02-12_17-01-08\raw_frames_png"
 
 # durchballern = r
 
@@ -52,7 +52,7 @@ ball_pos = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\da
 # ------------------------
 read_img_path = ball_det_test
 # test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\raw\\2026-02-12_19-14-21"
-test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\tests_26-04-02"
+test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib_detection_test\2026-02-12_17-01-08"
 
 
 

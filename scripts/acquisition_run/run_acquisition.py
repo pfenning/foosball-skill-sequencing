@@ -47,7 +47,7 @@ from foosball_skill_sequencing.acquisition.frame_grabber import FrameGrabber
 from foosball_skill_sequencing.posthoc_processing.commit_to_network import commit_run_with_png_conversion
 
 # offline CV
-from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision import LiveQcConfig
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.types import LiveQcConfig
 from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.run_cv_legacy import run_posthoc_qc
 
 # plotting
@@ -68,13 +68,13 @@ from foosball_skill_sequencing.common.data_layout import (
 )
 
 # metadata templates
-from foosball_skill_sequencing.metadata import (
+from foosball_skill_sequencing._metadata import (
     deploy_global_metadata_templates,
     deploy_session_metadata_template,
     deploy_skill_metadata_template,
     deploy_run_metadata_template,
 )
-from foosball_skill_sequencing.metadata.writers import find_repo_root
+from foosball_skill_sequencing._metadata.writers import find_repo_root
 
 
 # -----------------------
