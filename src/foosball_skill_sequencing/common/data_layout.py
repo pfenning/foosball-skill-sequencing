@@ -158,7 +158,7 @@ class RunLayout:
         _ensure_dir(self.raw_chunks_dir)
         _ensure_dir(self.derived_run_dir)
         _ensure_dir(self.rod_cv_logs_dir)
-        _ensure_dir(self.rod_cv_plots_dir)
+        # _ensure_dir(self.rod_cv_plots_dir)
         _ensure_dir(self.metadata_session_dir)
         _ensure_dir(self.metadata_skill_dir)
 

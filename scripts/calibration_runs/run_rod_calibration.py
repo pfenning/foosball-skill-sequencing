@@ -25,6 +25,7 @@ def main() -> int:
     ap.add_argument(
         "--source-dir",
         type=str,
+        required=True,
         default="data/calibration_base_DO-NOT-DELETE/rod_range_calibration_2026_02_12",
     )
     ap.add_argument("--camera-calib-id", type=str, default=None)

@@ -19,7 +19,7 @@ from external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.
 
 # ==== Einstellungen CV ====
 
-use_cam_on = True # False # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
+use_cam_on = False # False # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
 
 # Translations Mess Methode wählen (Kreuzkorrelation oder Yolo)
 use_corr_on = True  # wenn true muss auch corr_on true gesetzt werden, entsprechend für yolo
@@ -225,12 +225,14 @@ fps = 250
 # save_dir = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img" # TODO
 # save_dir_messpunkte = r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img_messpunkte" # TODO
 
-from foosball_skill_sequencing.v0_1_evtl_verwerfen._scripts.json_handler import runs_dir
+# from foosball_skill_sequencing.v0_1_evtl_verwerfen._scripts.json_handler import runs_dir
+#
+# save_dir = runs_dir / "img_saving" # path_img_saving
+# # save_dir = str(save_dir_path)
+# save_dir_messpunkte = runs_dir / "mess_saving" # path_meas_saving
+# # save_dir_messpunkte = str(save_dir_messpunkte_path)
 
-save_dir = runs_dir / "img_saving" # path_img_saving
-# save_dir = str(save_dir_path)
-save_dir_messpunkte = runs_dir / "mess_saving" # path_meas_saving
-# save_dir_messpunkte = str(save_dir_messpunkte_path)
+save_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\cv_test_ostern\raw\session_2026-02-12\skill_001\2026-02-12_16-56-59\raw_frames_png\frame_000000"
 
 
 frame = 0
@@ -861,7 +863,7 @@ if use_cam_on:
     cam.StopGrabbing()
 else:
     # bilder aus ordner laden
-    read_img(save_dir / "img_20260116_111115")
+    read_img(save_dir)  # / "img_20260116_111115")
     #read_img(r"C:\Users\schwerdtfeger\Desktop\Expertentrajektorien\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
 
 # bilder und messergebnisse speichern

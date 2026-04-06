@@ -39,14 +39,16 @@ class ActiveCalibrationPointer:
 
     camera_calib_id: Optional[str] = None
     rod_calib_id: Optional[str] = None
+    ball_calib_id: Optional[str] = None
+    world_scaling_id: Optional[str] = None
 
-
-def write_active_calibration_pointer(*, camera_calib_id: Optional[str] = None, rod_calib_id: Optional[str] = None) -> Path:
-    """Schreibt die Pointer-Datei.
-
-    Wichtig: überschreibt *nicht* blind vorhandene Keys, sondern merged.
-    Damit können Kamera- und Rod-Kalibrierung unabhängig aktualisiert werden.
-    """
+def write_active_calibration_pointer(
+    *,
+    camera_calib_id: Optional[str] = None,
+    rod_calib_id: Optional[str] = None,
+    ball_calib_id: Optional[str] = None,
+    world_scaling_id: Optional[str] = None,
+) -> Path:
     p = active_calibration_pointer_path()
     ensure_dir(p.parent)
 
@@ -59,35 +61,93 @@ def write_active_calibration_pointer(*, camera_calib_id: Optional[str] = None, r
 
     if camera_calib_id is not None:
         payload["camera_calib_id"] = str(camera_calib_id)
-        # legacy keys (optional) -> nicht mehr aktiv pflegen, aber tolerant lesen
         payload.pop("calib_id", None)
         payload.pop("active_calib_id", None)
 
     if rod_calib_id is not None:
         payload["rod_calib_id"] = str(rod_calib_id)
 
+    if ball_calib_id is not None:
+        payload["ball_calib_id"] = str(ball_calib_id)
+
+    if world_scaling_id is not None:
+        payload["world_scaling_id"] = str(world_scaling_id)
+
     p.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return p
 
+# def write_active_calibration_pointer(*, camera_calib_id: Optional[str] = None, rod_calib_id: Optional[str] = None) -> Path:
+#     """Schreibt die Pointer-Datei.
+#
+#     Wichtig: überschreibt *nicht* blind vorhandene Keys, sondern merged.
+#     Damit können Kamera- und Rod-Kalibrierung unabhängig aktualisiert werden.
+#     """
+#     p = active_calibration_pointer_path()
+#     ensure_dir(p.parent)
+#
+#     payload: dict = {}
+#     if p.exists():
+#         try:
+#             payload = json.loads(p.read_text(encoding="utf-8")) or {}
+#         except Exception:
+#             payload = {}
+#
+#     if camera_calib_id is not None:
+#         payload["camera_calib_id"] = str(camera_calib_id)
+#         # legacy keys (optional) -> nicht mehr aktiv pflegen, aber tolerant lesen
+#         payload.pop("calib_id", None)
+#         payload.pop("active_calib_id", None)
+#
+#     if rod_calib_id is not None:
+#         payload["rod_calib_id"] = str(rod_calib_id)
+#
+#     p.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+#     return p
+
 
 def read_active_calibration_pointer() -> Optional[ActiveCalibrationPointer]:
-    """Liest die aktive Kalibrierung aus der Pointer-Datei."""
     p = active_calibration_pointer_path()
     if not p.exists():
         return None
+
     payload = json.loads(p.read_text(encoding="utf-8"))
 
     cam = payload.get("camera_calib_id")
     if not cam:
         cam = payload.get("active_calib_id") or payload.get("calib_id")
-    rod = payload.get("rod_calib_id")
 
-    if not cam and not rod:
+    rod = payload.get("rod_calib_id")
+    ball = payload.get("ball_calib_id")
+    world = payload.get("world_scaling_id")
+
+    if not cam and not rod and not ball and not world:
         return None
+
     return ActiveCalibrationPointer(
         camera_calib_id=str(cam) if cam else None,
         rod_calib_id=str(rod) if rod else None,
+        ball_calib_id=str(ball) if ball else None,
+        world_scaling_id=str(world) if world else None,
     )
+
+# def read_active_calibration_pointer() -> Optional[ActiveCalibrationPointer]:
+#     """Liest die aktive Kalibrierung aus der Pointer-Datei."""
+#     p = active_calibration_pointer_path()
+#     if not p.exists():
+#         return None
+#     payload = json.loads(p.read_text(encoding="utf-8"))
+#
+#     cam = payload.get("camera_calib_id")
+#     if not cam:
+#         cam = payload.get("active_calib_id") or payload.get("calib_id")
+#     rod = payload.get("rod_calib_id")
+#
+#     if not cam and not rod:
+#         return None
+#     return ActiveCalibrationPointer(
+#         camera_calib_id=str(cam) if cam else None,
+#         rod_calib_id=str(rod) if rod else None,
+#     )
 
 
 def list_calibration_ids() -> List[str]:

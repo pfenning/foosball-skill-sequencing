@@ -87,7 +87,6 @@ _TZ = ZoneInfo("Europe/Berlin")
 def load_paths(paths_local_yaml: Path) -> tuple[Path, Path]:
     data = yaml.safe_load(paths_local_yaml.read_text(encoding="utf-8"))
     network_root = Path(data["network_data_path"]["raw_data_root"])
-    intermediate_storage = Path(data["intermediate_storage_path"]["raw_data_root"])  # TODO: Muss jetzt verarbeitet werden!! Mit skill-Ordner-Logik
     local_root = Path(data["intermediate_local_data_path"]["data_root"])
     return local_root, network_root
 
@@ -169,6 +168,14 @@ def _set_if_missing(d: dict, key: str, value) -> None:
     if key not in d or d[key] in ("", None):
         d[key] = value
 
+def str2bool(v):
+    if isinstance(v, bool):
+        return v
+    if v.lower() in ("true", "1", "yes", "y"):
+        return True
+    if v.lower() in ("false", "0", "no", "n"):
+        return False
+    raise argparse.ArgumentTypeError("Boolean value expected.")
 
 def update_skill_metadata_once(
     *,
@@ -291,9 +298,17 @@ def main() -> int:
 
     # offline CV options
     ap.add_argument("--skip-cv", action="store_true", help="Skip offline CV.")
-    ap.add_argument("--no-plot", action="store_true", help="Disable plots (plotting only).")
+    # ap.add_argument("--no-plot", action="store_true", help="Disable plots (plotting only).")
+    ap.add_argument("--no-plot", type=str2bool, nargs="?", const=True, default=True, help="Disable plotting.")
     ap.add_argument("--show-plots", action="store_true", help="Display plots inline in PyCharm SciView.")
     ap.add_argument("--open-pdf", action="store_true", help="Open generated QC PDF after plotting.")
+
+    ap.add_argument(
+        "--output-dir",
+        type=str,
+        default=None,
+        help="Optionaler Zielordner für posthoc CV/Plot-Outputs bei --process-existing.",
+    )
 
     args = ap.parse_args()
 
@@ -441,7 +456,7 @@ def main() -> int:
                 sample_n_frames=1,
                 sample_strategy="uniform",
                 write_json=False,
-                write_csv=True,
+                write_csv=not args.no_plot,
                 out_basename="qc_results_for_plotting",
             )
 
@@ -509,14 +524,19 @@ def main() -> int:
             sample_n_frames=1,
             sample_strategy="uniform",
             write_json=False,
-            write_csv=True,
+            write_csv=not args.no_plot,
             out_basename="qc_results_for_plotting",
         )
 
         print("[CV] starting offline CV pass on ALL frames ...")
-        qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
+        # qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
+        qc_output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else None
+        qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg, output_dir=qc_output_dir)
+
         print("[CV] done.")
 
+
+        # TODO: ACHTUNG: output_dir fehlt hier noch!! habe ich "missachtet" Stand 26-04-05
         if not args.no_plot:
             written = plot_qc_results_like_legacy(
                 run_dir=Path(run_dir),

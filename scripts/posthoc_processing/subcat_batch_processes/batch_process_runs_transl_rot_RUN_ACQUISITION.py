@@ -12,6 +12,8 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 import cv2  # type: ignore
 import numpy as np
 
+from pathlib import Path
+
 
 # -----------------------------------------------------------------------------
 # Path bootstrap
@@ -22,8 +24,16 @@ import numpy as np
 
 
 def _default_repo_root_from_file() -> Path:
-    return Path(__file__).resolve().parents[2]
+    return Path(__file__).resolve().parents[3]
 
+def _prepare_batch_imports(repo_root: Path) -> None:
+    repo_root = repo_root.resolve()
+    src_root = repo_root / "src"
+
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    if str(src_root) not in sys.path:
+        sys.path.insert(0, str(src_root))
 
 # -----------------------------------------------------------------------------
 # Generic helpers
@@ -369,6 +379,7 @@ def main() -> int:
     parser.add_argument(
         "root",
         type=Path,
+        # required=True,
         help=r'Pfad zur Session, z.B. "D:\data-backup\raw\session_2026-02-12"',
     )
     parser.add_argument(
@@ -431,6 +442,12 @@ def main() -> int:
     output_root = args.output_root.expanduser().resolve()
     repo_root = args.repo_root.expanduser().resolve()
 
+    _prepare_batch_imports(repo_root)
+
+    from scripts.posthoc_processing.subcat_batch_processes.state_space_creation import (
+        create_extended_unfiltered_state_space_for_run,
+    )
+
     run_script = args.run_script
     if not run_script.is_absolute():
         run_script = (repo_root / run_script).resolve()
@@ -469,7 +486,7 @@ def main() -> int:
         print("=" * 100, flush=True)
 
         try:
-            # 1) Bestehenden Legacy-CV-Lauf unverändert weiterverwenden
+            # 1) Legacy-CV direkt in target_run_dir schreiben
             if not args.skip_legacy:
                 print("  -> starte Legacy-CV", flush=True)
                 cmd = [
@@ -477,6 +494,8 @@ def main() -> int:
                     str(run_script),
                     "--process-existing",
                     str(run_dir),
+                    "--output-dir",
+                    str(target_run_dir),
                 ]
                 if args.no_legacy_plots:
                     cmd.append("--no-plot")
@@ -488,28 +507,24 @@ def main() -> int:
             else:
                 print("  -> Legacy-CV übersprungen (--skip-legacy)", flush=True)
 
-            # 2) Legacy-Ergebnisse in Zielordner spiegeln
-            legacy_out_dir = _resolve_legacy_output_dir(
-                repo_root=repo_root,
-                run_dir=run_dir,
-                input_root=input_root,
-                legacy_source_root=legacy_source_root,
-            )
-            if legacy_out_dir is not None and legacy_out_dir.exists():
-                print(f"  -> kopiere Legacy-Ergebnisse aus: {legacy_out_dir}", flush=True)
-                _copytree_contents(legacy_out_dir, target_run_dir)
-                print("  -> Kopieren der Legacy-Ergebnisse abgeschlossen", flush=True)
-            else:
-                print(f"  -> WARNUNG: Legacy output directory not found for copy step: {legacy_out_dir}", flush=True)
-
-            # 3) Separate Ball-CSV zusätzlich in denselben Zielordner schreiben
-            ball_csv_path = target_run_dir / args.ball_csv_name
+            # 2) Separate Ball-CSV zusätzlich in denselben Zielordner schreiben
+            ball_csv_path = target_run_dir / f"{run_dir.name}_{args.ball_csv_name}"
             run_ball_detection_for_run(
                 repo_root=repo_root,
                 run_dir=run_dir,
                 output_csv=ball_csv_path,
                 device=str(args.device),
             )
+
+            # 3) EXTENDED state-space erzeugen
+            extended_csv = create_extended_unfiltered_state_space_for_run(
+                repo_root=repo_root,
+                run_dir=run_dir,
+                ball_csv_name=args.ball_csv_name,
+                output_dir=target_run_dir,
+            )
+            print(f"  -> EXTENDED state-space CSV erstellt: {extended_csv}", flush=True)
+
             print(f"[DONE {idx}/{len(run_dirs)}] {rel}", flush=True)
 
         except Exception as e:

@@ -43,6 +43,8 @@ skill1_run4 = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data
 tic_tac = r"D:\foosball-skill-sequencing\data\derived\2026-02-12_17-54-24\raw_frames_png"
 ball_det_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib_detection_test\2026-02-12_17-01-08\raw_frames_png"
 
+cv_test_ostern = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\cv_test_ostern\raw_frames_png"
+
 # durchballern = r
 
 img_name = "2026-02-12_12-18-54_min_ballTopLeft"
@@ -50,7 +52,7 @@ img_name = "2026-02-12_12-18-54_min_ballTopLeft"
 ball_pos = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\calibration_base\\"+img_name+"\\raw_frames_png"
 
 # ------------------------
-read_img_path = ball_det_test
+read_img_path = cv_test_ostern
 # test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\raw\\2026-02-12_19-14-21"
 test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib_detection_test\2026-02-12_17-01-08"
 
@@ -65,7 +67,7 @@ test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\d
 use_cam_on = False # True  # nimmt neue bilder über die kamera auf, wenn false: verwendet gespeicherte bilder
 
 
-yolo_on = True  # False
+yolo_on = False  # False
 plot_with_yolo = False
 if yolo_on:
     # show_ball_pos = True  # BB von allen Bällen anzeigen
@@ -1353,7 +1355,8 @@ out_dir = Path(test_ball_path)  # e.g. ...\data\raw\2026-02-12_17-01-08
 out_dir.mkdir(parents=True, exist_ok=True)
 
 # 3) Write "ALL-IN-ONE per frame" CSV (the new target artifact)
-frame_log_path = out_dir / "ball_detection.csv"
+if yolo_on: frame_log_path = out_dir / "ball_detection.csv"
+else: frame_log_path = Path(read_img_path) / "cv_legacy.csv"
 if frame_log_rows:
     with frame_log_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(frame_log_rows[0].keys()))
