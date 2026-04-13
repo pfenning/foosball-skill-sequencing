@@ -1,0 +1,1 @@
+# verschiedene DMP-Param finden, um das Optimumg zu finden aus min notwendige weights und gutem fit!

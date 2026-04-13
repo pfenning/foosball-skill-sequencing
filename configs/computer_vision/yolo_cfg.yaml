@@ -1,6 +1,7 @@
 object_detection:
   model: "yolov11"
-  checkpoint: "utilities/system_interfaces/foosball/detection_models/Yolo11n_V3.pt"
+  checkpoint: "utilities/system_interfaces/foosball/detection_models/Yolo11n_V3_improved.pt"
+#  checkpoint: "utilities/system_interfaces/foosball/detection_models/Yolo11n_V3.pt"
   object_classes: [0, 1]
   objects:
     0:

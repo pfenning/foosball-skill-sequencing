@@ -5,7 +5,8 @@ from scipy.signal import savgol_filter
 from pathlib import Path
 
 # Pfad zur Kalman-Klasse
-from src.external.Robust_NDPs_IsaacSim.utilities.models.kalman_filter import KalmanFilter
+from external.Robust_NDPs_IsaacSim.utilities.models.kalman_filter import KalmanFilter
+# from src.external.Robust_NDPs_IsaacSim.utilities.models.kalman_filter import KalmanFilter
 
 # ---------------------------
 # 1. Konfiguration
@@ -21,9 +22,10 @@ K_VAR = 0.01
 S_WINDOW = 21  # Empfehlung: 7 bis 15
 S_POLY = 3  # Polynomgrad (2 oder 3 ist ideal)
 
-INPUT_CSV = r"D:\tests\Frequenzanalyse\tic_tac\2026-02-12_17-54-24\frequenz_test\Mappe1.csv"
+INPUT_CSV = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\tests_26-04-10_filter\\skill_004\\2026-02-12_17-19-22\\2026-02-12_17-19-22_state_space_EXTENDED_UNFILTERED.csv"
 
-OUTPUT_CSV = Path("D:\\tests\\Frequenzanalyse\\tic_tac\\2026-02-12_17-54-24\\frequenz_test\\Hybrid_KF-SavGol_k-eta-"+str(K_ETA)+"_k-var-"+str(K_VAR)+"_sg-wind-"+str(S_WINDOW)+"_sg-poly-"+str(S_POLY)+".csv")
+OUTPUT_CSV = Path("C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\tests_26-04-10_filter\\skill_004\\2026-02-12_17-19-22\\2026-02-12_17-19-22_state_space_FILTERED_DERIVED.csv")
+# Hybrid_KF-SavGol_k-eta-"+str(K_ETA)+"_k-var-"+str(K_VAR)+"_sg-wind-"+str(S_WINDOW)+"_sg-poly-"+str(S_POLY)+".csv")
 
 
 

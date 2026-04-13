@@ -1,0 +1,12 @@
+object_detection:
+  model: "yolov11"
+  checkpoint: "utilities/system_interfaces/foosball/detection_models/Yolo11n_V3.pt"
+#  checkpoint: "utilities/system_interfaces/foosball/detection_models/Yolo11n_V3.pt"
+  object_classes: [0, 1]
+  objects:
+    0:
+      name: "marker"
+    1:
+      name: "ball"
+  save_results: true
+  save_path: "C:/Users/pfenning/PycharmProjects/foosball-skill-sequencing/data/yolo_try"

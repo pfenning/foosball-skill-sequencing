@@ -226,6 +226,7 @@ def _load_ball_detection(ball_csv: Path) -> list[dict[str, Any]]:
 def _load_rod_log(rod_csv: Path) -> dict[int, dict[str, Any]]:
     rows = _read_csv_rows(rod_csv)
     by_frame: dict[int, dict[str, Any]] = {}
+
     for row in rows:
         # Unterstütze beide möglichen Header-Varianten.
         frame_key = "frame_idx" if "frame_idx" in row else "frame_index_global"
@@ -234,28 +235,44 @@ def _load_rod_log(rod_csv: Path) -> dict[int, dict[str, Any]]:
 
         y_px_key = "y_trans_px"
         y_mm_key = "y_trans_mm"
-        angle_key_candidates = (
-            "angle_combined_unwrapped_deg",
-            "angle_combined_deg_unwrapped",
-            "angle_combined_deg",
-        )
-        angle_key = None
-        for cand in angle_key_candidates:
+
+        # Wrapped angle
+        angle_deg_key = None
+        for cand in ("angle_combined_deg",):
             if cand in row:
-                angle_key = cand
+                angle_deg_key = cand
                 break
-        if angle_key is None:
+
+        # Unwrapped angle
+        angle_unwrapped_key = None
+        for cand in ("angle_combined_unwrapped_deg", "angle_combined_deg_unwrapped"):
+            if cand in row:
+                angle_unwrapped_key = cand
+                break
+
+        # Es muss mindestens eine Winkelspalte vorhanden sein
+        if angle_deg_key is None and angle_unwrapped_key is None:
             raise KeyError(
                 f"No combined angle column found in {rod_csv}. "
-                f"Expected one of {angle_key_candidates}, got columns: {list(row.keys())}"
+                f"Expected one of "
+                f"('angle_combined_deg', 'angle_combined_unwrapped_deg', 'angle_combined_deg_unwrapped'), "
+                f"got columns: {list(row.keys())}"
             )
 
         frame_idx = _to_int(row[frame_key])
+
+        angle_deg = _to_float_or_nan(row.get(angle_deg_key)) if angle_deg_key is not None else float("nan")
+        angle_unwrapped = (
+            _to_float_or_nan(row.get(angle_unwrapped_key)) if angle_unwrapped_key is not None else float("nan")
+        )
+
         by_frame[frame_idx] = {
             "y_trans_px": _to_float_or_nan(row.get(y_px_key)),
             "y_trans_mm": _to_float_or_nan(row.get(y_mm_key)),
-            "angle_combined_unwrapped_deg": _to_float_or_nan(row.get(angle_key)),
+            "angle_combined_deg": angle_deg,
+            "angle_combined_unwrapped_deg": angle_unwrapped,
         }
+
     return by_frame
 
 
@@ -356,10 +373,12 @@ def create_extended_unfiltered_state_space_for_run(
             if rod_frame is None:
                 row[f"{rod_name}_y_trans_px"] = float("nan")
                 row[f"{rod_name}_y_trans_mm"] = float("nan")
+                row[f"{rod_name}_angle_combined_deg"] = float("nan")
                 row[f"{rod_name}_angle_combined_unwrapped_deg"] = float("nan")
             else:
                 row[f"{rod_name}_y_trans_px"] = rod_frame["y_trans_px"]
                 row[f"{rod_name}_y_trans_mm"] = rod_frame["y_trans_mm"]
+                row[f"{rod_name}_angle_combined_deg"] = rod_frame["angle_combined_deg"]
                 row[f"{rod_name}_angle_combined_unwrapped_deg"] = rod_frame["angle_combined_unwrapped_deg"]
 
         out_rows.append(row)
@@ -375,15 +394,19 @@ def create_extended_unfiltered_state_space_for_run(
         "ball_y_mm",
         "bar_3_b_y_trans_px",
         "bar_3_b_y_trans_mm",
+        "bar_3_b_angle_combined_deg",
         "bar_3_b_angle_combined_unwrapped_deg",
         "bar_5_b_y_trans_px",
         "bar_5_b_y_trans_mm",
+        "bar_5_b_angle_combined_deg",
         "bar_5_b_angle_combined_unwrapped_deg",
         "bar_2_b_y_trans_px",
         "bar_2_b_y_trans_mm",
+        "bar_2_b_angle_combined_deg",
         "bar_2_b_angle_combined_unwrapped_deg",
         "bar_1_b_y_trans_px",
         "bar_1_b_y_trans_mm",
+        "bar_1_b_angle_combined_deg",
         "bar_1_b_angle_combined_unwrapped_deg",
     ]
 

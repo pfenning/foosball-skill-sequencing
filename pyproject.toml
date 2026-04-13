@@ -16,6 +16,7 @@ dependencies = [
     "imageio-ffmpeg>=0.6.0",
     "lxml>=6.0.2",
     "matplotlib>=3.10.8",
+    "notebook>=7.5.5",
     "numpy<1.27.0",
     "opencv-python>=4.11.0.86",
     "opencv-python-headless>=4.11.0.86",

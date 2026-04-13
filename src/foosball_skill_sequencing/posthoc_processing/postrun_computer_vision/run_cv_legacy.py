@@ -383,7 +383,10 @@ def iter_frames_from_raw_chunks(
     # 1) total_frames bestimmen
     total_frames = 0
     for cp in chunk_paths:
-        arr = np.load(cp, mmap_mode="r" if mmap else None, allow_pickle=False)
+        try:  #         # arr = np.load(cp, mmap_mode="r" if mmap else None, allow_pickle=False)
+            arr = np.load(cp, mmap_mode="r" if mmap else None, allow_pickle=False)
+        except ValueError:
+            arr = np.load(cp, allow_pickle=True)
         if arr.ndim != 3:
             raise ValueError(f"Chunk has unexpected shape {arr.shape} in {cp} (expected (N,H,W))")
         total_frames += int(arr.shape[0])

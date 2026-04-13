@@ -2,29 +2,36 @@ import cv2
 import os
 from glob import glob
 
-input_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10\raw_frames_png"
-output_file = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-12_19-01-10\output_250fps.mp4"
+input_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_027\pngs\2026-02-12_19-51-13\raw_frames_png"
+output_file = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_027\pngs\2026-02-12_19-51-13\skill_027_2026-02-12_19-51-13_video.mp4"
 
 fps = 250
 
-# Dateien sortieren
 images = sorted(glob(os.path.join(input_dir, "*.png")))
+if not images:
+    raise ValueError("Keine PNG-Bilder gefunden.")
 
-# Erstes Bild laden für Dimension
 frame = cv2.imread(images[0], cv2.IMREAD_GRAYSCALE)
+if frame is None:
+    raise ValueError("Erstes Bild konnte nicht geladen werden.")
+
 height, width = frame.shape
 
-# VideoWriter initialisieren
 fourcc = cv2.VideoWriter_fourcc(*'mp4v')
 video = cv2.VideoWriter(output_file, fourcc, fps, (width, height), isColor=False)
 
+if not video.isOpened():
+    raise RuntimeError("VideoWriter konnte nicht geöffnet werden.")
+
 for img_path in images:
     frame = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
-    frame_bgr = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
-    video.write(frame_bgr)
+    if frame is None:
+        print(f"Warnung: Bild konnte nicht geladen werden: {img_path}")
+        continue
+    video.write(frame)
 
 video.release()
-
+print("Video gespeichert:", output_file)
 
 # import argparse
 # from pathlib import Path
