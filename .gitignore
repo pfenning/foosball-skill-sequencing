@@ -28,3 +28,4 @@ experts_DO_NOT_PUBLISH.yaml
 metadata_DO_NOT_PUBLISH.py
 
 /artifacts/OLD_calibrations/
+/src/foosball_skill_sequencing/tests/

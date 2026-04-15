@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 import argparse
 from pathlib import Path
@@ -105,15 +104,15 @@ def main() -> int:
         output_csv=None,
     )
 
-    plot_paths = plot_filter_results(
-        filtered_csv=output_csv,
-        save_dir=output_csv.parent,
-        show=not args.no_show,
-    )
+    # plot_paths = plot_filter_results(
+    #     filtered_csv=output_csv,
+    #     save_dir=output_csv.parent,
+    #     show=not args.no_show,
+    # )
 
     print(f"Gefilterte CSV gespeichert: {output_csv}")
-    for p in plot_paths:
-        print(f"Plot gespeichert: {p}")
+    # for p in plot_paths:
+    #     print(f"Plot gespeichert: {p}")
 
     return 0
 

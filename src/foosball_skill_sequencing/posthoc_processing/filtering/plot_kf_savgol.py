@@ -60,12 +60,12 @@ def plot_filter_results(
                 label="unfiltered",
             )
 
-        if kf_col in df.columns:
-            ax.plot(
-                time_s,
-                _to_numeric_series(df[kf_col]).to_numpy(dtype=float),
-                label="kalman",
-            )
+        # if kf_col in df.columns:
+        #     ax.plot(
+        #         time_s,
+        #         _to_numeric_series(df[kf_col]).to_numpy(dtype=float),
+        #         label="kalman",
+        #     )
 
         if col in df.columns:
             ax.plot(

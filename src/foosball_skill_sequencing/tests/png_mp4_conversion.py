@@ -11,8 +11,10 @@ import numpy as np
 # ============================================================
 # KONFIGURATION
 # ============================================================
-ROOT = Path(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen")   # z. B. data/video_gen
-SKILLS = ["skill_004", "skill_007", "skill_009", "skill_024", "skill_025", "skill_027"]
+# ROOT = Path(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen")   # z. B. data/video_gen
+ROOT = Path(r"D:\data-backup_Kopie\raw\session_2026-02-12")   # z. B. data/video_gen
+# SKILLS = ["skill_004", "skill_007", "skill_009", "skill_024", "skill_025", "skill_027"]
+SKILLS = ["skill_001", "skill_002", "skill_005", "skill_006", "skill_010", "skill_018", "skill_019", "skill_021", "skill_023", "skill_026"] #, "skill_025", "skill_027"]
 
 # Name des Unterordners, in dem die .npy-Chunks pro Run liegen
 # Beispiel: .../skill_006/<run_id>/raw_frames_npy
@@ -21,6 +23,7 @@ NPY_CHUNK_DIRNAME = "raw_chunks"
 # Ausgabeordner für PNGs und MP4
 PNG_DIRNAME = "png_frames"
 VIDEO_DIRNAME = "videos"
+VIDEO_OUTPUT_ROOT = Path(r"D:\data-backup_Kopie\videos")
 
 FPS = 250
 VIDEO_CODEC = "mp4v"   # alternativ z. B. "avc1"
@@ -203,11 +206,84 @@ def create_mp4_from_pngs(
     finally:
         writer.release()
 
+def create_mp4_directly_from_chunks(
+    npy_dir: Path,
+    video_path: Path,
+    fps: int = 250,
+    grayscale: bool = True,
+) -> int:
+    """
+    Liest alle .npy-Chunks eines Runs und schreibt die Frames direkt in ein MP4,
+    ohne PNG-Zwischenspeicherung.
+
+    Rückgabe:
+        Anzahl der geschriebenen Frames
+    """
+    npy_files = list(iter_npy_files_sorted(npy_dir))
+    if not npy_files:
+        print(f"[WARN] Keine .npy-Dateien gefunden in: {npy_dir}")
+        return 0
+
+    writer = None
+    written_frames = 0
+
+    try:
+        for npy_file in npy_files:
+            chunk = np.load(npy_file, allow_pickle=False)
+            frames = extract_frames_from_chunk(chunk)
+
+            for frame in frames:
+                frame_u8 = normalize_to_uint8(frame)
+
+                if frame_u8.ndim == 2:
+                    out_frame = frame_u8
+
+                elif frame_u8.ndim == 3:
+                    if frame_u8.shape[-1] == 4:
+                        out_frame = frame_u8[:, :, :3]
+                    else:
+                        out_frame = frame_u8
+                else:
+                    raise ValueError(f"Unerwartete Frame-Form: {frame_u8.shape}")
+
+                if writer is None:
+                    height, width = out_frame.shape[:2]
+                    fourcc = cv2.VideoWriter_fourcc(*VIDEO_CODEC)
+                    writer = cv2.VideoWriter(
+                        str(video_path),
+                        fourcc,
+                        fps,
+                        (width, height),
+                        isColor=not grayscale,
+                    )
+
+                    if not writer.isOpened():
+                        raise RuntimeError(f"VideoWriter konnte nicht geöffnet werden: {video_path}")
+
+                # OpenCV erwartet bei isColor=False ein 2D-Array
+                # und bei isColor=True ein 3D-Array mit 3 Kanälen.
+                if grayscale:
+                    if out_frame.ndim == 3:
+                        out_frame = cv2.cvtColor(out_frame, cv2.COLOR_BGR2GRAY)
+                else:
+                    if out_frame.ndim == 2:
+                        out_frame = cv2.cvtColor(out_frame, cv2.COLOR_GRAY2BGR)
+
+                writer.write(out_frame)
+                written_frames += 1
+
+    finally:
+        if writer is not None:
+            writer.release()
+
+    return written_frames
 
 # ============================================================
 # HAUPTLOGIK
 # ============================================================
 def main() -> None:
+    VIDEO_OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
+
     for skill in SKILLS:
         skill_dir = ROOT / skill
 
@@ -229,34 +305,97 @@ def main() -> None:
                 print(f"[WARN] NPY-Chunk-Ordner fehlt: {npy_dir}")
                 continue
 
-            png_dir = run_dir / PNG_DIRNAME
-            video_dir = run_dir / VIDEO_DIRNAME
-            video_dir.mkdir(parents=True, exist_ok=True)
-
-            video_path = video_dir / f"{skill}_{run_id}.mp4"
+            video_path = VIDEO_OUTPUT_ROOT / f"{skill}_{run_id}.mp4"
 
             print(f"\n[INFO] Verarbeite {skill} / {run_id}")
 
-            png_paths = save_png_frames_from_chunks(
+            num_frames = create_mp4_directly_from_chunks(
                 npy_dir=npy_dir,
-                png_dir=png_dir,
-                skill=skill,
-                run_id=run_id,
-            )
-
-            print(f"[INFO] {len(png_paths)} PNGs geschrieben nach: {png_dir}")
-
-            create_mp4_from_pngs(
-                png_paths=png_paths,
                 video_path=video_path,
                 fps=FPS,
                 grayscale=IS_GRAYSCALE,
             )
 
+            print(f"[INFO] {num_frames} Frames direkt ins Video geschrieben")
             print(f"[INFO] Video geschrieben: {video_path}")
 
     print("\nFertig.")
 
+#
+#
+# def main() -> None:
+#     for skill in SKILLS:
+#         skill_dir = ROOT / skill
+#
+#         if not skill_dir.exists():
+#             print(f"[WARN] Skill-Ordner nicht gefunden: {skill_dir}")
+#             continue
+#
+#         run_dirs = sorted([p for p in skill_dir.iterdir() if p.is_dir()])
+#
+#         if not run_dirs:
+#             print(f"[WARN] Keine Run-Ordner gefunden in: {skill_dir}")
+#             continue
+#
+#         for run_dir in run_dirs:
+#             run_id = run_dir.name
+#             npy_dir = run_dir / NPY_CHUNK_DIRNAME
+#
+#             if not npy_dir.exists():
+#                 print(f"[WARN] NPY-Chunk-Ordner fehlt: {npy_dir}")
+#                 continue
+#
+#             # png_dir = run_dir / PNG_DIRNAME
+#             # video_dir = run_dir / VIDEO_DIRNAME
+#             # video_dir.mkdir(parents=True, exist_ok=True)
+#             #
+#             # video_path = video_dir / f"{skill}_{run_id}.mp4"
+#
+#             skill_video_dir = VIDEO_OUTPUT_ROOT / skill
+#             skill_video_dir.mkdir(parents=True, exist_ok=True)
+#             video_path = skill_video_dir / f"{skill}_{run_id}.mp4"
+#
+#             print(f"\n[INFO] Verarbeite {skill} / {run_id}")
+#
+#             # video_dir = run_dir / VIDEO_DIRNAME
+#             # video_dir.mkdir(parents=True, exist_ok=True)
+#             #
+#             # video_path = video_dir / f"{skill}_{run_id}.mp4"
+#             VIDEO_OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
+#             video_path = VIDEO_OUTPUT_ROOT / f"{skill}_{run_id}.mp4"
+#
+#             print(f"\n[INFO] Verarbeite {skill} / {run_id}")
+#
+#             num_frames = create_mp4_directly_from_chunks(
+#                 npy_dir=npy_dir,
+#                 video_path=video_path,
+#                 fps=FPS,
+#                 grayscale=IS_GRAYSCALE,
+#             )
+#
+#             print(f"[INFO] {num_frames} Frames direkt ins Video geschrieben")
+#             print(f"[INFO] Video geschrieben: {video_path}")
+#
+#             # png_paths = save_png_frames_from_chunks(
+#             #     npy_dir=npy_dir,
+#             #     png_dir=png_dir,
+#             #     skill=skill,
+#             #     run_id=run_id,
+#             # )
+#             #
+#             # print(f"[INFO] {len(png_paths)} PNGs geschrieben nach: {png_dir}")
+#             #
+#             # create_mp4_from_pngs(
+#             #     png_paths=png_paths,
+#             #     video_path=video_path,
+#             #     fps=FPS,
+#             #     grayscale=IS_GRAYSCALE,
+#             # )
+#             #
+#             # print(f"[INFO] Video geschrieben: {video_path}")
+#
+#     print("\nFertig.")
+#
 
 if __name__ == "__main__":
     main()

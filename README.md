@@ -1,4 +1,8 @@
+# Foosball-Skill-Sequencing
+Aufgabe beschreiben, was genau ist die Rolle vom Repo/dem Code in der Aufgabe?
 # Ordnerstruktur
+# Ausführungsanweisungen (wie man neue Session startet)
+     * Pfade erstetzen zB
 
 
 ## NICHT MEHR AKTUELL:
