@@ -3,96 +3,19 @@
   <component name="NewModuleRootManager">
     <content url="file://C:/IsaacSim/exts">
       <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.core" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.proximity_sensor" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.quadruped" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.range_sensor" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.range_sensor.examples" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.range_sensor.ui" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.robot_assembler" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.robot_benchmark" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.robot_description_editor" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.ros2_bridge" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.ros2_bridge.robot_description" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.scene_blox" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.sensor" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.surface_gripper" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.surface_gripper.ui" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.synthetic_recorder" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.tests" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.tf_viewer" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.throttling" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.ui" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.ui_template" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.universal_robots" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.utils" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.version" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.vscode" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.wheeled_robots" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.wheeled_robots.ui" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.window.about" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.kit.loop-isaac" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.kit.property.isaac" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.pip.cloud" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.pip.cloud/pip_prebundle" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.pip.compute" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.pip.compute/pip_prebundle" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.replicator.isaac" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.usd.schema.isaac" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.exporter.urdf" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.exporter.urdf/pip_prebundle" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.app.selector" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.app.setup" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.articulation_inspector" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.asset_browser" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.assets_check" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.benchmark.services" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.benchmark_environments" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.benchmarks" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.block_world" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.camera_inspector" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.cloner" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.common_includes" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.conveyor" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.conveyor.ui" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.core_archive" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.core_archive/pip_prebundle" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.core_nodes" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.cortex" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.cortex.sample_behaviors" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.debug_draw" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.doctest" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.dofbot" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.dynamic_control" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.examples" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.examples_nodes" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.extension_templates" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.franka" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.gain_tuner" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.gym" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.import_wizard" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.jupyter_notebook" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.kit" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.lula" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.lula/pip_prebundle" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.lula_test_widget" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.manipulators" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.manipulators.ui" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.menu" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.merge_mesh" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.ml_archive" isTestSource="false" />
       <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.ml_archive/pip_prebundle" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.motion_generation" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.nucleus" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.occupancy_map" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.occupancy_map.ui" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.physics_inspector" isTestSource="false" />
-      <sourceFolder url="file://C:/IsaacSim/exts/omni.isaac.physics_utilities" isTestSource="false" />
     </content>
     <content url="file://$MODULE_DIR$">
-      <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/src/_history" />
     </content>
-    <orderEntry type="jdk" jdkName="Python 3.10 virtualenv at C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\.venv_isaac_sim (2)" jdkType="Python SDK" />
+    <orderEntry type="jdk" jdkName="Python 3.10 (3)" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>
 </module>
