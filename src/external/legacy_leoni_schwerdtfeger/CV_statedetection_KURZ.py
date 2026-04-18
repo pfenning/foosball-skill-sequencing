@@ -86,15 +86,15 @@ show_all_balls = False # BB von allen Bällen anzeigen
 img_list_on = True # liste aller Bilder
 if img_list_on:
     img_list = []
-save_img = True # wenn true muss auch img_list_on true sein
-save_img_messpunkte = False # speichert zusätzlich jedes bild mit auslesepunkten des rotationsmarkers
+save_img = False #True # wenn true muss auch img_list_on true sein
+save_img_messpunkte = True #False # speichert zusätzlich jedes bild mit auslesepunkten des rotationsmarkers
 if save_img_messpunkte:
     img_messpunkte_list = []
 save_img_in_loop = False # Bilder direkt im grabbing-Loop speichern (nicht in liste zwischenspeichern)
 img_counter = 0
 
 # Live Video mit Markierung der Auslesepunlte des Gray-Codes
-show_messpunkte_img_on = True  # kostet ca 0.5 ms
+show_messpunkte_img_on = False # True  # kostet ca 0.5 ms
 
 # Zeigt Auschnitt des Barcodes, der zur bestimmung der Phase verwendet wird
 show_barcode_on = False
@@ -129,13 +129,14 @@ stangen_namen_arr = ["Keeper_W",
 # Messwerte für CSV
 messwerte_namen_arr = [#"angle_true",
                        "angle_mess",
+                        "angle_mess_corr"
                        #"angle_vernier",
                        "angle_gray",
                        "angle_gray_cut",
                        #"phase_1",
                        #"phase_2",
                        "trans_mess",
-                       #"translation_corr",
+                       "translation_corr",
                        "translation_corr_interpoliert",
                        "time"]
 
@@ -194,9 +195,23 @@ map1, map2 = cv2.initUndistortRectifyMap(mtx, dist, None, camera_mtx, (w, h),
                                          cv2.CV_32FC1)  # cv2.CV_32FC1 -> map 1 & 2 -> x, y Koordinaten in float 32 -> für kombination mit Homographie
 
 # Homographie
-H = np.array([[ 9.81229410e-01,  5.62657710e-03, -2.72841422e+00],
-              [-5.95571347e-03,  1.00104667e+00,  4.07303666e-01],
-              [-1.49578889e-05,  4.19580693e-06,  1.00000000e+00]], dtype=np.float64)
+H = np.array([
+    [
+      1.0103852289008366,
+      0.0161868116458774,
+      -13.812522390606574
+    ],
+    [
+      -0.0045825379981012755,
+      1.0181429659739276,
+      -0.477196752828265
+    ],
+    [
+      -5.334735737021273e-06,
+      2.1828727271772883e-05,
+      1.0
+    ]
+  ], dtype=np.float64)
 #H = np.array([[1.02245593e+00, 1.88124298e-02, -1.56993272e+01],
 #              [1.85308898e-03, 1.02371112e+00, -4.03306145e+00],
 #              [2.25162696e-06, 2.43380579e-05, 1.00000000e+00]], dtype=np.float64)
@@ -232,8 +247,9 @@ fps = 250
 # save_dir_messpunkte = runs_dir / "mess_saving" # path_meas_saving
 # # save_dir_messpunkte = str(save_dir_messpunkte_path)
 
-save_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\cv_test_ostern\raw\session_2026-02-12\skill_001\2026-02-12_16-56-59\raw_frames_png\frame_000000"
-
+# save_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\cv_test_ostern\raw\session_2026-02-12\skill_001\2026-02-12_16-56-59\raw_frames_png\frame_000000"save_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\cv_test_ostern\raw\session_2026-02-12\skill_001\2026-02-12_16-56-59\raw_frames_png\frame_000000"
+save_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_007\pngs\2026-02-12_19-32-32\raw_frames_png"
+save_dir_messpunkte =  r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_007\pngs\2026-02-12_19-32-32"
 
 frame = 0
 t_last = time.perf_counter()
@@ -560,8 +576,8 @@ def run_cv(img, timestamp_img):
     # T_s = get_T_s(img)
     # x_lines = pick_lines_cv2(img, 5)  # n anzahl zu wählender linien # x position der stangen auswählen
     # points = pick_points(img, 4)
-    H = get_H(img)
-    print(H)
+    # H = get_H(img)
+    # print(H)
 
     img_plot_messpunkte_gray = np.array([[]])
     if show_messpunkte_img_on:
@@ -891,7 +907,7 @@ if plot_on:
     plt.show()
 
 if save_messergebnisse and plot_on:
-    speichere_stangen_messwerte("Keeper_W", messwerte_stangen, messwerte_namen_arr) # TODO für die angegebene stangen werden daten in csv datei gespeichert
+    speichere_stangen_messwerte("Offense_B", messwerte_stangen, messwerte_namen_arr) # TODO für die angegebene stangen werden daten in csv datei gespeichert
 # "Keeper_B":1,
 #             "Defense_B":2,
 #             "Offense_W":3,

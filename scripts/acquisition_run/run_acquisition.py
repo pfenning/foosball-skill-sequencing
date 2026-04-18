@@ -47,7 +47,7 @@ from foosball_skill_sequencing.acquisition.frame_grabber import FrameGrabber
 from foosball_skill_sequencing.posthoc_processing.commit_to_network import commit_run_with_png_conversion
 
 # offline CV
-from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.types import LiveQcConfig
+from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.qc_types import LiveQcConfig
 from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.run_cv_legacy import run_posthoc_qc
 
 # plotting

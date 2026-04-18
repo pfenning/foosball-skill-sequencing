@@ -41,6 +41,17 @@ class RodFrameQc:
     angle_gray_cut_corr_deg: float
     phase_corrected_deg: float
 
+@dataclass(frozen=True)
+class NEWRodFrameQc:
+    rod_index: int  # entspricht x_lines Reihenfolge
+    frame_index_global: int  # index über den gesamten run
+    corr_pos_int: float  # translation peak (px), subpixel Korrelationspeak (Translation) # pos_int = argmax(corr) (+delta) mit delta=Parabelinterpolation
+    y_trans_px: float  # pos_int + o_c
+    y_trans_mm: float  # y_trans in mm umgerechnet
+    angle_combined_deg: float
+    angle_comb_unwrapped: float
+    angle_comb_calib: float
+    angle_comb_calib_unwrapped: float
 
 @dataclass(frozen=True)
 class RodSummaryQc:

@@ -51,11 +51,12 @@ img_name = "2026-02-12_12-18-54_min_ballTopLeft"
 
 ball_pos = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\calibration_base\\"+img_name+"\\raw_frames_png"
 
+rot_test = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_007\pngs\2026-02-12_19-32-32\raw_frames_png"
 # ------------------------
-read_img_path = cv_test_ostern
+read_img_path = rot_test
 # test_ball_path = r"C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\data\\raw\\2026-02-12_19-14-21"
-test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib_detection_test\2026-02-12_17-01-08"
-
+# test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calib_detection_test\2026-02-12_17-01-08"
+test_ball_path = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_007\pngs\2026-02-12_19-32-32"
 
 
 # ----------------------------
@@ -131,7 +132,7 @@ save_img_in_loop = False  # Bilder direkt im grabbing-Loop speichern (nicht in l
 
 # === Fenster öffnen während run/Auswertung danach ===
 # Live Video mit Markierung der Auslesepunlte des Gray-Codes
-show_messpunkte_img_on = True  # kostet ca 0.5 ms
+show_messpunkte_img_on = False #True  # kostet ca 0.5 ms
 # Zeigt Auschnitt des Barcodes, der zur bestimmung der Phase verwendet wird
 show_barcode_on = False
 
@@ -703,6 +704,8 @@ def systematic_shift_correction_cos(shift, f):
     # corrected = shift_mod + 0.3 * math.cos(2 * np.pi * f * shift_mod * f + 1)  # Korrektur des Systematischen fehlers der DFT
     corrected = shift_mod + 0.3 * math.cos(2 * np.pi * f * shift_mod + 1)  # Korrektur des Systematischen fehlers der DFT
     return corrected
+
+
 
 # Phasenverschiebung über DFT bestimmen
 # wenn Pixelbreite w von Muster (breite ein weißer und ein schwarzer streifen) bekannt -> f = 1/w

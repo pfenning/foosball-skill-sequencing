@@ -235,6 +235,8 @@ def _circular_midpoint_deg(a_deg: float, b_deg: float) -> float:
     return float(np.mod(ang, 360.0))
 
 
+
+
 def _get_next_rod_calib_id() -> str:
     import datetime as _dt
     stamp = _dt.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -343,7 +345,7 @@ def _estimate_rod_state_from_image(
         mode=mode,
         o_c=float(params.o_c),
     )
-    angle_deg = _extract_angle_deg_from_dbg_or_outputs(dbg=dbg, outputs=outputs)
+    angle_deg = _extract_angle_deg_from_dbg_or_outputs(dbg=dbg, outputs=outputs)  #"angle_combined_deg_raw","angle_combined_deg","angle_gray_deg_raw","angle_gray_deg",
     return float(y_px), float(angle_deg)
 
 
@@ -524,6 +526,9 @@ def run_rod_range_calibration(
             "rod_max_with_min_max.png",
         ],
     }
+
+
+
 #
 #
 # from __future__ import annotations

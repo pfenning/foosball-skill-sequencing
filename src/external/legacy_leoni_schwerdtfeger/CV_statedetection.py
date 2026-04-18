@@ -90,7 +90,7 @@ show_all_balls = False # BB von allen Bällen anzeigen
 img_list_on = True # liste aller Bilder
 if img_list_on:
     img_list = []
-save_img = True # wenn true muss auch img_list_on true sein
+save_img = False # True # wenn true muss auch img_list_on true sein
 save_img_messpunkte = False # speichert zusätzlich jedes bild mit auslesepunkten des rotationsmarkers
 if save_img_messpunkte:
     img_messpunkte_list = []
@@ -98,7 +98,7 @@ save_img_in_loop = False # Bilder direkt im grabbing-Loop speichern (nicht in li
 img_counter = 0
 
 # Live Video mit Markierung der Auslesepunlte des Gray-Codes
-show_messpunkte_img_on = True  # kostet ca 0.5 ms #TODO
+show_messpunkte_img_on = False #True  # kostet ca 0.5 ms #TODO
 
 # Zeigt Auschnitt des Barcodes, der zur bestimmung der Phase verwendet wird
 show_barcode_on = False
@@ -155,7 +155,7 @@ ref_marker = np.array(
      18.875, 22.75, 31.5, 51.5, 78.625, 85.5, 89.5, 89.25, 89.875, 90.25, 89.75, 88., 82., 57., 28.5, 27., 38.375])
 
 # X-Position der einzelnen Stangen (Mittelline der Stange) Reihenfolge wie stangen_namen_arr
-x_lines = [ 138,  466,  798, 1130, 1296] # [132, 466, 800, 1128, 1296]
+x_lines = [137,469,801,1133,1299] # [132, 466, 800, 1128, 1296]
 
 line_width = 10 # breite über die gemittelt wird (zur bestimmung der pixelreihe entlang stangenmitte)
 
@@ -202,9 +202,23 @@ map1, map2 = cv2.initUndistortRectifyMap(mtx,
                                          cv2.CV_32FC1)  # cv2.CV_32FC1 -> map 1 & 2 -> x, y Koordinaten in float 32 -> für kombination mit Homographie
 
 # Homographie
-H = np.array([[ 9.81229410e-01,  5.62657710e-03, -2.72841422e+00],
-              [-5.95571347e-03,  1.00104667e+00,  4.07303666e-01],
-              [-1.49578889e-05,  4.19580693e-06,  1.00000000e+00]], dtype=np.float64)
+H = np.array([
+    [
+      1.0103852289008366,
+      0.0161868116458774,
+      -13.812522390606574
+    ],
+    [
+      -0.0045825379981012755,
+      1.0181429659739276,
+      -0.477196752828265
+    ],
+    [
+      -5.334735737021273e-06,
+      2.1828727271772883e-05,
+      1.0
+    ]
+  ], dtype=np.float64)
 #H = np.array([[1.02245593e+00, 1.88124298e-02, -1.56993272e+01],
 #              [1.85308898e-03, 1.02371112e+00, -4.03306145e+00],
 #              [2.25162696e-06, 2.43380579e-05, 1.00000000e+00]], dtype=np.float64)
@@ -230,8 +244,12 @@ else:
 # ==== Konfiguration Kamera ====
 
 fps = 250
-save_dir = r""# r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\test_cv\2026-02-02_09-46-28\img" # r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\cv_auswertung\img" #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img" # TODO
-save_dir_messpunkte = r""# r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\test_cv\2026-02-02_09-46-28\img\messpunkte" # r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\cv_auswertung\img_messpunkte" # r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte" # TODO
+# save_dir = r""# r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\test_cv\2026-02-02_09-46-28\img" # r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\cv_auswertung\img" #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img" # TODO
+# save_dir_messpunkte = r""# r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\test_cv\2026-02-02_09-46-28\img\messpunkte" # r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\cv_auswertung\img_messpunkte" # r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\Expertentrajektorien\img_messpunkte" # TODO
+save_dir = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_007\pngs\2026-02-12_17-44-31\raw_frames_png"
+save_dir_messpunkte =  r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\video_gen\skill_007\pngs\2026-02-12_17-44-31\raw_frames_png"
+
+
 frame = 0
 t_last = time.perf_counter()
 
@@ -889,7 +907,7 @@ def main():
         cam.StopGrabbing()
     else:
         # bilder aus ordner laden
-        read_img(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28\raw_frames_png"  ) #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
+        read_img(save_dir ) #r"C:\Users\pfenning\PycharmProjects\legacy_Schwerdtfeger\img\img_20251215_164146") # TODO ordner in dem bilder gespeichert sind
         # read_img(r"\\data\\scratch_nobackup\\Postfächer\\Studierende\\pfenning\\foosball-skill-sequencing\\data\\raw\\runs\\2026-02-02_09-31-48\\raw_frames_png")
 
     # bilder und messergebnisse speichern
