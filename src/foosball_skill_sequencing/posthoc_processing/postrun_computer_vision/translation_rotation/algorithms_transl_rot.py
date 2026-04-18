@@ -8,18 +8,6 @@ from typing import Optional, Dict, Any, List, Union, Iterable, Tuple
 import numpy as np
 
 
-# ======================
-#   Unwrap helper
-# ======================
-
-def unwrap_deg(prev_wrapped: float, prev_unwrapped: float, curr_wrapped: float) -> float:
-    """
-    Unwrap wrapped angles in degrees (assumed [0,360)) into a continuous signal.
-    Uses minimal-delta step mapped to [-180, 180).
-    """
-    delta = curr_wrapped - prev_wrapped
-    delta = (delta + 180.0) % 360.0 - 180.0
-    return prev_unwrapped + delta
 
 
 # ======================
@@ -28,13 +16,22 @@ def unwrap_deg(prev_wrapped: float, prev_unwrapped: float, curr_wrapped: float) 
 
 class PerRodPerFrame_Recorder:
     """
-    CSV-Recorder: schreibt pro Rod×Frame genau eine Zeile.
-    Unterstützt flaches Schema (keine verschachtelten Dicts/Listen).
+    Sie schreibt pro Rod eine CSV-Datei
+     --> der Recorder schreibt für jedes Frame eine Zeile in eine CSV
 
-    Zusätzlich: hält Unwrap-State (persistent über Frames) für mehrere Winkelsignale.
+
+     DAS WIRD FÜRS UNWRAPPING BENUTZT!!!
     """
 
     def __init__(self, path: Union[str, Path], header: Iterable[str]):
+        """
+        Ausgabepfad wird gesetzt,
+        Ordner wird bei Bedarf angelegt
+        CSV-Datei wird mit append-Modus "a" geöffnet
+        ein DictWriter wird vorbereitet
+        :param path:
+        :param header:
+        """
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.header = list(header)
@@ -50,8 +47,10 @@ class PerRodPerFrame_Recorder:
         if self.path.stat().st_size == 0:
             self._w.writeheader()
 
+
     def unwrap_angle(self, key: str, angle_wrapped_deg: float) -> float:
         """
+            WIRD NUR HIER SPÄTER BENUTZT!!
         Stateful unwrap: keeps continuity over time for this rod (recorder instance).
         key: separates states per signal, e.g. "combined", "gray_corr", "gray_cut_corr".
         """
@@ -62,9 +61,19 @@ class PerRodPerFrame_Recorder:
             return a
 
         prev_wrapped, prev_unwrapped = self._unwrap_state[key]
-        out = unwrap_deg(prev_wrapped, prev_unwrapped, a)
+
+        """
+        Unwrap wrapped angles in degrees (assumed [0,360)) into a continuous signal.
+        Uses minimal-delta step mapped to [-180, 180).
+        """
+        delta = a - prev_wrapped
+        delta = (delta + 180.0) % 360.0 - 180.0
+        out = prev_unwrapped + delta
+
         self._unwrap_state[key] = (a, float(out))
         return float(out)
+
+
 
     def log(self, row: Dict[str, Any]) -> None:
         # fehlende Felder auffüllen, extra Felder ignorieren
@@ -83,7 +92,7 @@ class PerRodPerFrame_Recorder:
     def __exit__(self, exc_type, exc, tb):
         self.close()
 
-
+# TODO: warum muss ich das hier schreiben? Wird das nicht durch "RodFrameQc" vorgegeben?
 CV_LOG_HEADER = [
     "run_id",
     "frame_idx",
@@ -92,30 +101,45 @@ CV_LOG_HEADER = [
 
     # outputs
     "y_trans_px",
-    "y_trans_mm",
-    "angle_combined_deg",
-    "angle_combined_unwrapped_deg",
-    "angle_gray_corr_deg",
-    "angle_gray_corr_unwrapped_deg",
-    "angle_gray_cut_corr_deg",
-    "angle_gray_cut_corr_unwrapped_deg",
-    "phase_corrected_deg",
+    # "y_trans_mm",
+    "gray_code",
+    "angle_gray",
+    "gray_code_cut",
+    "angle_gray_cut",
+    "phase_scaled",
+    "phase_corrected",
+    "angle_combined",
+    "angle_comb_unwrapped",
+    "angle_zero_calib",
+    "angle_comb_calib",
+    "angle_comb_calib_unwrapped",
 
-    # timing (ns)
-    "t_roi_line_mean_ns",
-    "t_translation_corr_ns",
-    "t_gray_threshold_bits_ns",
-    "t_phase_patch_dft_ns",
-    "t_fusion_ns",
-    "t_total_estimate_fn_ns",
+    #
+    # ALTE VERSION
+    # "angle_combined_deg",
+    # "angle_combined_unwrapped_deg",
+    # "angle_gray_corr_deg",
+    # "angle_gray_corr_unwrapped_deg",
+    # "angle_gray_cut_corr_deg",
+    # "angle_gray_cut_corr_unwrapped_deg",
+    # "phase_corrected_deg",
 
-    # key QC indicators (optional but useful)
-    "corr_peak",
-    "corr_peak_ratio",
-    "corr_width",
-    "bit_margin_min",
-    "dft_amp",
-    "did_sector_shift",
+# TODO: timing wieder rein nehmen...aber durchdachter
+    # # timing (ns)
+    # "t_roi_line_mean_ns",
+    # "t_translation_corr_ns",
+    # "t_gray_threshold_bits_ns",
+    # "t_phase_patch_dft_ns",
+    # "t_fusion_ns",
+    # "t_total_estimate_fn_ns",
+    #
+    # # key QC indicators (optional but useful)
+    # "corr_peak",
+    # "corr_peak_ratio",
+    # "corr_width",
+    # "bit_margin_min",
+    # "dft_amp",
+    # "did_sector_shift",
 ]
 
 
@@ -133,68 +157,76 @@ def _to_py(v: Any) -> Any:
 # ======================
 #   Translation px -> mm
 # ======================
+#
+# @dataclass(frozen=True)
+# class RodYCalibration:
+#     """
+#     Lineare Umrechnung y_px -> y_mm pro Stange.
+#     Du misst zwei Punkte im Bild (px) und am realen System (mm).
+#     """
+#     y_min_px: float
+#     y_max_px: float
+#     y_min_mm: float
+#     y_max_mm: float
+#
+#     @property
+#     def mm_per_px(self) -> float:
+#         denom = (self.y_max_px - self.y_min_px)
+#         if abs(denom) < 1e-9:
+#             raise ValueError("Invalid rod calibration: y_max_px == y_min_px")
+#         return (self.y_max_mm - self.y_min_mm) / denom
+#
+#     def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
+#         """
+#         y_mm = y_min_mm + (y_px - y_min_px) * mm_per_px
+#         clamp=True: auf [min,max] mm begrenzen (physikalischer Freiraum).
+#         """
+#         y_mm = self.y_min_mm + (float(y_px) - self.y_min_px) * self.mm_per_px
+#         if not clamp:
+#             return float(y_mm)
+#         lo, hi = (self.y_min_mm, self.y_max_mm) if self.y_min_mm <= self.y_max_mm else (self.y_max_mm, self.y_min_mm)
+#         return float(np.clip(y_mm, lo, hi))
 
-@dataclass(frozen=True)
-class RodYCalibration:
-    """
-    Lineare Umrechnung y_px -> y_mm pro Stange.
-    Du misst zwei Punkte im Bild (px) und am realen System (mm).
-    """
-    y_min_px: float
-    y_max_px: float
-    y_min_mm: float
-    y_max_mm: float
 
-    @property
-    def mm_per_px(self) -> float:
-        denom = (self.y_max_px - self.y_min_px)
-        if abs(denom) < 1e-9:
-            raise ValueError("Invalid rod calibration: y_max_px == y_min_px")
-        return (self.y_max_mm - self.y_min_mm) / denom
-
-    def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
-        """
-        y_mm = y_min_mm + (y_px - y_min_px) * mm_per_px
-        clamp=True: auf [min,max] mm begrenzen (physikalischer Freiraum).
-        """
-        y_mm = self.y_min_mm + (float(y_px) - self.y_min_px) * self.mm_per_px
-        if not clamp:
-            return float(y_mm)
-        lo, hi = (self.y_min_mm, self.y_max_mm) if self.y_min_mm <= self.y_max_mm else (self.y_max_mm, self.y_min_mm)
-        return float(np.clip(y_mm, lo, hi))
+# @dataclass(frozen=True)
+# class YMmCalibrationPerRod:
+#     """Mapping rod_index -> RodYCalibration"""
+#     rods: Dict[int, RodYCalibration]
+#
+#     def get(self, rod_index: int) -> RodYCalibration:
+#         if rod_index not in self.rods:
+#             raise KeyError(f"Missing y_mm calibration for rod_index={rod_index}")
+#         return self.rods[rod_index]
 
 
-@dataclass(frozen=True)
-class YMmCalibrationPerRod:
-    """Mapping rod_index -> RodYCalibration"""
-    rods: Dict[int, RodYCalibration]
 
-    def get(self, rod_index: int) -> RodYCalibration:
-        if rod_index not in self.rods:
-            raise KeyError(f"Missing y_mm calibration for rod_index={rod_index}")
-        return self.rods[rod_index]
 
 
 # ======================
 #   Rotation zero offset
 # ======================
 
+# TODO: Kann man das noch vereinfachen?? Mit Sicherheit!!
+
 @dataclass(frozen=True)
 class RodAngleZeroCalibration:
     """
-    Nullwinkel-Offset pro Stange.
+    -- Nullwinkel-Offset pro Stange ANWENDEN!!!
     angle_zero_deg ist der gemessene absolute Winkel (deg) im Zustand "Figuren zeigen nach unten".
     Später: angle_out = (angle_measured - angle_zero_deg) mod 360
     """
     angle_zero_deg: float
 
     def apply_calib(self, angle_deg: float) -> float:
-        print(f"[DBG] angle_zero_deg={self.angle_zero_deg}")
+        # print(f"[DBG] angle_zero_deg={self.angle_zero_deg}")
         return float(np.mod(float(angle_deg) - float(self.angle_zero_deg), 360.0))
 
 
 @dataclass(frozen=True)
 class AngleZeroPerRod:
+    """
+    HOLT den ZeroWinkel für einen bestimmten Index!
+    """
     rods: Dict[int, RodAngleZeroCalibration]
 
     def get(self, rod_index: int) -> RodAngleZeroCalibration:
@@ -207,6 +239,8 @@ class AngleZeroPerRod:
 #   CV params
 # ======================
 
+# TODO: warum hier "QcCvParams" und dann noch in qc_types.py "LiveQcConfig"??
+# Alle möglichen Parameter aus der Config!
 @dataclass(frozen=True)
 class QcCvParams:
     # --- Translation (Korrelation)
@@ -229,6 +263,9 @@ class QcCvParams:
     phase_shift: float = 3.7197203970856743
     dft_correction_amp: float = 0.3
     dft_correction_phase: float = 1.0
+
+
+
 
 
 # ======================
@@ -431,6 +468,7 @@ def phase_of_main_frequency(
 # Leonis Funktion
 def combine_angle_gray_phase_v4(
     gray_code: int,
+    rod_index: int,
     phase_shift_meas: float,
     *,
     params: QcCvParams,
@@ -458,37 +496,38 @@ def combine_angle_gray_phase_v4(
         !! ALLES ÜBERNOMMEN OHNE JEGLICHE ÄNDERUNGEN !!
 
     :param gray_code:
+    :param rod_index:
     :param phase_shift_meas:  gemessene Phase aus DFT
     :param params:
     :param return_cv_logging:
     :return:
     """
     # 1) Gray-Code kürzen: # definiert, in welchem 45° Winkel sich marker befindet
-    print(f"gray_code: {gray_code}")
+    if rod_index==1: print(f"gray_code: {gray_code}")
     gray_code_cut = int(gray_code >> 2)  # Die letzten 2 Bits werden entfernt: --> 3 bit Graycode
-    print(f"gray_code_cut: {gray_code_cut}")
+    if rod_index==1: print(f"gray_code_cut: {gray_code_cut}")
 
     # 2) Gray-Code codieren
     angle_gray_cut = decode_graycode(gray_code_cut) / (2 ** params.n_b) * 360.0   # Skalierung: absolute Winkelposition aus dem REDUZIERTEN Graycode! (höheres Bit abgeschnitten)
-    print(f"angle_gray_cut: {angle_gray_cut}")
+    if rod_index==1: print(f"angle_gray_cut: {angle_gray_cut}")
     angle_gray = decode_graycode(gray_code) / (2 ** params.n_ph) * 360.0  # Skalierung: absolute Winkelposition aus dem VOLLST. Graycode!
-    print(f"angle_gray: {angle_gray}")
+    if rod_index==1: print(f"angle_gray: {angle_gray}")
 
     # 3) Phase korrigieren
     phase_shift = phase_shift_meas + params.phase_shift  # korrektur der Phase um globalen Offset
-    print(f"phase_shift: {phase_shift}")
+    if rod_index==1: print(f"phase_shift: {phase_shift}")
     phase_wrapped = wrap_to(phase_shift, -8.0, 8.0)  # wrap auf gewünschten wertebereich
-    print(f"phase_wrapped: {phase_wrapped}")
+    if rod_index==1: print(f"phase_wrapped: {phase_wrapped}")
     phase_scaled = phase_wrapped / 8.0 * 45.0 / 2.0  # skalierung auf Winkel, feine Unterteilung INNERHALB des Sektors
-    print(f"phase_scaled: {phase_scaled}")
+    if rod_index==1: print(f"phase_scaled: {phase_scaled}")
 
     # 4) Fusion
     correction_term = phase_scaled + (360.0 - angle_gray_cut) - (360.0 - angle_gray)  # Korrektur falls winkel 45 grad zu groß ist
-    print(f"correction_term: {correction_term}")
+    if rod_index==1: print(f"correction_term: {correction_term}")
     angle_combined = phase_scaled + (360.0 - angle_gray_cut)  # Grober Sektor plus Phasen-Feinkorrektur.
-    print(f"angle_combined: {angle_combined}")
+    if rod_index==1: print(f"angle_combined: {angle_combined}")
     phase_corrected = phase_scaled
-    print(f"phase_corrected: {phase_corrected}")
+    if rod_index==1: print(f"phase_corrected: {phase_corrected}")
 
     did_sector_shift = False  # Flag für mich
 
@@ -505,7 +544,7 @@ def combine_angle_gray_phase_v4(
         did_sector_shift = True
 
     out = (float(angle_combined), float(phase_corrected), float(angle_gray_cut), float(angle_gray))
-    print(f"out: {out}")
+    if rod_index==1: print(f"out: {out}")
 
     # if not return_cv_logging:
     #     return out
@@ -545,8 +584,8 @@ def estimate_translation_and_rotation(
     ref_marker: np.ndarray,
     rod_index: int,
     params: QcCvParams,
-    y_trans_hint: float = 0.0,
-    y_mm_calib: Optional[YMmCalibrationPerRod] = None,
+    # y_trans_hint: float = 0.0,
+    # y_mm_calib: Optional[YMmCalibrationPerRod] = None,
     angle_zero_calib: Optional[AngleZeroPerRod] = None,
     clamp_mm: bool = True,
     return_cv_logging: bool = True,
@@ -621,8 +660,9 @@ def estimate_translation_and_rotation(
         # pos = Integer Position des Markers (ganzzahliges Maximum der Korrelation)
         # pos_int = subpixelgenaue Position (subpixelgenaue Position)
         # corr = vollständiger Korrelationsvektor
-    y_trans = pos_int + float(params.o_c)  # die geschätzte vertikale Lage der Stange im Bild.
 
+    y_trans = pos_int + float(params.o_c)  # die geschätzte vertikale Lage der Stange im Bild.
+    print(f"[DEBUG] pos: {pos}, pos_int: {pos_int}, y_trans: {y_trans}")
     # used_y_trans_hint = False
     # # y_trans_hint wird uaf 0.0 gesetzt
     # if y_trans_hint and abs(float(y_trans_hint)) > 1e-6:
@@ -633,12 +673,14 @@ def estimate_translation_and_rotation(
     #     t_corr1 = time.perf_counter_ns()
 
     # px -> mm (optional)
+    # y_trans_mm = None
+    # if y_mm_calib is not None:
+    #     rod_cal = y_mm_calib.get(int(rod_index))
+    #     y_trans_mm = rod_cal.px_to_mm(y_trans, clamp=clamp_mm)
+    # y_trans_mm_out = float(y_trans_mm) if y_trans_mm is not None else float("nan")
+    # px -> mm deaktiviert
     y_trans_mm = None
-    if y_mm_calib is not None:
-        rod_cal = y_mm_calib.get(int(rod_index))
-        y_trans_mm = rod_cal.px_to_mm(y_trans, clamp=clamp_mm)
-    y_trans_mm_out = float(y_trans_mm) if y_trans_mm is not None else float("nan")
-
+    y_trans_mm_out = float("nan")
 
     #------------------------------------------------------------------
     # correlation QC
@@ -775,8 +817,39 @@ def estimate_translation_and_rotation(
     #     t_fuse0 = time.perf_counter_ns()
 
     (angle_combined, phase_corrected, angle_gray_cut, angle_gray), fuse_dbg = combine_angle_gray_phase_v4(
-        gray_code, float(phase_shift_meas), params=params, return_cv_logging=True
+        gray_code, rod_index, float(phase_shift_meas), params=params, return_cv_logging=True,
     )
+    if rod_index==1:
+        angle_gray_cut_corr = 360.0 - angle_gray_cut
+        angle_gray_corr = 360.0 - angle_gray
+
+        print("\n[PHASE DEBUG]")
+        print(f"rod_index              = {rod_index}")
+        print(f"gray_code              = {gray_code}")
+        print(f"gray_code_cut          = {fuse_dbg['gray_code_cut']}")
+        print(f"angle_gray             = {angle_gray}")
+        print(f"angle_gray_cut         = {angle_gray_cut}")
+        print(f"angle_gray_corr        = {angle_gray_corr}")
+        print(f"angle_gray_cut_corr    = {angle_gray_cut_corr}")
+        print(f"phase_shift_meas       = {phase_shift_meas}")
+        print(f"phase_shift            = {fuse_dbg['phase_shift']}")
+        print(f"phase_wrapped          = {fuse_dbg['phase_wrapped']}")
+        print(f"phase_scaled           = {fuse_dbg['phase_scaled']}")
+        print(f"correction_term        = {fuse_dbg['correction_term']}")
+        print(f"did_sector_shift       = {fuse_dbg['did_sector_shift']}")
+        print(f"angle_combined_raw     = {angle_combined}")
+
+        phase_only_component = angle_combined - angle_gray_cut_corr
+        print(f"angle_combined - (360-angle_gray_cut) = {phase_only_component}")
+
+        if angle_zero_calib is not None:
+            a0 = angle_zero_calib.get(int(rod_index))
+            angle_comb_calib_test = a0.apply_calib(float(angle_combined))
+            angle_gray_only_calib_test = a0.apply_calib(float(angle_gray_corr))
+
+            print(f"angle_comb_calib_test  = {angle_comb_calib_test}")
+            print(f"angle_gray_only_calib  = {angle_gray_only_calib_test}")
+            print(f"Diff zw beidem  = {angle_comb_calib_test - angle_gray_only_calib_test}")
 
     # Umdrehung der Winkelrichtung
     angle_gray_corr = 360.0 - angle_gray
@@ -788,10 +861,11 @@ def estimate_translation_and_rotation(
     outputs = (
         float(pos_int),
         float(angle_combined),
-        float(angle_gray_corr),
-        float(angle_gray_cut_corr),
+        # float(angle_gray_corr),
+        # float(angle_gray_cut_corr),
         float(phase_corrected),
-        float(y_trans_mm_out),
+        float(y_trans),  # NEU: pixel-Wert!!
+        # float(y_trans_mm_out), VORHER
     )
 
     # if return_cv_logging:
@@ -815,7 +889,7 @@ def estimate_translation_and_rotation(
         "pos": int(pos),
         "pos_int": float(pos_int),
         "y_trans": float(y_trans),
-        "y_trans_mm": float(y_trans_mm) if y_trans_mm is not None else None,
+        # "y_trans_mm": float(y_trans_mm) if y_trans_mm is not None else None,
         # "clamp_mm": bool(clamp_mm),
         # "o_c": float(params.o_c),
         # "used_y_trans_hint": bool(used_y_trans_hint),
@@ -911,8 +985,8 @@ def estimate_and_log(
     ref_marker: np.ndarray,
     rod_index: int,
     params: QcCvParams,
-    y_trans_hint: float = 0.0,
-    y_mm_calib: Optional[YMmCalibrationPerRod] = None,
+    # y_trans_hint: float = 0.0,
+    # y_mm_calib: Optional[YMmCalibrationPerRod] = None,
     angle_zero_calib: Optional[AngleZeroPerRod] = None,
 ): ## -> Tuple[float, float, float, float, float, float]:
     """
@@ -920,6 +994,8 @@ def estimate_and_log(
     Unwrapping passiert hier, weil:
       - hier pro Rod ein persistenter Recorder existiert
       - outputs bereits Nullwinkel-korrigiert sind
+
+    Werte werden hier einfach nur durchgereicht!
     """
     outputs, dbg = estimate_translation_and_rotation(
         img_gray,
@@ -928,8 +1004,8 @@ def estimate_and_log(
         ref_marker=ref_marker,
         rod_index=rod_index,
         params=params,
-        y_trans_hint=y_trans_hint,
-        y_mm_calib=y_mm_calib,
+        # y_trans_hint=y_trans_hint,
+        # y_mm_calib=y_mm_calib,
         angle_zero_calib=angle_zero_calib,
         clamp_mm=True,
         return_cv_logging=True,
@@ -940,13 +1016,13 @@ def estimate_and_log(
 
 
     # outputs: (pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm)
-    pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm = outputs
+    pos_int_px, angle_combined, phase_corrected, y_trans_px = outputs  # TODO: hab ich auf 4 gelürzt
 
     # --- CALIB (per rods)
     if angle_zero_calib is not None:
         a0 = angle_zero_calib.get(int(rod_index))
         angle_comb_calib = a0.apply_calib(float(angle_combined))  ## hier werden die Kalibrierungen von angle_combined abgezogen!
-        print(f"[ANGLE_COMB_CALIB]: {angle_comb_calib}")
+        if rod_index == 1: print(f"[ANGLE_COMB_CALIB]: {angle_comb_calib}")
     else:
         angle_comb_calib = float(angle_combined)
         # angle_gray_corr_calib = a0.apply_calib(float(angle_gray_corr))
@@ -956,8 +1032,9 @@ def estimate_and_log(
     angle_comb_unwrapped = recorder.unwrap_angle("combined_raw", float(angle_combined))
     angle_comb_calib_unwrapped = recorder.unwrap_angle("combined_calib", float(angle_comb_calib))
 
-    print(f"[ANGLE_COMB_UNWRAPPED]: {angle_comb_unwrapped}")
-    print(f"[ANGLE_COMB_CALIB_UNWRAPPED]: {angle_comb_calib_unwrapped}")
+    if rod_index == 1:
+        print(f"[ANGLE_COMB_UNWRAPPED]: {angle_comb_unwrapped}")
+        print(f"[ANGLE_COMB_CALIB_UNWRAPPED]: {angle_comb_calib_unwrapped}")
 
 
         # angle_gray_corr_unwrapped = recorder.unwrap_angle("gray_corr", float(angle_gray_corr))
@@ -1021,6 +1098,7 @@ def estimate_and_log(
 
     try:
         recorder.log(row)
+        # return outputs
         return outputs, row
     except Exception as e:
         print(f"[ERROR] estimate_and_log rod={rod_index} frame={frame_idx}: {e}")

@@ -13,7 +13,7 @@ import numpy as np
 import cv2  # type: ignore
 
 from .io import get_arrays_dir, load_calibration_arrays, read_active_calibration_id
-from .qc_types import LiveQcConfig, LiveQcResult, NEWRodFrameQc, RodFrameQc, RodSummaryQc
+from .qc_types import LiveQcConfig, LiveQcResult, RodFrameQc
 
 from foosball_skill_sequencing.common.data_layout import infer_layout_from_run_dir
 from foosball_skill_sequencing.common.registry import read_active_calibration_pointer
@@ -23,7 +23,7 @@ from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.transl
     estimate_and_log,
     PerRodPerFrame_Recorder,
     CV_LOG_HEADER,
-    YMmCalibrationPerRod,
+    # YMmCalibrationPerRod,
     AngleZeroPerRod,
     RodAngleZeroCalibration,
 )
@@ -48,32 +48,33 @@ _FIXED_ROD_INDEX_TO_BAR_NAME: Dict[int, str] = {
 #   Helpers
 # -----------------------
 
+#   Quatsch, sowas benutze ich sowieso nicht
+#
+# def _summarize_per_rod(per_frame: List[RodFrameQc], n_rods: int) -> List[RodSummaryQc]:
+#     out: List[RodSummaryQc] = []
+#     for r in range(n_rods):
+#         vals_r = [x for x in per_frame if x.rod_index == r]
+#         if not vals_r:
+#             out.append(RodSummaryQc(r, 0, float("nan"), float("nan"), float("nan"), float("nan")))
+#             continue
+#
+#         y_px = np.array([v.y_trans_px for v in vals_r], dtype=np.float32)
+#         a = np.array([v.angle_combined_deg for v in vals_r], dtype=np.float32)
+#
+#         out.append(
+#             RodSummaryQc(
+#                 rod_index=r,
+#                 n=int(len(vals_r)),
+#                 y_trans_median_px=float(np.median(y_px)),
+#                 y_trans_std_px=float(np.std(y_px)),
+#                 angle_median_deg=float(np.median(a)),
+#                 angle_std_deg=float(np.std(a)),
+#             )
+#         )
+#     return out
 
-def _summarize_per_rod(per_frame: List[RodFrameQc], n_rods: int) -> List[RodSummaryQc]:
-    out: List[RodSummaryQc] = []
-    for r in range(n_rods):
-        vals_r = [x for x in per_frame if x.rod_index == r]
-        if not vals_r:
-            out.append(RodSummaryQc(r, 0, float("nan"), float("nan"), float("nan"), float("nan")))
-            continue
 
-        y_px = np.array([v.y_trans_px for v in vals_r], dtype=np.float32)
-        a = np.array([v.angle_combined_deg for v in vals_r], dtype=np.float32)
-
-        out.append(
-            RodSummaryQc(
-                rod_index=r,
-                n=int(len(vals_r)),
-                y_trans_median_px=float(np.median(y_px)),
-                y_trans_std_px=float(np.std(y_px)),
-                angle_median_deg=float(np.median(a)),
-                angle_std_deg=float(np.std(a)),
-            )
-        )
-    return out
-
-
-def _open_per_rod_recorders(log_dir: Path, n_rods: int, run_id: str) -> Dict[int, PerRodPerFrame_Recorder]:
+def _open_per_rod_recorders(log_dir: Path, n_rods: int, run_id: str):  # -> Dict[int, PerRodPerFrame_Recorder]:
     log_dir.mkdir(parents=True, exist_ok=True)
     recs: Dict[int, PerRodPerFrame_Recorder] = {}
     for r in range(n_rods):
@@ -90,42 +91,17 @@ def _write_qc_csv(path: Path, per_frame: List[RodFrameQc]) -> None:
         w.writerow(
             [
                 "rod_index",
-                "frame_index_global",
-                "corr_pos_int_px",
+                "frame_index",
                 "y_trans_px",
-                "y_trans_mm",
-                "angle_combined_deg",
-                "angle_gray_corr_deg",
-                "angle_gray_cut_corr_deg",
-                "phase_corrected_deg",
-            ]
-        )
-        for r in per_frame:
-            w.writerow(
-                [
-                    r.rod_index,
-                    r.frame_index_global,
-                    f"{r.corr_pos_int:.6f}",
-                    f"{r.y_trans_px:.6f}",
-                    f"{r.y_trans_mm:.6f}" if np.isfinite(r.y_trans_mm) else "nan",
-                    f"{r.angle_combined_deg:.6f}",
-                    f"{r.angle_gray_corr_deg:.6f}",
-                    f"{r.angle_gray_cut_corr_deg:.6f}",
-                    f"{r.phase_corrected_deg:.6f}",
-                ]
-            )
-def _write_qc_csv_NEW(path: Path, per_frame: List[NEWRodFrameQc]) -> None:
-    with path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(
-            [
-                "rod_index",
-                "frame_index_global",
-                "corr_pos_int_px",
-                "y_trans_px",
-                "y_trans_mm",
-                "angle_combined_deg",
-                "angle_comb_unwrapped",
+                "gray_code",
+                "angle_gray",
+                "gray_code_cut",
+                "angle_gray_cut",
+                "phase_scaled",
+                "phase_corrected",
+                "angle_combined",
+                "angle_combined_unwrapped",
+                "angle_zero_calib",
                 "angle_comb_calib",
                 "angle_comb_calib_unwrapped",
             ]
@@ -134,16 +110,22 @@ def _write_qc_csv_NEW(path: Path, per_frame: List[NEWRodFrameQc]) -> None:
             w.writerow(
                 [
                     r.rod_index,
-                    r.frame_index_global,
-                    f"{r.corr_pos_int:.6f}",
+                    r.frame_index,
                     f"{r.y_trans_px:.6f}",
-                    f"{r.y_trans_mm:.6f}" if np.isfinite(r.y_trans_mm) else "nan",
-                    f"{r.angle_combined_deg:.6f}",
+                    f"{r.gray_code:.6f}",
+                    f"{r.angle_gray:.6f}",
+                    f"{r.gray_code_cut:.6f}",
+                    f"{r.angle_gray_cut:.6f}",
+                    f"{r.phase_scaled:.6f}",
+                    f"{r.phase_corrected:.6f}",
+                    f"{r.angle_combined:.6f}",
                     f"{r.angle_comb_unwrapped:.6f}",
+                    f"{r.angle_zero_calib:.6f}",
                     f"{r.angle_comb_calib:.6f}",
                     f"{r.angle_comb_calib_unwrapped:.6f}",
                 ]
             )
+
 
 
 def _decode_name_array(arr: np.ndarray) -> List[str]:
@@ -282,6 +264,7 @@ def _build_angle_zero_calibration_from_active_rod_calibration(
     artifacts_root: Path,
     rod_calib_id: str,
 ) -> AngleZeroPerRod:
+
     rc_arrays_dir = artifacts_root / "calibrations" / str(rod_calib_id) / "arrays"
     if not rc_arrays_dir.exists():
         raise FileNotFoundError(f"Missing rod calibration arrays dir: {rc_arrays_dir}")
@@ -560,6 +543,7 @@ def run_posthoc_qc(
         y_mm_calib = None
         angle_zero_calib = None
 
+    y_mm_calib=None
 
 ###############################
     # ---------- Iterate ALL frames ----------
@@ -591,7 +575,7 @@ def run_posthoc_qc(
             frame_gray = frame_cal.astype(np.float32)
 
             for r in range(n_rods):
-                outputs = estimate_and_log(
+                outputs, row = estimate_and_log(
                     recs[r],
                     run_id=run_dir.name,
                     frame_idx=int(gi),
@@ -602,8 +586,8 @@ def run_posthoc_qc(
                     ref_marker=ref_marker,
                     rod_index=int(r),
                     params=params,
-                    y_trans_hint=0.0,
-                    y_mm_calib=y_mm_calib,
+                    # y_trans_hint=0.0,
+                    # y_mm_calib=y_mm_calib,
                     angle_zero_calib=angle_zero_calib,
                 )
 

@@ -6,8 +6,21 @@ n_detected_rods : 5  # Anzahl Stangen mit Markern die im bild zu sehen sind
 
 # Parameter Graycode
 #o_m_list_mid : [230, 105 + 43.75, 94 + 43.75, 78 + 43.75, 106 + 43.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
-o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
-#o_m_list_mid : [230.0, 148.75, 137.75, 121.75, 149.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
+#o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
+
+
+# STANGE 3 VERBESSERUNGS-VERSUCH!!!
+o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]
+# 148.75 -8 = 140.75
+# 148.75 -4 = 144.75
+# 148.75
+# 148.75 +4 = 152.75
+# 148.75 +8 = 154.75
+
+
+
+
+#################################
 
 o_c : 40  # Halbe Höhe Translations Marker (Offset Korrelationsmessug)
 n_b : 3  # number of graycode bits
