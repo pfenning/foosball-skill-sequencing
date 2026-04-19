@@ -1,4 +1,8 @@
-from __future__ import annotations
+"""
+
+        MUSS ALLES NOCH AN run_cv_SINGLE_IMAGE.py angepasst werden!!!
+
+"""
 
 import csv
 import json
@@ -194,69 +198,69 @@ class _RodYScalingAdapter:
     #     )
     #     return float(np.clip(y_mm, lo, hi))
 
-
-def _build_y_mm_calibration_from_active_world_scaling(
-    *,
-    artifacts_root: Path,
-    world_scaling_id: str,
-) -> YMmCalibrationPerRod:
-    ws_arrays_dir = artifacts_root / "world_scaling" / str(world_scaling_id) / "arrays"
-    if not ws_arrays_dir.exists():
-        raise FileNotFoundError(f"Missing world scaling arrays dir: {ws_arrays_dir}")
-
-    rod_names = _decode_name_array(np.load(ws_arrays_dir / "rod_names.npy", allow_pickle=False))
-    o_y_px_rods = np.asarray(
-        np.load(ws_arrays_dir / "o_y_px_rods.npy", allow_pickle=False),
-        dtype=np.float32,
-    ).reshape(-1)
-    k_y_mm_per_px_rods = np.asarray(
-        np.load(ws_arrays_dir / "k_y_mm_per_px_rods.npy", allow_pickle=False),
-        dtype=np.float32,
-    ).reshape(-1)
-
-    if not (len(rod_names) == len(o_y_px_rods) == len(k_y_mm_per_px_rods)):
-        raise ValueError(
-            "World scaling arrays length mismatch:\n"
-            f"len(rod_names)={len(rod_names)}, "
-            f"len(o_y_px_rods)={len(o_y_px_rods)}, "
-            f"len(k_y_mm_per_px_rods)={len(k_y_mm_per_px_rods)}"
-        )
-
-    y_min_mm_rods = None
-    y_max_mm_rods = None
-    y_min_mm_path = ws_arrays_dir / "y_min_mm_rods.npy"
-    y_max_mm_path = ws_arrays_dir / "y_max_mm_rods.npy"
-
-    if y_min_mm_path.exists() and y_max_mm_path.exists():
-        y_min_mm_rods = np.asarray(np.load(y_min_mm_path, allow_pickle=False), dtype=np.float32).reshape(-1)
-        y_max_mm_rods = np.asarray(np.load(y_max_mm_path, allow_pickle=False), dtype=np.float32).reshape(-1)
-
-        if not (len(rod_names) == len(y_min_mm_rods) == len(y_max_mm_rods)):
-            raise ValueError(
-                "World scaling clamp arrays length mismatch:\n"
-                f"len(rod_names)={len(rod_names)}, "
-                f"len(y_min_mm_rods)={len(y_min_mm_rods)}, "
-                f"len(y_max_mm_rods)={len(y_max_mm_rods)}"
-            )
-
-    _check_required_bar_names_present(
-        available_names=rod_names,
-        context=f"world scaling '{world_scaling_id}'",
-    )
-
-    name_to_idx = _index_map_from_names(rod_names)
-
-    rods: Dict[int, Any] = {}
-    for rod_index, bar_name in _FIXED_ROD_INDEX_TO_BAR_NAME.items():
-        i = name_to_idx[bar_name]
-        rods[int(rod_index)] = _RodYScalingAdapter(
-            o_y_px=float(o_y_px_rods[i]),
-            k_y_mm_per_px=float(k_y_mm_per_px_rods[i]),
-            y_min_mm=float(y_min_mm_rods[i]) if y_min_mm_rods is not None else None,
-            y_max_mm=float(y_max_mm_rods[i]) if y_max_mm_rods is not None else None,
-        )
-
-    return YMmCalibrationPerRod(rods=rods)
+#
+# def _build_y_mm_calibration_from_active_world_scaling(
+#     *,
+#     artifacts_root: Path,
+#     world_scaling_id: str,
+# ): # -> YMmCalibrationPerRod:
+#     ws_arrays_dir = artifacts_root / "world_scaling" / str(world_scaling_id) / "arrays"
+#     if not ws_arrays_dir.exists():
+#         raise FileNotFoundError(f"Missing world scaling arrays dir: {ws_arrays_dir}")
+#
+#     rod_names = _decode_name_array(np.load(ws_arrays_dir / "rod_names.npy", allow_pickle=False))
+#     o_y_px_rods = np.asarray(
+#         np.load(ws_arrays_dir / "o_y_px_rods.npy", allow_pickle=False),
+#         dtype=np.float32,
+#     ).reshape(-1)
+#     k_y_mm_per_px_rods = np.asarray(
+#         np.load(ws_arrays_dir / "k_y_mm_per_px_rods.npy", allow_pickle=False),
+#         dtype=np.float32,
+#     ).reshape(-1)
+#
+#     if not (len(rod_names) == len(o_y_px_rods) == len(k_y_mm_per_px_rods)):
+#         raise ValueError(
+#             "World scaling arrays length mismatch:\n"
+#             f"len(rod_names)={len(rod_names)}, "
+#             f"len(o_y_px_rods)={len(o_y_px_rods)}, "
+#             f"len(k_y_mm_per_px_rods)={len(k_y_mm_per_px_rods)}"
+#         )
+#
+#     y_min_mm_rods = None
+#     y_max_mm_rods = None
+#     y_min_mm_path = ws_arrays_dir / "y_min_mm_rods.npy"
+#     y_max_mm_path = ws_arrays_dir / "y_max_mm_rods.npy"
+#
+#     if y_min_mm_path.exists() and y_max_mm_path.exists():
+#         y_min_mm_rods = np.asarray(np.load(y_min_mm_path, allow_pickle=False), dtype=np.float32).reshape(-1)
+#         y_max_mm_rods = np.asarray(np.load(y_max_mm_path, allow_pickle=False), dtype=np.float32).reshape(-1)
+#
+#         if not (len(rod_names) == len(y_min_mm_rods) == len(y_max_mm_rods)):
+#             raise ValueError(
+#                 "World scaling clamp arrays length mismatch:\n"
+#                 f"len(rod_names)={len(rod_names)}, "
+#                 f"len(y_min_mm_rods)={len(y_min_mm_rods)}, "
+#                 f"len(y_max_mm_rods)={len(y_max_mm_rods)}"
+#             )
+#
+#     _check_required_bar_names_present(
+#         available_names=rod_names,
+#         context=f"world scaling '{world_scaling_id}'",
+#     )
+#
+#     name_to_idx = _index_map_from_names(rod_names)
+#
+#     rods: Dict[int, Any] = {}
+#     for rod_index, bar_name in _FIXED_ROD_INDEX_TO_BAR_NAME.items():
+#         i = name_to_idx[bar_name]
+#         rods[int(rod_index)] = _RodYScalingAdapter(
+#             o_y_px=float(o_y_px_rods[i]),
+#             k_y_mm_per_px=float(k_y_mm_per_px_rods[i]),
+#             y_min_mm=float(y_min_mm_rods[i]) if y_min_mm_rods is not None else None,
+#             y_max_mm=float(y_max_mm_rods[i]) if y_max_mm_rods is not None else None,
+#         )
+#
+#     return YMmCalibrationPerRod(rods=rods)
 
 
 def _build_angle_zero_calibration_from_active_rod_calibration(
@@ -511,7 +515,7 @@ def run_posthoc_qc(
 
 ######################################
     # ---------- Optional: y-mm + angle-zero calibration ----------
-    y_mm_calib: Optional[YMmCalibrationPerRod] = None
+    # y_mm_calib: Optional[YMmCalibrationPerRod] = None
     angle_zero_calib: Optional[AngleZeroPerRod] = None
 
     rod_calib_id: Optional[str] = None
@@ -530,10 +534,10 @@ def run_posthoc_qc(
         if not rod_calib_id:
             raise KeyError("Active calibration pointer has no rod_calib_id")
 
-        y_mm_calib = _build_y_mm_calibration_from_active_world_scaling(
-            artifacts_root=artifacts_root,
-            world_scaling_id=str(world_scaling_id),
-        )
+        # y_mm_calib = _build_y_mm_calibration_from_active_world_scaling(
+        #     artifacts_root=artifacts_root,
+        #     world_scaling_id=str(world_scaling_id),
+        # )
         angle_zero_calib = _build_angle_zero_calibration_from_active_rod_calibration(
             artifacts_root=artifacts_root,
             rod_calib_id=str(rod_calib_id),
@@ -615,7 +619,7 @@ def run_posthoc_qc(
 
 
     # ---------- Summaries / Outputs ----------
-    per_rod_summary = _summarize_per_rod(per_frame, n_rods)
+    # per_rod_summary = _summarize_per_rod(per_frame, n_rods)
 
     notes: Dict[str, Any] = {
         "repo_root": str(REPO_ROOT),
@@ -642,7 +646,7 @@ def run_posthoc_qc(
         run_dir=run_dir,
         arrays_dir=arrays_dir,
         per_frame=per_frame,
-        per_rod_summary=per_rod_summary,
+        # per_rod_summary=per_rod_summary,
         notes=notes,
     )
 

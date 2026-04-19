@@ -47,7 +47,6 @@ class PerRodPerFrame_Recorder:
         if self.path.stat().st_size == 0:
             self._w.writeheader()
 
-
     def unwrap_angle(self, key: str, angle_wrapped_deg: float) -> float:
         """
             WIRD NUR HIER SPÄTER BENUTZT!!
@@ -60,10 +59,10 @@ class PerRodPerFrame_Recorder:
             self._unwrap_state[key] = (a, a)
             return a
 
-        prev_wrapped, prev_unwrapped = self._unwrap_state[key]
+        prev_wrapped, prev_unwrapped = self._unwrap_state[key]  # TODO: ?? was genau sind die?
 
         """
-        Unwrap wrapped angles in degrees (assumed [0,360)) into a continuous signal.
+        Unwrap-Logik:  wrapped angles in degrees (assumed [0,360)) into a continuous signal.
         Uses minimal-delta step mapped to [-180, 180).
         """
         delta = a - prev_wrapped
@@ -72,7 +71,6 @@ class PerRodPerFrame_Recorder:
 
         self._unwrap_state[key] = (a, float(out))
         return float(out)
-
 
 
     def log(self, row: Dict[str, Any]) -> None:
@@ -92,11 +90,11 @@ class PerRodPerFrame_Recorder:
     def __exit__(self, exc_type, exc, tb):
         self.close()
 
+
 # TODO: warum muss ich das hier schreiben? Wird das nicht durch "RodFrameQc" vorgegeben?
 CV_LOG_HEADER = [
     "run_id",
     "frame_idx",
-    "timestamp_ns",
     "rod_index",
 
     # outputs
@@ -124,8 +122,7 @@ CV_LOG_HEADER = [
     # "angle_gray_cut_corr_unwrapped_deg",
     # "phase_corrected_deg",
 
-# TODO: timing wieder rein nehmen...aber durchdachter
-    # # timing (ns)
+# TODO: timing wieder rein nehmen... # timing (ns)
     # "t_roi_line_mean_ns",
     # "t_translation_corr_ns",
     # "t_gray_threshold_bits_ns",
@@ -154,60 +151,12 @@ def _to_py(v: Any) -> Any:
     return v
 
 
-# ======================
-#   Translation px -> mm
-# ======================
-#
-# @dataclass(frozen=True)
-# class RodYCalibration:
-#     """
-#     Lineare Umrechnung y_px -> y_mm pro Stange.
-#     Du misst zwei Punkte im Bild (px) und am realen System (mm).
-#     """
-#     y_min_px: float
-#     y_max_px: float
-#     y_min_mm: float
-#     y_max_mm: float
-#
-#     @property
-#     def mm_per_px(self) -> float:
-#         denom = (self.y_max_px - self.y_min_px)
-#         if abs(denom) < 1e-9:
-#             raise ValueError("Invalid rod calibration: y_max_px == y_min_px")
-#         return (self.y_max_mm - self.y_min_mm) / denom
-#
-#     def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
-#         """
-#         y_mm = y_min_mm + (y_px - y_min_px) * mm_per_px
-#         clamp=True: auf [min,max] mm begrenzen (physikalischer Freiraum).
-#         """
-#         y_mm = self.y_min_mm + (float(y_px) - self.y_min_px) * self.mm_per_px
-#         if not clamp:
-#             return float(y_mm)
-#         lo, hi = (self.y_min_mm, self.y_max_mm) if self.y_min_mm <= self.y_max_mm else (self.y_max_mm, self.y_min_mm)
-#         return float(np.clip(y_mm, lo, hi))
-
-
-# @dataclass(frozen=True)
-# class YMmCalibrationPerRod:
-#     """Mapping rod_index -> RodYCalibration"""
-#     rods: Dict[int, RodYCalibration]
-#
-#     def get(self, rod_index: int) -> RodYCalibration:
-#         if rod_index not in self.rods:
-#             raise KeyError(f"Missing y_mm calibration for rod_index={rod_index}")
-#         return self.rods[rod_index]
-
-
-
-
 
 # ======================
 #   Rotation zero offset
 # ======================
 
-# TODO: Kann man das noch vereinfachen?? Mit Sicherheit!!
-
+# TODO: IRGENDWIE NOCH VEREINFACHN/ZUSAMMENFASSEN
 @dataclass(frozen=True)
 class RodAngleZeroCalibration:
     """
@@ -239,10 +188,11 @@ class AngleZeroPerRod:
 #   CV params
 # ======================
 
-# TODO: warum hier "QcCvParams" und dann noch in qc_types.py "LiveQcConfig"??
-# Alle möglichen Parameter aus der Config!
 @dataclass(frozen=True)
 class QcCvParams:
+    """
+    Das sind die Elemente aus der cv_config-Datei!!
+    """
     # --- Translation (Korrelation)
     o_c: float = 40.0
 
@@ -268,11 +218,11 @@ class QcCvParams:
 
 
 
-# ======================
-#   Core CV building blocks
-# ======================
 
-# Leoni
+# ============================================================================================
+#   Core CV building blocks
+# ============================================================================================
+
 def zscore(x: np.ndarray, eps: float = 1e-9) -> np.ndarray:
     """
     Ein 1d-Signal wird standardisiert: z_i = (x_i - mu) / (sigma) = (x - mu) / sd
@@ -289,10 +239,12 @@ def zscore(x: np.ndarray, eps: float = 1e-9) -> np.ndarray:
         return x.astype(np.float32) * 0.0
     return ((x - mu) / sd).astype(np.float32)
 
-# Leonis Code
+
 def find_barcode_corr(line_1d: np.ndarray, pattern_1d: np.ndarray): # -> Tuple[int, float, np.ndarray]:
     """
-
+            # pos = Integer Position des Markers (ganzzahliges Maximum der Korrelation)
+        # pos_int = subpixelgenaue Position (subpixelgenaue Position)
+        # corr = vollständiger Korrelationsvektor
     :param line_1d: gemessenes 1D-Identitätsprofil entlang der Stange
     :param pattern_1d: Referenzmarker für die Translation
     :return:
@@ -335,8 +287,6 @@ def find_barcode_corr(line_1d: np.ndarray, pattern_1d: np.ndarray): # -> Tuple[i
     return pos, pos_int, corr  # pos: ganzzahliges Maximum der Korrelation, pos_int: subpixelgenaue Position, corr: vollständiger Korrelationsvektor
 
 
-
-# Leonis Funktion
 def decode_graycode(gray_code: int) -> int:
     """
     Ein Gray-Code-Wert wird in einen normalen Binärwert umgewandelt.
@@ -352,8 +302,6 @@ def decode_graycode(gray_code: int) -> int:
     return res  # = Ein Integer, der als diskreter Winkelindex interpretiert wird.
 
 
-
-# Leonis Funktion
 def wrap_to(val: float, vmin: float, vmax: float): # -> float:
     """
     Ein Wert wird zyklisch in ein Intervall zurückgefaltet. Wird für die Phasenlage verwendet, damit sie immer in einem festen Intervall liegt.
@@ -374,8 +322,6 @@ def wrap_to(val: float, vmin: float, vmax: float): # -> float:
     return out  # = Der äquivalente Wert innerhalb des gewünschten Bereichs.
 
 
-
-# Leonis Funktion
 def systematic_shift_correction_cos(shift: float, f: float, amp: float = 0.3, phase: float = 1.0): # -> float:
     """
     Ein gemessener Phasenshift wird empirisch korrigiert: kosinusförmige Korrektur des Systematischen fehlers der DFT-basierten Phasenschätzung
@@ -389,7 +335,6 @@ def systematic_shift_correction_cos(shift: float, f: float, amp: float = 0.3, ph
     return shift_mod + amp * math.cos(2.0 * math.pi * f * shift_mod + phase)  #  = korrigierter Shiftwert
 
 
-# Leonis Funktion
 def phase_of_main_frequency(
     line_1d: np.ndarray,
     f: float,
@@ -443,9 +388,6 @@ def phase_of_main_frequency(
     shift_raw = (-dft_phase) / (2.0 * np.pi * f)  # 1:1, nur float
     shift_corr = systematic_shift_correction_cos(shift_raw, f, amp=amp, phase=phase)  # shift_corr ist deine fein aufgelöste Phasenverschiebung des periodischen Rotationsmusters
 
-    # if not return_cv_logging:  # sicherheit für kurze Signale & ohne logging direkt hier raus!
-    #     return float(shift_corr)
-
     dbg = {
         "N": N,
         "dft_amp": dft_amp,
@@ -462,10 +404,6 @@ def phase_of_main_frequency(
 
 
 
-
-
-
-# Leonis Funktion
 def combine_angle_gray_phase_v4(
     gray_code: int,
     rod_index: int,
@@ -568,10 +506,7 @@ def combine_angle_gray_phase_v4(
 
 
 
-
-
-
-# Meins, aber mit Leoni vergleichen? (def cv_rot_trans, def CV_stange?)
+# Kommt bei Leoni aus (def cv_rot_trans, def CV_stange?)
 # ======================
 #   Main estimation
 # ======================
@@ -584,15 +519,7 @@ def estimate_translation_and_rotation(
     ref_marker: np.ndarray,
     rod_index: int,
     params: QcCvParams,
-    # y_trans_hint: float = 0.0,
-    # y_mm_calib: Optional[YMmCalibrationPerRod] = None,
     angle_zero_calib: Optional[AngleZeroPerRod] = None,
-    clamp_mm: bool = True,
-    return_cv_logging: bool = True,
-# ) -> Union[
-#     Tuple[float, float, float, float, float],
-#     Tuple[Tuple[float, float, float, float, float], Dict[str, Any]],
-# ]:
 ):
     """
     HAUPTFUNKTION:
@@ -607,11 +534,7 @@ def estimate_translation_and_rotation(
     :param ref_marker: Referenzmarker für die Translation
     :param rod_index: welche Stange
     :param params: CV-Parameter
-    :param y_trans_hint:
-    :param y_mm_calib:
     :param angle_zero_calib:
-    :param clamp_mm:
-    :param return_cv_logging:
     :return:
     """
     t0 = time.perf_counter_ns()
@@ -628,14 +551,13 @@ def estimate_translation_and_rotation(
     # if return_cv_logging:
     #     t_roi0 = time.perf_counter_ns()
 
-    # 1) Anfang von CV_Stange: ROI für die Stange
+    # 1) Anfang von CV_Stange: ROI für die Stange vom Streifen
     # Wird erst in CV_stange() bei Leoni gemacht!----------------------------------------------------
     #   (cv_rot_trans und CV_Stange sind hier kombiniert)
     #     # Line entlang stangenmitte
     #     line = img[:,
     #            x_line - line_width // 2: x_line + line_width // 2]
     #     line_mean = np.mean(line, axis=1)  # horizontal mitteln
-    # ROI stripe
     w = int(line_width)
     x0 = max(0, int(x_line - w // 2))
     x1 = min(img_gray.shape[1], int(x_line + w // 2))
@@ -647,74 +569,15 @@ def estimate_translation_and_rotation(
 
     # if return_cv_logging:
     #     t_roi1 = time.perf_counter_ns()
-
-    # # 1) translation via correlation
-    # if return_cv_logging:
     #     t_corr0 = time.perf_counter_ns()
 
     # 2) CV_Stange:
-    #   2.1) Translation durch Korrelation (!! ANNAHME: IMMER MIT CORR !!) ---------------------------------------------
-    #           (wurde mir so übergeben)
-    #           sonst ohne: y_trans = pos + o_c
+    #   2.1) Translation durch Korrelation
     pos, pos_int, corr = find_barcode_corr(line_mean, ref_marker)
-        # pos = Integer Position des Markers (ganzzahliges Maximum der Korrelation)
-        # pos_int = subpixelgenaue Position (subpixelgenaue Position)
-        # corr = vollständiger Korrelationsvektor
+    y_trans = pos_int + float(params.o_c)  # die geschätzte vertikale Lage der Stange im Bild, ANNAHME: IMMER MIT CORR, sonst ohne y_trans = pos + o_c
+    # print(f"[DEBUG] pos: {pos}, pos_int: {pos_int}, y_trans: {y_trans}")
 
-    y_trans = pos_int + float(params.o_c)  # die geschätzte vertikale Lage der Stange im Bild.
-    print(f"[DEBUG] pos: {pos}, pos_int: {pos_int}, y_trans: {y_trans}")
-    # used_y_trans_hint = False
-    # # y_trans_hint wird uaf 0.0 gesetzt
-    # if y_trans_hint and abs(float(y_trans_hint)) > 1e-6:
-    #     y_trans = float(y_trans_hint)
-    #     used_y_trans_hint = True
-
-    # if return_cv_logging:
-    #     t_corr1 = time.perf_counter_ns()
-
-    # px -> mm (optional)
-    # y_trans_mm = None
-    # if y_mm_calib is not None:
-    #     rod_cal = y_mm_calib.get(int(rod_index))
-    #     y_trans_mm = rod_cal.px_to_mm(y_trans, clamp=clamp_mm)
-    # y_trans_mm_out = float(y_trans_mm) if y_trans_mm is not None else float("nan")
-    # px -> mm deaktiviert
-    y_trans_mm = None
-    y_trans_mm_out = float("nan")
-
-    #------------------------------------------------------------------
-    # correlation QC
-    # corr_peak = float(corr[pos]) if corr.size > 0 else 0.0
-    #
-    # if corr.size >= 3:
-    #     corr_masked = corr.copy()
-    #     r = 2
-    #     a = max(0, pos - r)
-    #     b = min(corr_masked.shape[0], pos + r + 1)
-    #     corr_masked[a:b] = -np.inf
-    #     second_peak = float(np.max(corr_masked)) if np.isfinite(np.max(corr_masked)) else float("-inf")
-    #     corr_peak_ratio = float(corr_peak / second_peak) if second_peak > 1e-12 else float("inf")
-    # else:
-    #     second_peak = float("-inf")
-    #     corr_peak_ratio = float("inf")
-    #
-    # corr_delta = float(pos_int - float(pos))
-    #
-    # corr_width = 0.0
-    # if corr.size > 0 and np.isfinite(corr_peak) and corr_peak > 0:
-    #     half = 0.5 * corr_peak
-    #     li = pos
-    #     while li > 0 and corr[li] > half:
-    #         li -= 1
-    #     ri = pos
-    #     while ri < corr.shape[0] - 1 and corr[ri] > half:
-    #         ri += 1
-    #     corr_width = float(ri - li)
-    #---------------------------------------------------------------------------
-
-
-    #   2.2) Rotationsbereich festlegen
-    # 2) Rotation via Graycode + Phase
+    #   2.2) Rotationsbereich festlegen (via Graycode + Phase)
     if params.o_m_list_mid is None: # ----------------
         raise ValueError("params.o_m_list_mid is required for rotation")
     o_m = float(params.o_m_list_mid[int(rod_index)])
@@ -728,7 +591,7 @@ def estimate_translation_and_rotation(
     def robust_threshold(line: np.ndarray, a_: int, b_: int, w_: int = 6) -> float:#-------------------------------------
         """
         Es wird ein robuster Helligkeitsschwellenwert aus zwei Randbereichen bestimmt
-            war mit TODO markiert, dass es out of bounds werden kann, wenn translation falsch
+            war mit to-do markiert, dass es out of bounds werden kann, wenn translation falsch
         :param line: line_mean
         :param a_: idx_min
         :param b_: idx_max
@@ -748,7 +611,6 @@ def estimate_translation_and_rotation(
     thr = robust_threshold(line_mean, idx_min, idx_max, w_=6)
 
 
-
     def sample_bit(line: np.ndarray, idx: int, w_: int = 2) -> float:
         """
         Hilfsfunktion
@@ -758,10 +620,6 @@ def estimate_translation_and_rotation(
         return float(np.mean(line[i0:i1]))
 
     gray_code = 0  # der digitalwert von den bits, die sie aus der Stange auswertet
-    # bits: List[int] = []
-    # idx_bits: List[int] = []
-    # bit_samples: List[float] = []
-    # bit_margins: List[float] = []
 
     # 64-bit encoder....0-360°
     for i in range(1, params.n_ph + 1):  # Leoni: # Schleife über auslesepunkte des Rottionsmarkers
@@ -771,21 +629,11 @@ def estimate_translation_and_rotation(
         b = 1 if (v < thr) else 0
         gray_code = (gray_code << 1) | b  # graycode neues bit hinzufügen
 
-        # bits.append(b)
-        # idx_bits.append(idx)
-        # bit_samples.append(float(v))
-        # bit_margins.append(float(abs(v - thr)))
-
     # if return_cv_logging:
     #     t_gray1 = time.perf_counter_ns()
-
-    # bit_margin_min = float(np.min(bit_margins)) if len(bit_margins) else 0.0
-    # bit_margin_mean = float(np.mean(bit_margins)) if len(bit_margins) else 0.0
-
-    # phase patch extraction
-    # if return_cv_logging:
     #     t_phase0 = time.perf_counter_ns()
 
+    # phase patch extraction
     y0 = int(round(y_trans + o_m + params.n_ph * params.s_m - 3.0 * params.s_m))
 
     # das clipping ist anders!!! --------------------------------------------------------------------------------------------------
@@ -811,45 +659,44 @@ def estimate_translation_and_rotation(
 
     # if return_cv_logging:
     #     t_phase1 = time.perf_counter_ns()
-
-    # fusion
-    # if return_cv_logging:
     #     t_fuse0 = time.perf_counter_ns()
 
+    # fusion
     (angle_combined, phase_corrected, angle_gray_cut, angle_gray), fuse_dbg = combine_angle_gray_phase_v4(
         gray_code, rod_index, float(phase_shift_meas), params=params, return_cv_logging=True,
     )
-    if rod_index==1:
-        angle_gray_cut_corr = 360.0 - angle_gray_cut
-        angle_gray_corr = 360.0 - angle_gray
 
-        print("\n[PHASE DEBUG]")
-        print(f"rod_index              = {rod_index}")
-        print(f"gray_code              = {gray_code}")
-        print(f"gray_code_cut          = {fuse_dbg['gray_code_cut']}")
-        print(f"angle_gray             = {angle_gray}")
-        print(f"angle_gray_cut         = {angle_gray_cut}")
-        print(f"angle_gray_corr        = {angle_gray_corr}")
-        print(f"angle_gray_cut_corr    = {angle_gray_cut_corr}")
-        print(f"phase_shift_meas       = {phase_shift_meas}")
-        print(f"phase_shift            = {fuse_dbg['phase_shift']}")
-        print(f"phase_wrapped          = {fuse_dbg['phase_wrapped']}")
-        print(f"phase_scaled           = {fuse_dbg['phase_scaled']}")
-        print(f"correction_term        = {fuse_dbg['correction_term']}")
-        print(f"did_sector_shift       = {fuse_dbg['did_sector_shift']}")
-        print(f"angle_combined_raw     = {angle_combined}")
-
-        phase_only_component = angle_combined - angle_gray_cut_corr
-        print(f"angle_combined - (360-angle_gray_cut) = {phase_only_component}")
-
-        if angle_zero_calib is not None:
-            a0 = angle_zero_calib.get(int(rod_index))
-            angle_comb_calib_test = a0.apply_calib(float(angle_combined))
-            angle_gray_only_calib_test = a0.apply_calib(float(angle_gray_corr))
-
-            print(f"angle_comb_calib_test  = {angle_comb_calib_test}")
-            print(f"angle_gray_only_calib  = {angle_gray_only_calib_test}")
-            print(f"Diff zw beidem  = {angle_comb_calib_test - angle_gray_only_calib_test}")
+    # if rod_index==1:
+    #     angle_gray_cut_corr = 360.0 - angle_gray_cut
+    #     angle_gray_corr = 360.0 - angle_gray
+    #
+    #     print("\n[PHASE DEBUG]")
+    #     print(f"rod_index              = {rod_index}")
+    #     print(f"gray_code              = {gray_code}")
+    #     print(f"gray_code_cut          = {fuse_dbg['gray_code_cut']}")
+    #     print(f"angle_gray             = {angle_gray}")
+    #     print(f"angle_gray_cut         = {angle_gray_cut}")
+    #     print(f"angle_gray_corr        = {angle_gray_corr}")
+    #     print(f"angle_gray_cut_corr    = {angle_gray_cut_corr}")
+    #     print(f"phase_shift_meas       = {phase_shift_meas}")
+    #     print(f"phase_shift            = {fuse_dbg['phase_shift']}")
+    #     print(f"phase_wrapped          = {fuse_dbg['phase_wrapped']}")
+    #     print(f"phase_scaled           = {fuse_dbg['phase_scaled']}")
+    #     print(f"correction_term        = {fuse_dbg['correction_term']}")
+    #     print(f"did_sector_shift       = {fuse_dbg['did_sector_shift']}")
+    #     print(f"angle_combined_raw     = {angle_combined}")
+    #
+    #     phase_only_component = angle_combined - angle_gray_cut_corr
+    #     print(f"angle_combined - (360-angle_gray_cut) = {phase_only_component}")
+    #
+    #     if angle_zero_calib is not None:
+    #         a0 = angle_zero_calib.get(int(rod_index))
+    #         angle_comb_calib_test = a0.apply_calib(float(angle_combined))
+    #         angle_gray_only_calib_test = a0.apply_calib(float(angle_gray_corr))
+    #
+    #         print(f"angle_comb_calib_test  = {angle_comb_calib_test}")
+    #         print(f"angle_gray_only_calib  = {angle_gray_only_calib_test}")
+    #         print(f"Diff zw beidem  = {angle_comb_calib_test - angle_gray_only_calib_test}")
 
     # Umdrehung der Winkelrichtung
     angle_gray_corr = 360.0 - angle_gray
@@ -864,20 +711,13 @@ def estimate_translation_and_rotation(
         # float(angle_gray_corr),
         # float(angle_gray_cut_corr),
         float(phase_corrected),
-        float(y_trans),  # NEU: pixel-Wert!!
-        # float(y_trans_mm_out), VORHER
+        float(y_trans),  # NEU: pixel-Wert und nicht mm-Wert (y_trans_mm) !
     )
 
     # if return_cv_logging:
         # t_fuse1 = time.perf_counter_ns()
 
-# NAMENSKONVENTIONEN!!!!!
-
-
-    # if not return_cv_logging:
-    #     return outputs
-
-    t1 = time.perf_counter_ns()
+    # t1 = time.perf_counter_ns()
     cv_logging: Dict[str, Any] = {
         "rod_index": int(rod_index),
 
@@ -889,11 +729,7 @@ def estimate_translation_and_rotation(
         "pos": int(pos),
         "pos_int": float(pos_int),
         "y_trans": float(y_trans),
-        # "y_trans_mm": float(y_trans_mm) if y_trans_mm is not None else None,
-        # "clamp_mm": bool(clamp_mm),
         # "o_c": float(params.o_c),
-        # "used_y_trans_hint": bool(used_y_trans_hint),
-        # "y_trans_hint": float(y_trans_hint),
 
         # "corr_peak": float(corr_peak),
         # "corr_second_peak": float(second_peak) if np.isfinite(second_peak) else None,
@@ -933,11 +769,6 @@ def estimate_translation_and_rotation(
         # phase_scaled PRE correction
         "phase_scaled": float(fuse_dbg["phase_scaled"]),
 
-            # "angle_combined_deg": float(angle_combined_calib),
-            # "angle_gray_corr_deg": float(angle_gray_corr_calib),
-            # "angle_gray_cut_corr_deg": float(angle_gray_cut_corr_calib),
-            # "phase_corrected_deg": float(phase_corrected),
-
         "params": {
             "o_c": float(params.o_c),
             "n_b": int(params.n_b),
@@ -969,24 +800,21 @@ def estimate_translation_and_rotation(
 
 
 
-# ======================
-#   Estimate + log
-# ======================
+# ============================================================================================
+#   LOGGING & CALIB+UNWRAPPING
+# ============================================================================================
 
 def estimate_and_log(
     recorder: PerRodPerFrame_Recorder,
     *,
     run_id: str,
     frame_idx: int,
-    timestamp_ns: Optional[int],
     img_gray: np.ndarray,
     x_line: int,
     line_width: int,
     ref_marker: np.ndarray,
     rod_index: int,
     params: QcCvParams,
-    # y_trans_hint: float = 0.0,
-    # y_mm_calib: Optional[YMmCalibrationPerRod] = None,
     angle_zero_calib: Optional[AngleZeroPerRod] = None,
 ): ## -> Tuple[float, float, float, float, float, float]:
     """
@@ -1004,19 +832,13 @@ def estimate_and_log(
         ref_marker=ref_marker,
         rod_index=rod_index,
         params=params,
-        # y_trans_hint=y_trans_hint,
-        # y_mm_calib=y_mm_calib,
         angle_zero_calib=angle_zero_calib,
         clamp_mm=True,
         return_cv_logging=True,
     )
 
-
-# KONTROLLIEREN AB HIER!!!
-
-
     # outputs: (pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm)
-    pos_int_px, angle_combined, phase_corrected, y_trans_px = outputs  # TODO: hab ich auf 4 gelürzt
+    pos_int_px, angle_combined, phase_corrected, y_trans_px = outputs  # TODO: hab ich auf 4 gekürzt
 
     # --- CALIB (per rods)
     if angle_zero_calib is not None:
@@ -1032,51 +854,32 @@ def estimate_and_log(
     angle_comb_unwrapped = recorder.unwrap_angle("combined_raw", float(angle_combined))
     angle_comb_calib_unwrapped = recorder.unwrap_angle("combined_calib", float(angle_comb_calib))
 
-    if rod_index == 1:
-        print(f"[ANGLE_COMB_UNWRAPPED]: {angle_comb_unwrapped}")
-        print(f"[ANGLE_COMB_CALIB_UNWRAPPED]: {angle_comb_calib_unwrapped}")
-
-
-        # angle_gray_corr_unwrapped = recorder.unwrap_angle("gray_corr", float(angle_gray_corr))
-        # angle_gray_cut_corr_unwrapped = recorder.unwrap_angle("gray_cut_corr", float(angle_gray_cut_corr))
-
-        # timing = dbg.get("timing_ns", {})
-        # dft = dbg.get("dft", {})
-        # fusion = dbg.get("fusion", {})
+    # timing = dbg.get("timing_ns", {})
+    # dft = dbg.get("dft", {})
+    # fusion = dbg.get("fusion", {})
 
     row = {
         "run_id": run_id,
         "frame_idx": int(frame_idx),
-        "timestamp_ns": int(timestamp_ns) if timestamp_ns is not None else None,
         "rod_index": int(rod_index),
 
         "y_trans_px": float(dbg["y_trans"]),
-        # "y_trans_mm": float(dbg["y_trans_mm"]) if dbg.get("y_trans_mm") is not None else float("nan"),
 
-        # input, gray_code also as uncorrected angle
         #   fine:
-        "gray_code": float(dbg["gray_code"]),
+        "gray_code": float(dbg["gray_code"]),  # input, gray_code also as uncorrected angle
         "angle_gray": float(dbg["angle_gray"]),
         #   coarse:
         "gray_code_cut": float(dbg["gray_code_cut"]),
         "angle_gray_cut": float(dbg["angle_gray_cut"]),
 
-        # phase_scaled PRE correction:
-        "phase_scaled": float(dbg["phase_scaled"]),
+        "phase_scaled": float(dbg["phase_scaled"]),  # PRE correction: phase_scaled
+        "phase_corrected": float(phase_corrected),  # POST correction: phase_corrected
 
-        # angle_combined (FIINAL) PRE correction:
-        #   a_comb = phase_sc + (360 - angle_gray_cut)
-        #   correction with correction term
-        #   a_comb und phase_sc AFTER correction
-        "phase_corrected": float(phase_corrected),
-        "angle_combined": float(angle_combined),  # calc. with coarse angle! (angle_gray_cut)
-        # unwrapping and calibration applied
+        "angle_combined": float(angle_combined),  # POST correction: [ a_comb = phase_sc + (360 - angle_gray_cut) ]  -> calc. with COARSE angle!
         "angle_comb_unwrapped": float(angle_comb_unwrapped),
-        "angle_comb_calib": float(angle_comb_calib),
+
+        "angle_comb_calib": float(angle_comb_calib),  # calibrated
         "angle_comb_calib_unwrapped": float(angle_comb_calib_unwrapped),
-
-
-
 
             # "t_roi_line_mean_ns": int(timing.get("roi_line_mean", 0)),
             # "t_translation_corr_ns": int(timing.get("translation_corr", 0)),
@@ -1084,17 +887,7 @@ def estimate_and_log(
             # "t_phase_patch_dft_ns": int(timing.get("phase_patch_dft", 0)),
             # "t_fusion_ns": int(timing.get("fusion", 0)),
             # "t_total_estimate_fn_ns": int(timing.get("total_estimate_fn", 0)),
-            #
-            # "corr_peak": dbg.get("corr_peak", None),
-            # "corr_peak_ratio": dbg.get("corr_peak_ratio", None),
-            # "corr_width": dbg.get("corr_width", None),
-            # "bit_margin_min": dbg.get("bit_margin_min", None),
-            # "dft_amp": dft.get("dft_amp", None),
-            # "did_sector_shift": fusion.get("did_sector_shift", None),
     }
-
-    # recorder.log(row)
-    # return outputs
 
     try:
         recorder.log(row)
@@ -1103,3 +896,39 @@ def estimate_and_log(
     except Exception as e:
         print(f"[ERROR] estimate_and_log rod={rod_index} frame={frame_idx}: {e}")
         raise
+
+
+
+
+
+########################################################################################################################
+    #------------------------------------------------------------------
+    # correlation QC
+    # corr_peak = float(corr[pos]) if corr.size > 0 else 0.0
+    #
+    # if corr.size >= 3:
+    #     corr_masked = corr.copy()
+    #     r = 2
+    #     a = max(0, pos - r)
+    #     b = min(corr_masked.shape[0], pos + r + 1)
+    #     corr_masked[a:b] = -np.inf
+    #     second_peak = float(np.max(corr_masked)) if np.isfinite(np.max(corr_masked)) else float("-inf")
+    #     corr_peak_ratio = float(corr_peak / second_peak) if second_peak > 1e-12 else float("inf")
+    # else:
+    #     second_peak = float("-inf")
+    #     corr_peak_ratio = float("inf")
+    #
+    # corr_delta = float(pos_int - float(pos))
+    #
+    # corr_width = 0.0
+    # if corr.size > 0 and np.isfinite(corr_peak) and corr_peak > 0:
+    #     half = 0.5 * corr_peak
+    #     li = pos
+    #     while li > 0 and corr[li] > half:
+    #         li -= 1
+    #     ri = pos
+    #     while ri < corr.shape[0] - 1 and corr[ri] > half:
+    #         ri += 1
+    #     corr_width = float(ri - li)
+    #---------------------------------------------------------------------------
+

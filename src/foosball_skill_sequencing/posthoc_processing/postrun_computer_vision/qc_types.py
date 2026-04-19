@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional
 @dataclass(frozen=True)
 class LiveQcConfig:
     """
-    Konfiguration für post-hoc QC.
+    Konfiguration für post-hoc QC. Für Pfade, artifacts, Ergebniss schreiben...usw
     """
     artifacts_root: Path = Path("artifacts")
     registry_relpath: Path = Path("registry/active_calibration_pointer.json")  # in .io.py benutzt, zeigt auf aktive Kalibrierung
