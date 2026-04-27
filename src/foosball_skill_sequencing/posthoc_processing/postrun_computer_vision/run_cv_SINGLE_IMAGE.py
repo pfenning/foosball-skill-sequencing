@@ -128,7 +128,7 @@ def run_posthoc_cv_single_image(
     n_rods = int(x_lines.shape[0])  # Anzahl der x_lines = Anzahl der rods
 
     # aus der config
-    int(np.asarray(params.o_m_list_mid).reshape(-1).shape[0])  # if params.o_m_list_mid is None: raise ValueError("params.o_m_list_mid is None (required).")
+    # int(np.asarray(params.o_m_list_mid).reshape(-1).shape[0])  # if params.o_m_list_mid is None: raise ValueError("params.o_m_list_mid is None (required).")
     line_width_px = int(line_width_yaml)
     interp = cv2.INTER_LINEAR
 
@@ -174,14 +174,14 @@ def run_posthoc_cv_single_image(
                 recs[r],
                 run_id=image_path.stem,
                 frame_idx=int(frame_index),
-                timestamp_ns=None,
+                # timestamp_ns=None,
                 img_gray=frame_gray,
                 x_line=int(x_lines[r]),
                 line_width=int(line_width_px),
                 ref_marker=ref_marker,
                 rod_index=int(r),
                 params=params,
-                angle_zero_calib=angle_zero_calib,
+                angle_zero_deg=angle_zero_calib,
             )
 
             pos_int_px, angle_combined, phase_corrected, y_trans_px = outputs
@@ -201,7 +201,7 @@ def run_posthoc_cv_single_image(
                     phase_corrected=float(phase_corrected),
                     angle_combined=float(angle_combined),
                     angle_comb_unwrapped= float(row["angle_comb_unwrapped"]),
-                    angle_zero_calib=float(angle_zero_deg),  # weiß ich noch nicht so richtig wie ich das aufrufe
+                    angle_zero_deg=float(angle_zero_deg),  # weiß ich noch nicht so richtig wie ich das aufrufe
                     angle_comb_calib= float(row["angle_comb_calib"]),
                     angle_comb_calib_unwrapped= float(row["angle_comb_calib_unwrapped"]),
                 )
@@ -247,8 +247,8 @@ def run_posthoc_cv_single_image(
 
 
 if __name__ == "__main__":
-    INPUT_PATH = Path(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\tests_26-04-18_calib_rods\rod_calib\rod_max.png")
-    OUTPUT_PATH = Path(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\tests_26-04-18_calib_rods\rod_calib\rod_max")
+    INPUT_PATH = Path(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\tests_26-04-18_calib_rods\skill_006\2026-02-12_17-40-11\raw_frames_png\frame_000000.png")
+    OUTPUT_PATH = Path(r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\tests_26-04-18_calib_rods\skill_006\2026-02-12_17-40-11")
     args = _parse_args(INPUT_PATH, OUTPUT_PATH)
     result = run_posthoc_cv_single_image(
         image_path=args.image,

@@ -98,7 +98,7 @@ def main() -> int:
         "--start-at",
         type=str,
         choices=PIPELINE_ORDER,
-        default="cv_acquisition",
+        default="cv_acquisition",  # cv_acquisition, ball_detection, state_space_creation, filtering
         help=(
             "Startstufe des Wasserfallmodells. "
             "Alle nachgelagerten Schritte werden automatisch ebenfalls ausgeführt."

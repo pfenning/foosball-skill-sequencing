@@ -33,7 +33,7 @@ from foosball_skill_sequencing.calibration.camera_cv_calibration.legacy_bridge_c
 
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 # legacy_cfg = load_legacy_config(Path("configs"))
 legacy_cfg = load_legacy_config(REPO_ROOT / "configs")
 
@@ -45,7 +45,7 @@ statedet, cvfuncs = load_legacy_calib_modules(
 
 
 def _resolve_repo_root() -> Path:
-    return Path(__file__).resolve().parents[1]
+    return Path(__file__).resolve().parents[2]
 
 def _utc_timestamp_id(prefix: str = "calib") -> str:
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ")

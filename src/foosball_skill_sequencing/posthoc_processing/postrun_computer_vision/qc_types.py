@@ -58,7 +58,7 @@ class RodFrameQc:
     phase_corrected: float
     angle_combined: float
     angle_comb_unwrapped: float
-    angle_zero_calib: float
+    angle_zero_deg: float
     angle_comb_calib: float
     angle_comb_calib_unwrapped: float
 

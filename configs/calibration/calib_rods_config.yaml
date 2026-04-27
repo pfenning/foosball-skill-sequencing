@@ -1,5 +1,5 @@
 bar_1: # goaly
-  x: 522.0
+  x: -522.0
   y_min_mm: -118.5
   y_max_mm: 118.5
 bar_2: # defense

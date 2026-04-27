@@ -105,7 +105,7 @@ def _write_qc_csv(path: Path, per_frame: List[RodFrameQc]) -> None:
                 "phase_corrected",
                 "angle_combined",
                 "angle_combined_unwrapped",
-                "angle_zero_calib",
+                "angle_zero_deg",
                 "angle_comb_calib",
                 "angle_comb_calib_unwrapped",
             ]
@@ -124,7 +124,7 @@ def _write_qc_csv(path: Path, per_frame: List[RodFrameQc]) -> None:
                     f"{r.phase_corrected:.6f}",
                     f"{r.angle_combined:.6f}",
                     f"{r.angle_comb_unwrapped:.6f}",
-                    f"{r.angle_zero_calib:.6f}",
+                    f"{r.angle_zero_deg:.6f}",
                     f"{r.angle_comb_calib:.6f}",
                     f"{r.angle_comb_calib_unwrapped:.6f}",
                 ]
@@ -475,6 +475,8 @@ def run_posthoc_qc(
         if not Path(config.artifacts_root).is_absolute()
         else Path(config.artifacts_root)
     )
+
+    # lädt ALLE werte aus den artifacts
     calib_id = read_active_calibration_id(artifacts_root, config.registry_relpath)
     arrays = load_calibration_arrays(artifacts_root, calib_id)
     arrays_dir = get_arrays_dir(artifacts_root, calib_id)
@@ -488,19 +490,20 @@ def run_posthoc_qc(
     x_lines = np.asarray(arrays["x_lines"], dtype=np.int32).reshape(-1)
     n_rods = int(x_lines.shape[0])
 
-    if n_rods != len(_FIXED_ROD_INDEX_TO_BAR_NAME):
-        raise ValueError(
-            f"Expected exactly {len(_FIXED_ROD_INDEX_TO_BAR_NAME)} observed rods, got {n_rods} from x_lines."
-        )
+    # if n_rods != len(_FIXED_ROD_INDEX_TO_BAR_NAME):
+    #     raise ValueError(
+    #         f"Expected exactly {len(_FIXED_ROD_INDEX_TO_BAR_NAME)} observed rods, got {n_rods} from x_lines."
+    #     )
+    #
+    # if params.o_m_list_mid is None:
+    #     raise ValueError("params.o_m_list_mid is None (required).")
+    # if int(np.asarray(params.o_m_list_mid).reshape(-1).shape[0]) != n_rods:
+    #     raise ValueError(
+    #         f"Mismatch: o_m_list_mid has {np.asarray(params.o_m_list_mid).reshape(-1).shape[0]} "
+    #         f"but x_lines has {n_rods} rods."
+    #     )
 
-    if params.o_m_list_mid is None:
-        raise ValueError("params.o_m_list_mid is None (required).")
-    if int(np.asarray(params.o_m_list_mid).reshape(-1).shape[0]) != n_rods:
-        raise ValueError(
-            f"Mismatch: o_m_list_mid has {np.asarray(params.o_m_list_mid).reshape(-1).shape[0]} "
-            f"but x_lines has {n_rods} rods."
-        )
-
+    # aus der config
     line_width_px = int(line_width_yaml)
     if "line_width_px" in arrays:
         try:
@@ -514,12 +517,12 @@ def run_posthoc_qc(
 
 
 ######################################
-    # ---------- Optional: y-mm + angle-zero calibration ----------
-    # y_mm_calib: Optional[YMmCalibrationPerRod] = None
-    angle_zero_calib: Optional[AngleZeroPerRod] = None
-
-    rod_calib_id: Optional[str] = None
-    world_scaling_id: Optional[str] = None
+    # # ---------- Optional: y-mm + angle-zero calibration ----------
+    # # y_mm_calib: Optional[YMmCalibrationPerRod] = None
+    # angle_zero_calib: Optional[AngleZeroPerRod] = None
+    #
+    # rod_calib_id: Optional[str] = None
+    # world_scaling_id: Optional[str] = None
 
     try:
         pointer = read_active_calibration_pointer()
@@ -538,14 +541,14 @@ def run_posthoc_qc(
         #     artifacts_root=artifacts_root,
         #     world_scaling_id=str(world_scaling_id),
         # )
-        angle_zero_calib = _build_angle_zero_calibration_from_active_rod_calibration(
+        angle_zero_deg = _build_angle_zero_calibration_from_active_rod_calibration(
             artifacts_root=artifacts_root,
             rod_calib_id=str(rod_calib_id),
         )
     except Exception as e:
         print(f"[RUN_CV] calibration fallback: disabling y_mm/zero-angle because: {e}")
-        y_mm_calib = None
-        angle_zero_calib = None
+        # y_mm_calib = None
+        angle_zero_deg = None
 
     y_mm_calib=None
 
@@ -559,7 +562,7 @@ def run_posthoc_qc(
 
     # layout = infer_layout_from_run_dir(run_dir)
     # log_dir = layout.derived.rod_cv_logs_dir
-    layout = None
+    # layout = None
     if output_dir is None:
         layout = infer_layout_from_run_dir(run_dir)
         derived_dir = layout.derived.run_dir
@@ -579,36 +582,73 @@ def run_posthoc_qc(
             frame_gray = frame_cal.astype(np.float32)
 
             for r in range(n_rods):
+
+
+                # print(f"angle_zero_deg: {angle_zero_deg}")
+
                 outputs, row = estimate_and_log(
                     recs[r],
+                    # run_id=image_path.stem,
                     run_id=run_dir.name,
+                    # frame_idx=int(frame_index),
                     frame_idx=int(gi),
-                    timestamp_ns=None,
+                    # timestamp_ns=None,
                     img_gray=frame_gray,
                     x_line=int(x_lines[r]),
                     line_width=int(line_width_px),
                     ref_marker=ref_marker,
                     rod_index=int(r),
                     params=params,
-                    # y_trans_hint=0.0,
-                    # y_mm_calib=y_mm_calib,
-                    angle_zero_calib=angle_zero_calib,
+                    angle_zero_deg=angle_zero_deg,
+                    # run_id=run_dir.name,
+                    # frame_idx=int(gi),
+                    # timestamp_ns=None,
+                    # img_gray=frame_gray,
+                    # x_line=int(x_lines[r]),
+                    # line_width=int(line_width_px),
+                    # ref_marker=ref_marker,
+                    # rod_index=int(r),
+                    # params=params,
+                    # # y_trans_hint=0.0,
+                    # # y_mm_calib=y_mm_calib,
+                    # angle_zero_calib=angle_zero_calib,
                 )
 
-                pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm = outputs
-                y_trans_px = float(pos_int_px + params.o_c)
+                # pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm = outputs
+                # y_trans_px = float(pos_int_px + params.o_c)
+
+                pos_int_px, angle_combined, phase_corrected, y_trans_px = outputs
+
+                angle_zero_calib = float(
+                    angle_zero_deg.get(int(r)).angle_zero_deg) if angle_zero_deg is not None else float("nan")
 
                 per_frame.append(
                     RodFrameQc(
+                        # rod_index=int(r),
+                        # frame_index=int(frame_index),
                         rod_index=int(r),
-                        frame_index_global=int(gi),
-                        corr_pos_int=float(pos_int_px),
+                        frame_index=int(gi),
                         y_trans_px=float(y_trans_px),
-                        y_trans_mm=float(y_trans_mm),
-                        angle_combined_deg=float(angle_combined),
-                        angle_gray_corr_deg=float(angle_gray_corr),
-                        angle_gray_cut_corr_deg=float(angle_gray_cut_corr),
-                        phase_corrected_deg=float(phase_corrected),
+                        gray_code=float(row["gray_code"]),
+                        angle_gray=float(row["angle_gray"]),
+                        gray_code_cut=float(row["gray_code_cut"]),
+                        angle_gray_cut=float(row["angle_gray_cut"]),
+                        phase_scaled=float(row["phase_scaled"]),
+                        phase_corrected=float(phase_corrected),
+                        angle_combined=float(angle_combined),
+                        angle_comb_unwrapped=float(row["angle_comb_unwrapped"]),
+                        angle_zero_deg=float(angle_zero_calib),  # weiß ich noch nicht so richtig wie ich das aufrufe
+                        angle_comb_calib=float(row["angle_comb_calib"]),
+                        angle_comb_calib_unwrapped=float(row["angle_comb_calib_unwrapped"]),
+                        # rod_index=int(r),
+                        # frame_index_global=int(gi),
+                        # corr_pos_int=float(pos_int_px),
+                        # y_trans_px=float(y_trans_px),
+                        # y_trans_mm=float(y_trans_mm),
+                        # angle_combined_deg=float(angle_combined),
+                        # angle_gray_corr_deg=float(angle_gray_corr),
+                        # angle_gray_cut_corr_deg=float(angle_gray_cut_corr),
+                        # phase_corrected_deg=float(phase_corrected),
                     )
                 )
     finally:

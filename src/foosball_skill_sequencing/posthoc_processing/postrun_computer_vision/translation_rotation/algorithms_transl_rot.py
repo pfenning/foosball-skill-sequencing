@@ -108,7 +108,7 @@ CV_LOG_HEADER = [
     "phase_corrected",
     "angle_combined",
     "angle_comb_unwrapped",
-    "angle_zero_calib",
+    "angle_zero_deg",
     "angle_comb_calib",
     "angle_comb_calib_unwrapped",
 
@@ -441,31 +441,31 @@ def combine_angle_gray_phase_v4(
     :return:
     """
     # 1) Gray-Code kürzen: # definiert, in welchem 45° Winkel sich marker befindet
-    if rod_index==1: print(f"gray_code: {gray_code}")
+    # if rod_index==1: print(f"gray_code: {gray_code}")
     gray_code_cut = int(gray_code >> 2)  # Die letzten 2 Bits werden entfernt: --> 3 bit Graycode
-    if rod_index==1: print(f"gray_code_cut: {gray_code_cut}")
+    # if rod_index==1: print(f"gray_code_cut: {gray_code_cut}")
 
     # 2) Gray-Code codieren
     angle_gray_cut = decode_graycode(gray_code_cut) / (2 ** params.n_b) * 360.0   # Skalierung: absolute Winkelposition aus dem REDUZIERTEN Graycode! (höheres Bit abgeschnitten)
-    if rod_index==1: print(f"angle_gray_cut: {angle_gray_cut}")
+    # if rod_index==1: print(f"angle_gray_cut: {angle_gray_cut}")
     angle_gray = decode_graycode(gray_code) / (2 ** params.n_ph) * 360.0  # Skalierung: absolute Winkelposition aus dem VOLLST. Graycode!
-    if rod_index==1: print(f"angle_gray: {angle_gray}")
+    # if rod_index==1: print(f"angle_gray: {angle_gray}")
 
     # 3) Phase korrigieren
     phase_shift = phase_shift_meas + params.phase_shift  # korrektur der Phase um globalen Offset
-    if rod_index==1: print(f"phase_shift: {phase_shift}")
+    # if rod_index==1: print(f"phase_shift: {phase_shift}")
     phase_wrapped = wrap_to(phase_shift, -8.0, 8.0)  # wrap auf gewünschten wertebereich
-    if rod_index==1: print(f"phase_wrapped: {phase_wrapped}")
+    # if rod_index==1: print(f"phase_wrapped: {phase_wrapped}")
     phase_scaled = phase_wrapped / 8.0 * 45.0 / 2.0  # skalierung auf Winkel, feine Unterteilung INNERHALB des Sektors
-    if rod_index==1: print(f"phase_scaled: {phase_scaled}")
+    # if rod_index==1: print(f"phase_scaled: {phase_scaled}")
 
     # 4) Fusion
     correction_term = phase_scaled + (360.0 - angle_gray_cut) - (360.0 - angle_gray)  # Korrektur falls winkel 45 grad zu groß ist
-    if rod_index==1: print(f"correction_term: {correction_term}")
+    # if rod_index==1: print(f"correction_term: {correction_term}")
     angle_combined = phase_scaled + (360.0 - angle_gray_cut)  # Grober Sektor plus Phasen-Feinkorrektur.
-    if rod_index==1: print(f"angle_combined: {angle_combined}")
+    # if rod_index==1: print(f"angle_combined: {angle_combined}")
     phase_corrected = phase_scaled
-    if rod_index==1: print(f"phase_corrected: {phase_corrected}")
+    # if rod_index==1: print(f"phase_corrected: {phase_corrected}")
 
     did_sector_shift = False  # Flag für mich
 
@@ -482,7 +482,7 @@ def combine_angle_gray_phase_v4(
         did_sector_shift = True
 
     out = (float(angle_combined), float(phase_corrected), float(angle_gray_cut), float(angle_gray))
-    if rod_index==1: print(f"out: {out}")
+    # if rod_index==1: print(f"out: {out}")
 
     # if not return_cv_logging:
     #     return out
@@ -519,7 +519,7 @@ def estimate_translation_and_rotation(
     ref_marker: np.ndarray,
     rod_index: int,
     params: QcCvParams,
-    angle_zero_calib: Optional[AngleZeroPerRod] = None,
+    # angle_zero_calib: Optional[AngleZeroPerRod] = None,
 ):
     """
     HAUPTFUNKTION:
@@ -534,7 +534,7 @@ def estimate_translation_and_rotation(
     :param ref_marker: Referenzmarker für die Translation
     :param rod_index: welche Stange
     :param params: CV-Parameter
-    :param angle_zero_calib:
+    # :param angle_zero_calib:
     :return:
     """
     t0 = time.perf_counter_ns()
@@ -815,7 +815,7 @@ def estimate_and_log(
     ref_marker: np.ndarray,
     rod_index: int,
     params: QcCvParams,
-    angle_zero_calib: Optional[AngleZeroPerRod] = None,
+    angle_zero_deg: Optional[AngleZeroPerRod] = None,
 ): ## -> Tuple[float, float, float, float, float, float]:
     """
     Ruft estimate_translation_and_rotation(return_cv_logging=True) auf und loggt eine CSV-Zeile.
@@ -832,19 +832,19 @@ def estimate_and_log(
         ref_marker=ref_marker,
         rod_index=rod_index,
         params=params,
-        angle_zero_calib=angle_zero_calib,
-        clamp_mm=True,
-        return_cv_logging=True,
+        # angle_zero_deg=angle_zero_deg,
+        # clamp_mm=True,
+        # return_cv_logging=True,
     )
 
     # outputs: (pos_int_px, angle_combined, angle_gray_corr, angle_gray_cut_corr, phase_corrected, y_trans_mm)
     pos_int_px, angle_combined, phase_corrected, y_trans_px = outputs  # TODO: hab ich auf 4 gekürzt
 
+    a0 = angle_zero_deg.get(int(rod_index))
     # --- CALIB (per rods)
-    if angle_zero_calib is not None:
-        a0 = angle_zero_calib.get(int(rod_index))
+    if angle_zero_deg is not None:
         angle_comb_calib = a0.apply_calib(float(angle_combined))  ## hier werden die Kalibrierungen von angle_combined abgezogen!
-        if rod_index == 1: print(f"[ANGLE_COMB_CALIB]: {angle_comb_calib}")
+        # if rod_index == 1: print(f"[ANGLE_COMB_CALIB]: {angle_comb_calib}")
     else:
         angle_comb_calib = float(angle_combined)
         # angle_gray_corr_calib = a0.apply_calib(float(angle_gray_corr))
@@ -857,6 +857,8 @@ def estimate_and_log(
     # timing = dbg.get("timing_ns", {})
     # dft = dbg.get("dft", {})
     # fusion = dbg.get("fusion", {})
+
+    # print(f"angle_zero_calib: {a0}")
 
     row = {
         "run_id": run_id,
@@ -877,6 +879,8 @@ def estimate_and_log(
 
         "angle_combined": float(angle_combined),  # POST correction: [ a_comb = phase_sc + (360 - angle_gray_cut) ]  -> calc. with COARSE angle!
         "angle_comb_unwrapped": float(angle_comb_unwrapped),
+
+        "angle_zero_deg": float(a0.angle_zero_deg),
 
         "angle_comb_calib": float(angle_comb_calib),  # calibrated
         "angle_comb_calib_unwrapped": float(angle_comb_calib_unwrapped),

@@ -222,58 +222,187 @@ def _load_ball_detection(ball_csv: Path) -> list[dict[str, Any]]:
     out.sort(key=lambda x: x["frame_idx"])
     return out
 
+#
+# def _load_rod_log(rod_csv: Path) -> dict[int, dict[str, Any]]:
+#     rows = _read_csv_rows(rod_csv)
+#     by_frame: dict[int, dict[str, Any]] = {}
+#
+#     for row in rows:
+#         # Unterstütze beide möglichen Header-Varianten.
+#         frame_key = "frame_idx" if "frame_idx" in row else "frame_index_global"
+#         if frame_key not in row:
+#             raise KeyError(f"No frame index column found in {rod_csv}. Columns: {list(row.keys())}")
+#
+#         y_px_key = "y_trans_px"
+#         y_mm_key = "y_trans_mm"
+#
+#         # Wrapped angle
+#         angle_deg_key = None
+#         for cand in ("angle_comb_calib",):
+#         # for cand in ("angle_combined_deg",):
+#             if cand in row:
+#                 angle_deg_key = cand
+#                 break
+#
+#         # Unwrapped angle
+#         angle_unwrapped_key = None
+#         for cand in ("angle_comb_calib_unwrapped"):
+#         # for cand in ("angle_combined_unwrapped_deg", "angle_combined_deg_unwrapped"):
+#             if cand in row:
+#                 angle_unwrapped_key = cand
+#                 break
+#
+#         # Es muss mindestens eine Winkelspalte vorhanden sein
+#         if angle_deg_key is None and angle_unwrapped_key is None:
+#             raise KeyError(
+#                 f"No combined angle column found in {rod_csv}. "
+#                 f"Expected one of "
+#                 f"('angle_combined_deg', 'angle_combined_unwrapped_deg', 'angle_combined_deg_unwrapped'), "
+#                 f"got columns: {list(row.keys())}"
+#             )
+#
+#         frame_idx = _to_int(row[frame_key])
+#
+#         angle_deg = _to_float_or_nan(row.get(angle_deg_key)) if angle_deg_key is not None else float("nan")
+#         angle_unwrapped = (
+#             _to_float_or_nan(row.get(angle_unwrapped_key)) if angle_unwrapped_key is not None else float("nan")
+#         )
+#
+#         by_frame[frame_idx] = {
+#             "y_trans_px": _to_float_or_nan(row.get(y_px_key)),
+#             "y_trans_mm": _to_float_or_nan(row.get(y_mm_key)),
+#             "angle_combined_deg": angle_deg,
+#             "angle_combined_unwrapped_deg": angle_unwrapped,
+#         }
+#
+#     return by_frame
 
-def _load_rod_log(rod_csv: Path) -> dict[int, dict[str, Any]]:
+def _load_rod_log(
+    rod_csv: Path,
+    *,
+    repo_root: Path,
+    rod_identifier: str | int,
+    scaling: dict[str, Any] | None = None,
+) -> dict[int, dict[str, Any]]:
+    _prepare_imports(repo_root)
+
+    from foosball_skill_sequencing.calibration.scaling_script_px_mm import (
+        calc_rod_y_world_pos,
+        get_world_cs_scaling_factors,
+    )
+
     rows = _read_csv_rows(rod_csv)
     by_frame: dict[int, dict[str, Any]] = {}
 
+    if scaling is None:
+        scaling = get_world_cs_scaling_factors()
+
     for row in rows:
-        # Unterstütze beide möglichen Header-Varianten.
-        frame_key = "frame_idx" if "frame_idx" in row else "frame_index_global"
-        if frame_key not in row:
-            raise KeyError(f"No frame index column found in {rod_csv}. Columns: {list(row.keys())}")
+        # Frame-Index: unterstütze alte und neue Varianten
+        frame_key = None
+        for cand in ("frame_idx", "frame_index_global"):
+            if cand in row:
+                frame_key = cand
+                break
+        if frame_key is None:
+            raise KeyError(
+                f"No frame index column found in {rod_csv}. Columns: {list(row.keys())}"
+            )
 
-        y_px_key = "y_trans_px"
-        y_mm_key = "y_trans_mm"
+        # Translation in px
+        y_px_key = None
+        for cand in ("y_trans_px", "y_px", "rod_y_px"):
+            if cand in row:
+                y_px_key = cand
+                break
 
-        # Wrapped angle
+        # Translation in mm: falls nicht vorhanden, später aus px berechnen
+        y_mm_key = None
+        for cand in ("y_trans_mm", "y_mm", "rod_y_mm"):
+            if cand in row:
+                y_mm_key = cand
+                break
+
+        # Wrapped angle: neue und alte Varianten
         angle_deg_key = None
-        for cand in ("angle_combined_deg",):
+        for cand in (
+            "angle_comb_calib",
+            "angle_combined_deg",
+            "angle_combined",
+            "angle_gray_cut",
+            "angle_gray",
+        ):
             if cand in row:
                 angle_deg_key = cand
                 break
 
-        # Unwrapped angle
+        # Unwrapped angle: neue und alte Varianten
         angle_unwrapped_key = None
-        for cand in ("angle_combined_unwrapped_deg", "angle_combined_deg_unwrapped"):
+        for cand in (
+            "angle_comb_calib_unwrapped",
+            "angle_comb_unwrapped",
+            "angle_combined_unwrapped_deg",
+            "angle_combined_deg_unwrapped",
+        ):
             if cand in row:
                 angle_unwrapped_key = cand
                 break
 
-        # Es muss mindestens eine Winkelspalte vorhanden sein
         if angle_deg_key is None and angle_unwrapped_key is None:
             raise KeyError(
                 f"No combined angle column found in {rod_csv}. "
                 f"Expected one of "
-                f"('angle_combined_deg', 'angle_combined_unwrapped_deg', 'angle_combined_deg_unwrapped'), "
+                f"('angle_comb_calib', 'angle_comb_calib_unwrapped', "
+                f"'angle_comb_unwrapped', 'angle_combined_deg', "
+                f"'angle_combined_unwrapped_deg', 'angle_combined_deg_unwrapped'), "
                 f"got columns: {list(row.keys())}"
             )
 
         frame_idx = _to_int(row[frame_key])
 
-        angle_deg = _to_float_or_nan(row.get(angle_deg_key)) if angle_deg_key is not None else float("nan")
+        y_trans_px = (
+            _to_float_or_nan(row.get(y_px_key))
+            if y_px_key is not None
+            else float("nan")
+        )
+
+        # MM direkt aus CSV, sonst aus World-Scaling berechnen
+        if y_mm_key is not None:
+            y_trans_mm = _to_float_or_nan(row.get(y_mm_key))
+        else:
+            if np.isnan(y_trans_px):
+                y_trans_mm = float("nan")
+            else:
+                y_trans_mm = float(
+                    np.asarray(
+                        calc_rod_y_world_pos(
+                            y_trans_px,
+                            rod_identifier=rod_identifier,
+                            scaling=scaling,
+                        )
+                    )
+                )
+
+        angle_deg = (
+            _to_float_or_nan(row.get(angle_deg_key))
+            if angle_deg_key is not None
+            else float("nan")
+        )
         angle_unwrapped = (
-            _to_float_or_nan(row.get(angle_unwrapped_key)) if angle_unwrapped_key is not None else float("nan")
+            _to_float_or_nan(row.get(angle_unwrapped_key))
+            if angle_unwrapped_key is not None
+            else float("nan")
         )
 
         by_frame[frame_idx] = {
-            "y_trans_px": _to_float_or_nan(row.get(y_px_key)),
-            "y_trans_mm": _to_float_or_nan(row.get(y_mm_key)),
+            "y_trans_px": y_trans_px,
+            "y_trans_mm": y_trans_mm,
             "angle_combined_deg": angle_deg,
             "angle_combined_unwrapped_deg": angle_unwrapped,
         }
 
     return by_frame
+
 
 
 def _convert_ball_px_to_mm(
@@ -349,8 +478,25 @@ def create_extended_unfiltered_state_space_for_run(
     ball_rows = _convert_ball_px_to_mm(repo_root=repo_root, ball_rows=ball_rows)
 
     rod_logs: dict[str, dict[int, dict[str, Any]]] = {}
+    # for filename in required_rod_files:
+    #     rod_logs[filename] = _load_rod_log(rod_logs_dir / filename)
+    _prepare_imports(repo_root)
+    from foosball_skill_sequencing.calibration.scaling_script_px_mm import (
+        get_world_cs_scaling_factors,
+    )
+
+    scaling = get_world_cs_scaling_factors()
+
+    rod_logs: dict[str, dict[int, dict[str, Any]]] = {}
     for filename in required_rod_files:
-        rod_logs[filename] = _load_rod_log(rod_logs_dir / filename)
+        rod_name = filename.replace(f"{run_id}_", "").replace("_cv_log.csv", "")
+        rod_logs[filename] = _load_rod_log(
+            rod_logs_dir / filename,
+            repo_root=repo_root,
+            rod_identifier=rod_name,
+            scaling=scaling,
+        )
+
 
     out_rows: list[dict[str, Any]] = []
     for brow in ball_rows:
