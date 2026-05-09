@@ -1,12 +1,12 @@
 from ultralytics import YOLO
-import yaml
 from tqdm import tqdm
 import os
 from PIL import Image
 
 
+# TODO: Pfade stimmen so aktuell nicht!!
 ROOT_PATH = "C:/Users/pfenning/PycharmProjects/foosball-skill-sequencing/src/foosball_skill_sequencing/posthoc_processing/yolo_improvement" # update path
-YAML_PATH = f"{ROOT_PATH}/data.yaml"
+YAML_PATH = f"{ROOT_PATH}/data.yaml"  # TODO: Hier der Pfad stimmt nicht!
 INIT_MODEL_PATH = f"{ROOT_PATH}/models/Yolo11n_V3.pt"
 BEST_MODEL_PATH = f"{ROOT_PATH}/Yolo11n_V3/weights/best.pt"
 

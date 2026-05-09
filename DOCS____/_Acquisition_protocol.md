@@ -55,7 +55,7 @@ IDEE: ein Dok erstellen, welchers immer erweitert wird mit run-id und den leeren
 * maximaler Frame-Abstand
 * Anzahl verlorener Frames
 * Sichtbarkeit Marker/Ball  # TODO
-* Timestamp-Jitter
+* Timestamp-Jitter  #
 * Rotation + Translation korrekt erkannt
   * Transl. in mm!
 

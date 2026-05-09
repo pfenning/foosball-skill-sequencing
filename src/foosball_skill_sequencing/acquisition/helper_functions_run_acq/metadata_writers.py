@@ -1,8 +1,6 @@
-from __future__ import annotations
-
 import shutil
-from pathlib import Path
 from typing import Optional
+from pathlib import Path
 
 
 def find_repo_root(start: Optional[Path] = None) -> Path:

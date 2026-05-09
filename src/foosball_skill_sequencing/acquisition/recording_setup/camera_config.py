@@ -4,7 +4,7 @@ from typing import Optional, Any, Dict #Literal,
 import yaml
 from pydantic import BaseModel, ConfigDict #, Field, field_validator, model_validator
 
-from foosball_skill_sequencing.acquisition.basler_camera.basler_config import BaslerConfig
+from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_config import BaslerConfig
 
 
 
@@ -130,6 +130,7 @@ def resolve_active_acquisition(repo_root: Path) -> ResolvedAcquisitionConfig:
     acq = basler_yaml.acquisition
     roi = acq.roi
 
+# identisch
     basler_cfg = BaslerConfig(
         serial_number=basler_yaml.identification.serial_number,
         fps=float(acq.acquisition_fps),
@@ -143,6 +144,7 @@ def resolve_active_acquisition(repo_root: Path) -> ResolvedAcquisitionConfig:
         max_num_buffer=acq.max_num_buffer,
     )
 
+    # etwas anders
     return ResolvedAcquisitionConfig(
         active_file=active_file,
         stream_file=stream_file,

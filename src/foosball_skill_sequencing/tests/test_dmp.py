@@ -5,13 +5,13 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import torch
 
-from src.external.Robust_NDPs_IsaacSim.utilities.models.low_level_controllers.dmps.discrete import DiscreteDMP as ExistingDMP
+from src.external.Robust_NDPs_IsaacSim.utilities.models.low_level_controllers.dmps.discrete import DiscreteDMP
 
 # ============================================================
 # 2) Pfade manuell anpassen
 # ============================================================
-INPUT_CSV = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\derived\session_2026-02-12\skill_legacy\skill_021\2026-02-12_19-14-21\state_space_FILTERED.csv"
-OUTPUT_DIR = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\derived\session_2026-02-12\skill_legacy\skill_021\2026-02-12_19-14-21\DMP_tryout"
+INPUT_CSV = r"D:\\__FINAL_dataset_foosball-skill-sequencing_V1\\3_derived-from-recording\\2_demo_trimmed\\trimming_v-03\\skill_004\\2026-02-12_17-20-20_trimmed.csv"
+OUTPUT_DIR = r"D:\\_FINAL_Ausarbeitung_Graphiken\\dmp_fit_TEST"
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -19,9 +19,9 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 # ============================================================
 # CSV laden
 # ============================================================
-df = pd.read_csv(INPUT_CSV, sep=";", decimal=",")
+df = pd.read_csv(INPUT_CSV, sep=",", decimal=".")
 
-signal_col = "rod_1_angle_combined_unwrapped_deg_kf"
+signal_col = "bar_3_b_angle_combined_unwrapped_deg_filtered"  #"rod_1_angle_combined_unwrapped_deg_filtered"
 if signal_col not in df.columns:
     raise ValueError(f"Spalte '{signal_col}' nicht gefunden.")
 
@@ -64,7 +64,7 @@ ddy = torch.from_numpy(np.concatenate((ddy[0:1], ddy)))
 params = {
     "dt": dt,
     "rbfs": {
-        "numRBFs": 300,
+        "numRBFs": 25,
         "kernel": "gaussian"
     },
     "gains": {
@@ -82,7 +82,7 @@ params = {
 # ============================================================
 # DMP instanziieren
 # ============================================================
-dmp = ExistingDMP(
+dmp = DiscreteDMP(
     params,
     actions_num=1,
     num_seqs=1
@@ -91,6 +91,9 @@ dmp = ExistingDMP(
 # auf CPU setzen
 # dmp = dmp.to("cpu")
 dmp.fit_to_trajectory(torch.from_numpy(y_demo)[:,None], dy[:,None], ddy[:,None], dt=dt)
+
+
+
 
 # ============================================================
 # DMP integrieren

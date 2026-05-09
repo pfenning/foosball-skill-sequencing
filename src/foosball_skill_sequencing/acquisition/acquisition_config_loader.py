@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-from .basler_camera.basler_config import BaslerConfig
+from .basler_camera_setup.basler_config import BaslerConfig
 
 
 def _load_yaml(path: Path) -> Dict[str, Any]:

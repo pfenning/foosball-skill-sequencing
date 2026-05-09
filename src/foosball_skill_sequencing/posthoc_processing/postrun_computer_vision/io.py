@@ -40,23 +40,23 @@ def read_active_calibration_id(artifacts_root: Path, registry_relpath: Path) -> 
 
     raise ValueError(f"Could not parse calib-id from: {p}")
 
-
-def read_active_rod_calibration_id(artifacts_root: Path, registry_relpath: Path) -> str:
-    """Liest die aktuell aktive Rod-(Translation/Nullwinkel)-Kalibrierung.
-
-    Erwartet i.d.R. {"rod_calib_id": "..."} in derselben Pointer-Datei.
-    """
-    p = artifacts_root / registry_relpath
-    if not p.exists():
-        raise FileNotFoundError(f"Active calibration pointer not found: {p}")
-
-    obj = json.loads(p.read_text(encoding="utf-8"))
-    # ===================== HIER NEU, Rest ist identisch zu anderer Funktion! (read_active_calibration_id)
-    rid = obj.get("rod_calib_id")
-    if isinstance(rid, str) and rid.strip():
-        return rid.strip()
-    # =====================
-    raise ValueError(f"Could not parse rod_calib_id from: {p}")
+#
+# def read_active_rod_calibration_id(artifacts_root: Path, registry_relpath: Path) -> str:
+#     """Liest die aktuell aktive Rod-(Translation/Nullwinkel)-Kalibrierung.
+#
+#     Erwartet i.d.R. {"rod_calib_id": "..."} in derselben Pointer-Datei.
+#     """
+#     p = artifacts_root / registry_relpath
+#     if not p.exists():
+#         raise FileNotFoundError(f"Active calibration pointer not found: {p}")
+#
+#     obj = json.loads(p.read_text(encoding="utf-8"))
+#     # ===================== HIER NEU, Rest ist identisch zu anderer Funktion! (read_active_calibration_id)
+#     rid = obj.get("rod_calib_id")
+#     if isinstance(rid, str) and rid.strip():
+#         return rid.strip()
+#     # =====================
+#     raise ValueError(f"Could not parse rod_calib_id from: {p}")
 
 
 def _load_first_existing(arrays_dir: Path, candidates: Tuple[str, ...]) -> Optional[np.ndarray]:
@@ -108,6 +108,9 @@ def load_calibration_arrays(artifacts_root: Path, calib_id: str) -> Dict[str, np
 
 def get_arrays_dir(artifacts_root: Path, calib_id: str) -> Path:
     return artifacts_root / "calibrations" / calib_id / "arrays"
+
+
+
 
 
 

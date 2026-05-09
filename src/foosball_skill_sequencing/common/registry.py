@@ -11,14 +11,12 @@ Wichtig:
   (Historisch gab es hier im Repo zwei konkurrierende Pfade.)
 """
 
-from __future__ import annotations
-
 import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, List
 
-from foosball_skill_sequencing.common.paths import (
+from src.foosball_skill_sequencing.common.paths import (
     active_calibration_pointer_path,
     calibration_artifacts_dir,
     ensure_dir,
@@ -41,6 +39,7 @@ class ActiveCalibrationPointer:
     rod_calib_id: Optional[str] = None
     ball_calib_id: Optional[str] = None
     world_scaling_id: Optional[str] = None
+
 
 def write_active_calibration_pointer(
     *,
@@ -149,12 +148,12 @@ def read_active_calibration_pointer() -> Optional[ActiveCalibrationPointer]:
 #         rod_calib_id=str(rod) if rod else None,
 #     )
 
-
-def list_calibration_ids() -> List[str]:
-    root = calibration_artifacts_dir()
-    if not root.exists():
-        return []
-    return sorted([d.name for d in root.iterdir() if d.is_dir()])
+#
+# def list_calibration_ids() -> List[str]:
+#     root = calibration_artifacts_dir()
+#     if not root.exists():
+#         return []
+#     return sorted([d.name for d in root.iterdir() if d.is_dir()])
 
 
 def resolve_active_calibration_dir() -> Optional[Path]:

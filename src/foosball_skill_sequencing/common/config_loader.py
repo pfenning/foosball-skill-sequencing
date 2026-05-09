@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
-
 import yaml
 
 
@@ -27,10 +26,6 @@ class DomainConfigSelection:
     resolved_file: Path            # file actually loaded
 
 
-def _read_yaml(path: Path) -> Any:
-    with path.open("r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
-
 
 def resolve_active_in_dir(config_dir: Path) -> ActiveConfigResolution:
     """
@@ -46,7 +41,10 @@ def resolve_active_in_dir(config_dir: Path) -> ActiveConfigResolution:
     if not active_file.exists():
         raise FileNotFoundError(f"Missing active.yaml in: {config_dir}")
 
-    data = _read_yaml(active_file)
+
+    with active_file.open("r", encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+
 
     # Pointer mode
     if isinstance(data, dict) and "use" in data:

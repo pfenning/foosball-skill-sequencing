@@ -19,10 +19,10 @@ import cv2  # type: ignore
 from .io import get_arrays_dir, load_calibration_arrays, read_active_calibration_id
 from .qc_types import LiveQcConfig, LiveQcResult, RodFrameQc
 
-from foosball_skill_sequencing.common.data_layout import infer_layout_from_run_dir
-from foosball_skill_sequencing.common.registry import read_active_calibration_pointer
+from src.foosball_skill_sequencing.common.data_layout import infer_layout_from_run_dir
+from src.foosball_skill_sequencing.common.registry import read_active_calibration_pointer
 
-from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
+from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
     QcCvParams,
     estimate_and_log,
     PerRodPerFrame_Recorder,
@@ -164,26 +164,26 @@ def _check_required_bar_names_present(
         )
 
 
-class _RodYScalingAdapter:
-    """
-    Adapter für bereits vorhandene World-Scaling-Parameter:
-        y_mm = (y_px - o_y_px) * k_y_mm_per_px
-
-    Wird in YMmCalibrationPerRod abgelegt und nur über px_to_mm(...) verwendet.
-    """
-
-    def __init__(
-        self,
-        *,
-        o_y_px: float,
-        k_y_mm_per_px: float,
-        y_min_mm: Optional[float] = None,
-        y_max_mm: Optional[float] = None,
-    ) -> None:
-        self.o_y_px = float(o_y_px)
-        self.k_y_mm_per_px = float(k_y_mm_per_px)
-        self.y_min_mm = None if y_min_mm is None else float(y_min_mm)
-        self.y_max_mm = None if y_max_mm is None else float(y_max_mm)
+# class _RodYScalingAdapter:
+#     """
+#     Adapter für bereits vorhandene World-Scaling-Parameter:
+#         y_mm = (y_px - o_y_px) * k_y_mm_per_px
+#
+#     Wird in YMmCalibrationPerRod abgelegt und nur über px_to_mm(...) verwendet.
+#     """
+#
+#     def __init__(
+#         self,
+#         *,
+#         o_y_px: float,
+#         k_y_mm_per_px: float,
+#         y_min_mm: Optional[float] = None,
+#         y_max_mm: Optional[float] = None,
+#     ) -> None:
+#         self.o_y_px = float(o_y_px)
+#         self.k_y_mm_per_px = float(k_y_mm_per_px)
+#         self.y_min_mm = None if y_min_mm is None else float(y_min_mm)
+#         self.y_max_mm = None if y_max_mm is None else float(y_max_mm)
 
     # def px_to_mm(self, y_px: float, *, clamp: bool = True) -> float:
     #     y_mm = (float(y_px) - self.o_y_px) * self.k_y_mm_per_px
@@ -357,6 +357,11 @@ def _build_cv_from_yaml(cfg: Dict[str, Any]) -> Tuple[QcCvParams, np.ndarray, in
     )
 
     return params, ref_marker, line_width_px
+
+
+
+
+
 
 
 # -----------------------

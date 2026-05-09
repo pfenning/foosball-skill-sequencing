@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -15,12 +13,11 @@ from time import sleep
 # Constants / helpers
 # ----------------------------
 
-_TZ = ZoneInfo("Europe/Berlin")
 _LEGACY_RUN_DATE_PREFIX = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})[_-].*$")
 
 
 def _now() -> datetime:
-    return datetime.now(tz=_TZ)
+    return datetime.now(tz=ZoneInfo("Europe/Berlin"))
 
 
 def _ensure_dir(p: Path) -> Path:

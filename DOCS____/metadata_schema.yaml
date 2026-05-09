@@ -23,7 +23,7 @@ project:
     identifier: "DOI-PLATZHALTER"
     title:
         german: "Erstellung eines Datensets für Robotic Skill Learning"
-        english: ""
+        english: "Dataset creation for Robotic Skill Lerning"
     type: "thesis"
     year: "2026"
     publisher: "TU Darmstadt"
