@@ -24,29 +24,31 @@ def _copy_if_missing(src: Path, dst: Path) -> bool:
     """Kopiert src -> dst, wenn dst nicht existiert. Liefert True falls kopiert."""
     if dst.exists():
         return False
-    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.parent.mkdir(parents=True, exist_ok=True)  ### TODO: müssen einmalig unter "/documentation/..." abgelegt werden
     shutil.copy2(src, dst)
     return True
 
 
 def deploy_global_metadata_templates(*, repo_root: Path, data_root: Path) -> None:
     """Legt globale Metadaten-Templates unter data/metadata/ ab (einmalig)."""
-    src_dir = Path(repo_root) / "metadata"
+    src_dir = Path(repo_root) / "metadata" ### sucht die Quelle für die zu verwendenden templates TODO: neuer Pfad zu den neuen Templates
+
+    # checkt, ob metadata-root in Ordnerstruktur vorhanden  TODO: braucht es nicht mehr..files sollen an frames.csv gehängt werden
     dst_dir = Path(data_root) / "metadata"
     dst_dir.mkdir(parents=True, exist_ok=True)
 
     # optional: nur kopieren, wenn die Dateien im repo_root existieren
-    for fname in ["metadata_core.yaml", "metadata_extended.yaml", "README_metadata.md"]:
+    for fname in ["metadata_core.yaml", "metadata_extended.yaml", "README_metadata.md"]:  ### TODO: templates haben neue Namen: dictionary.yaml, README.md, schema.json.... und unter /documentation/config_setup_hardware/ dann project_setup.yaml und pyproject.toml??
         s = src_dir / fname
         if s.exists():
-            _copy_if_missing(s, dst_dir / fname)
+            _copy_if_missing(s, dst_dir / fname)  # copy-pasted diese files auch nach dst_dir!!!
 
 
 def deploy_session_metadata_template(*, repo_root: Path, session_meta_yaml: Path) -> None:
     """Kopiert session_metadata.yaml in data/metadata/session_.../, falls fehlt."""
-    src = Path(repo_root) / "metadata" / "session_metadata.yaml"
+    src = Path(repo_root) / "metadata" / "session_metadata.yaml"  # Ziel für session-metada
     if src.exists():
-        _copy_if_missing(src, session_meta_yaml)
+        _copy_if_missing(src, session_meta_yaml)  # copy-pasted die session-metadata-struktur!!
 
 
 # def deploy_skill_metadata_template(*, repo_root: Path, skill_meta_yaml: Path) -> None:

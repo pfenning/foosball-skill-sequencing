@@ -28,8 +28,8 @@ from pathlib import Path
 import json
 import sys
 
-from foosball_skill_sequencing.common.legacy_config import load_legacy_config
-from foosball_skill_sequencing.calibration.camera_cv_calibration.legacy_bridge_calib import load_legacy_calib_modules
+from src.foosball_skill_sequencing.common.legacy_config import load_legacy_config
+from src.foosball_skill_sequencing.calibration.camera_cv_calibration.legacy_bridge_calib import load_legacy_calib_modules
 
 
 

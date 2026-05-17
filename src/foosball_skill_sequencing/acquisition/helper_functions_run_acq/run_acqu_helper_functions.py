@@ -1,6 +1,5 @@
 
-
-
+from datetime import datetime
 
 
 
@@ -118,7 +117,7 @@ def update_skill_metadata_once(
     _set_if_missing(skill_dict["skill"], "created_at", datetime.now(_TZ).isoformat())
     _set_if_missing(skill_dict["skill"], "duration-s", skill_duration)
 
-    _yaml_dump(skill_meta_path, skill_dict)
+    _yaml_dump(skill_meta_path, skill_dict)  # TODO: muss zu .json werden!!! (an skill_logging_file.json anpassen)
 
 
 
@@ -154,24 +153,24 @@ def update_run_metadata_header(
     _yaml_dump(run_meta_path, meta)
     return meta
 
-
-def write_posthoc_cv_block(
-    *,
-    run_meta_path: Path,
-    meta_dict: dict,
-    cv_total_runtime_s: float,
-    n_frames_processed: int,
-    started_at_iso: str,
-    finished_at_iso: str,
-) -> None:
-    """
-    Schreibt/aktualisiert den posthoc_cv Block. Das ist explizit auto-generated und darf überschrieben werden.
-    """
-    meta_dict["posthoc_cv"] = {
-        "total_runtime_s": float(round(cv_total_runtime_s, 6)),
-        "n_frames_processed": int(n_frames_processed),
-        "mean_time_per_frame_s": float(round(cv_total_runtime_s / max(int(n_frames_processed), 1), 9)),
-        "started_at": started_at_iso,
-        "finished_at": finished_at_iso,
-    }
-    _yaml_dump(run_meta_path, meta_dict)
+#
+# def write_posthoc_cv_block(
+#     *,
+#     run_meta_path: Path,
+#     meta_dict: dict,
+#     cv_total_runtime_s: float,
+#     n_frames_processed: int,
+#     started_at_iso: str,
+#     finished_at_iso: str,
+# ) -> None:
+#     """
+#     Schreibt/aktualisiert den posthoc_cv Block. Das ist explizit auto-generated und darf überschrieben werden.
+#     """
+#     meta_dict["posthoc_cv"] = {
+#         "total_runtime_s": float(round(cv_total_runtime_s, 6)),
+#         "n_frames_processed": int(n_frames_processed),
+#         "mean_time_per_frame_s": float(round(cv_total_runtime_s / max(int(n_frames_processed), 1), 9)),
+#         "started_at": started_at_iso,
+#         "finished_at": finished_at_iso,
+#     }
+#     _yaml_dump(run_meta_path, meta_dict)

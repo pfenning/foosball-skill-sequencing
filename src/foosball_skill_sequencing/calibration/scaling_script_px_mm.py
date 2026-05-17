@@ -957,6 +957,7 @@ def _compute_scaling_from_ball_calibration(
     y_top_px = float((ball_px[tl, 1] + ball_px[tr, 1]) / 2.0)
     y_bottom_px = float((ball_px[bl, 1] + ball_px[br, 1]) / 2.0)
 
+    # TODO: Sack unnötig...ich hab die vermessen und symmetrisch abgespeichert!
     x_left_mm = float((ball_mm[tl, 0] + ball_mm[bl, 0]) / 2.0)
     x_right_mm = float((ball_mm[tr, 0] + ball_mm[br, 0]) / 2.0)
     y_top_mm = float((ball_mm[tl, 1] + ball_mm[tr, 1]) / 2.0)
@@ -993,7 +994,7 @@ def _compute_scaling_from_ball_calibration(
             raise ZeroDivisionError("At least one rod has degenerate y-px range.")
 
         o_y_px_rods = (rod_y_max_px + rod_y_min_px) / 2.0
-        k_y_mm_per_px_rods = (rod_y_max_mm - rod_y_min_mm) / diff_px
+        k_y_mm_per_px_rods = (rod_y_max_mm - rod_y_min_mm) / diff_px  # hallo
 
     return WorldScalingFactors(
         world_scaling_id=world_scaling_id,

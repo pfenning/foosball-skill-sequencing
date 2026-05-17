@@ -8,11 +8,11 @@ import cv2
 import numpy as np
 import yaml
 
-from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.io import (
+from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.io import (
     load_calibration_arrays,
     read_active_calibration_id,
 )
-from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
+from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
     QcCvParams,
     estimate_translation_and_rotation,
 )
@@ -279,7 +279,7 @@ def _extract_translation_px_from_dbg_or_outputs(
     # outputs[0] is pos_int_px in estimate_translation_and_rotation(...)
     try:
         pos_int_px = float(outputs[0])
-        y_trans = pos_int_px + float(o_c)
+        y_trans = pos_int_px   #  + float(o_c)  # TODO: wurde schon in algorithms_transl_rot bestimmt!!!
         if 0.0 <= y_trans < float(img_height):
             return y_trans
     except Exception:
@@ -318,7 +318,7 @@ def _estimate_rod_state_from_image(
     line_width: int,
     params: QcCvParams,
 ) -> tuple[float, float]:
-    result, _ = estimate_translation_and_rotation(  # TODO: Ich hab hier den Unterstrich hinzugefügt, weil die Funktion ja eig zwei Werte returned
+    result, _ = estimate_translation_and_rotation(  # outputs, cv_logging TODO: Ich hab hier den Unterstrich hinzugefügt, weil die Funktion ja eig zwei Werte returned
         img_gray,
         x_line=int(round(float(x_line))),
         line_width=int(line_width),
@@ -326,7 +326,7 @@ def _estimate_rod_state_from_image(
         rod_index=int(rod_index),
         params=params,
         # y_mm_calib=None,
-        angle_zero_calib=None,
+        angle_zero_calib=None,  # TODO: muss noch angepasst werden!!
         clamp_mm=True,
         return_cv_logging=True,
     )
@@ -427,7 +427,7 @@ def run_rod_range_calibration(
             params=params,
         )
 
-        manual_zero_override = {
+        manual_zero_override = {  #### TODO: Unbedingt langfristig rausschmeißen!
             "bar_3_b": 145.67621,
         }
 

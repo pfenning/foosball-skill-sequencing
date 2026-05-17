@@ -27,7 +27,7 @@ project:
     type: "thesis"
     year: "2026"
     publisher: "TU Darmstadt"
-    institute: "Institut für Mechatronische Systeme - IMS"
+    institute: "Institut für Robotische Systeme im Maschinenbau - IRM"
     creator:
         name: "Inga Pfenning"
         institute: "Mechatronics"

@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0.0",
+  "metadata_type": "run_processing_level_metadata",
+  "hierarchy_id": "<dataset_index>_<session_index>_<skill_index>_<run_index_within_skill>_04",
+  "hierarchy": {
+    "dataset": "foosball_skill_dataset",
+    "session": "<session_id>",
+    "skill": "<skill_id>",
+    "run": "<run_id>",
+    "processing_level": "trimmed"
+  },
+  "status": "available",
+  "files": [
+    {
+      "name": "trimmed_trajectory",
+      "path": "foosball_skill_dataset/derived/representation/<skill_id>/<run_id>/<run_id>_trimmed.csv",
+      "file_format": "csv",
+      "role": "trimmed_trajectory_table",
+      "description": "Temporally segmented trajectory used for skill representation.",
+      "fields": [
+        {
+          "name": "timestamp",
+          "unit": "s",
+          "description": "Time stamp relative to the beginning of the trimmed segment."
+        },
+        {
+          "name": "<trimmed_state_variable>",
+          "unit": null,
+          "description": "State variable within the trimmed segment."
+        }
+      ],
+      "shape": {
+        "rows": null,
+        "columns": null
+      },
+      "duration_seconds": null,
+      "sampling_rate_hz": null,
+      "checksum_sha256": null
+    }
+  ],
+  "derived_from": [
+    {
+      "processing_level": "filtered",
+      "metadata_path": "foosball_skill_dataset/derived/trajectory/<skill_id>/<run_id>/<run_id>_filtered.meta.json",
+      "data_path": "foosball_skill_dataset/derived/trajectory/<skill_id>/<run_id>/<run_id>_filtered.csv"
+    }
+  ],
+  "processing": {
+    "stage": "trimmed",
+    "stage_code": "04",
+    "created_at": "<created_at_iso8601>",
+    "created_by": "<created_by>",
+    "software": [
+      {
+        "name": "<software_name>",
+        "repository": "<software_repository_url>",
+        "commit": "<software_commit>",
+        "version": null
+      }
+    ],
+    "script": "<script_path>",
+    "method": "<trimming_method>",
+    "parameters": {
+      "trimming": {
+        "mode": "<manual_or_automatic>",
+        "criterion": null,
+        "start_index": null,
+        "end_index": null,
+        "start_time_seconds": null,
+        "end_time_seconds": null,
+        "pre_buffer_seconds": null,
+        "post_buffer_seconds": null,
+        "reference_event": null
+      },
+      "time_base": {
+        "dt": null,
+        "sampling_rate_hz": null,
+        "timestamp_reset_to_zero": true
+      }
+    },
+    "intermediate_steps": []
+  },
+  "quality": {
+    "status": "not_evaluated",
+    "score": null,
+    "metrics": [
+      {
+        "name": "segment_duration",
+        "value": null,
+        "unit": "s",
+        "description": "Duration of the trimmed segment."
+      },
+      {
+        "name": "num_samples",
+        "value": null,
+        "unit": "samples",
+        "description": "Number of samples in the trimmed segment."
+      },
+      {
+        "name": "skill_motion_complete",
+        "value": null,
+        "unit": null,
+        "description": "Indicates whether the intended skill motion is fully contained."
+      }
+    ],
+    "exclusion_reason": null,
+    "notes": null
+  },
+  "notes": null
+}

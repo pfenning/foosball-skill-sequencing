@@ -1,0 +1,2513 @@
+{
+  "catalog_metadata": {
+    "schema_name": "foosball_skill_catalog",
+    "schema_version": "1.1.0",
+    "created_at": "2026-05-09T16:59:26+00:00",
+    "path_semantics": "processed_files_available contains metadata paths of all data-level"
+  },
+  "hierarchy": {
+    "dataset": "foosball_skill_dataset",
+    "session": "session_2026-02-12"
+  },
+  "note": "only valid skills and runs listed here",
+  "data_summary": {
+    "skills_total_in_source_metadata": 16,
+    "skills_included": 16,
+    "attempted_runs_total": 210,
+    "valid_runs_included": 161,
+    "invalid_runs_excluded": 49
+  },
+  "skill_catalog": [
+    {
+      "id": "skill_001",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar3_fig2_fp",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Jet shot wobbling",
+        "goal_direction": "right side",
+        "mode": "single",
+        "expert_used": [
+          "E001"
+        ],
+        "notes": "wobbling = moving Ball from left to right in a small amplitude (not statically holding the ball in one position)",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_001_jet-right-wobbl_b3.mp4",
+      "attempted_runs_total": 10,
+      "num_runs": 8,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_001_001_00",
+          "run_id": "2026-02-12_16-56-59",
+          "run_index_session": 1,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_001_004_00",
+          "run_id": "2026-02-12_17-03-01",
+          "run_index_session": 4,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_17-03-01/2026-02-12_17-03-01_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-03-01/2026-02-12_17-03-01_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-03-01/2026-02-12_17-03-01_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-03-01/2026-02-12_17-03-01_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-03-01/2026-02-12_17-03-01_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_001_005_00",
+          "run_id": "2026-02-12_17-03-14",
+          "run_index_session": 5,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_17-03-14/2026-02-12_17-03-14_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-03-14/2026-02-12_17-03-14_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-03-14/2026-02-12_17-03-14_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-03-14/2026-02-12_17-03-14_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-03-14/2026-02-12_17-03-14_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_001_006_00",
+          "run_id": "2026-02-12_17-03-27",
+          "run_index_session": 6,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_17-03-27/2026-02-12_17-03-27_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-03-27/2026-02-12_17-03-27_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-03-27/2026-02-12_17-03-27_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-03-27/2026-02-12_17-03-27_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-03-27/2026-02-12_17-03-27_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_001_007_00",
+          "run_id": "2026-02-12_17-04-05",
+          "run_index_session": 7,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_17-04-05/2026-02-12_17-04-05_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-05/2026-02-12_17-04-05_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-05/2026-02-12_17-04-05_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-05/2026-02-12_17-04-05_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-05/2026-02-12_17-04-05_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_001_008_00",
+          "run_id": "2026-02-12_17-04-17",
+          "run_index_session": 8,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_17-04-17/2026-02-12_17-04-17_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-17/2026-02-12_17-04-17_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-17/2026-02-12_17-04-17_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-17/2026-02-12_17-04-17_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-17/2026-02-12_17-04-17_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_001_009_00",
+          "run_id": "2026-02-12_17-04-33",
+          "run_index_session": 9,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_17-04-33/2026-02-12_17-04-33_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-33/2026-02-12_17-04-33_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-33/2026-02-12_17-04-33_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-33/2026-02-12_17-04-33_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-33/2026-02-12_17-04-33_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_001_010_00",
+          "run_id": "2026-02-12_17-04-47",
+          "run_index_session": 10,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_17-04-47/2026-02-12_17-04-47_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-47/2026-02-12_17-04-47_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_17-04-47/2026-02-12_17-04-47_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-47/2026-02-12_17-04-47_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_17-04-47/2026-02-12_17-04-47_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T16:57:07.159454+01:00"
+    },
+    {
+      "id": "skill_002",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar3_f2_fp",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Jet shot wobbling",
+        "goal_direction": "left side",
+        "mode": "single",
+        "expert_used": [
+          "E001"
+        ],
+        "notes": "wobbling = moving Ball from left to right in a small amplitude (not statically holding the ball in one position)",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_002_jet-left-wobbl_b3.mp4",
+      "attempted_runs_total": 12,
+      "num_runs": 11,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_002_001_00",
+          "run_id": "2026-02-12_17-08-37",
+          "run_index_session": 11,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-08-37/2026-02-12_17-08-37_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-08-37/2026-02-12_17-08-37_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-08-37/2026-02-12_17-08-37_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-08-37/2026-02-12_17-08-37_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-08-37/2026-02-12_17-08-37_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_002_00",
+          "run_id": "2026-02-12_17-09-55",
+          "run_index_session": 12,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-09-55/2026-02-12_17-09-55_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-09-55/2026-02-12_17-09-55_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-09-55/2026-02-12_17-09-55_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-09-55/2026-02-12_17-09-55_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-09-55/2026-02-12_17-09-55_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_004_00",
+          "run_id": "2026-02-12_17-12-10",
+          "run_index_session": 14,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-12-10/2026-02-12_17-12-10_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-12-10/2026-02-12_17-12-10_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-12-10/2026-02-12_17-12-10_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-12-10/2026-02-12_17-12-10_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-12-10/2026-02-12_17-12-10_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_005_00",
+          "run_id": "2026-02-12_17-12-24",
+          "run_index_session": 15,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-12-24/2026-02-12_17-12-24_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-12-24/2026-02-12_17-12-24_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-12-24/2026-02-12_17-12-24_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-12-24/2026-02-12_17-12-24_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-12-24/2026-02-12_17-12-24_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_006_00",
+          "run_id": "2026-02-12_17-13-51",
+          "run_index_session": 16,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-13-51/2026-02-12_17-13-51_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-13-51/2026-02-12_17-13-51_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-13-51/2026-02-12_17-13-51_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-13-51/2026-02-12_17-13-51_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-13-51/2026-02-12_17-13-51_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_007_00",
+          "run_id": "2026-02-12_17-14-06",
+          "run_index_session": 17,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-14-06/2026-02-12_17-14-06_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-06/2026-02-12_17-14-06_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-06/2026-02-12_17-14-06_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-06/2026-02-12_17-14-06_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-06/2026-02-12_17-14-06_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_008_00",
+          "run_id": "2026-02-12_17-14-21",
+          "run_index_session": 18,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-14-21/2026-02-12_17-14-21_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-21/2026-02-12_17-14-21_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-21/2026-02-12_17-14-21_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-21/2026-02-12_17-14-21_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-21/2026-02-12_17-14-21_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_009_00",
+          "run_id": "2026-02-12_17-14-35",
+          "run_index_session": 19,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-14-35/2026-02-12_17-14-35_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-35/2026-02-12_17-14-35_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-35/2026-02-12_17-14-35_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-35/2026-02-12_17-14-35_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-35/2026-02-12_17-14-35_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_010_00",
+          "run_id": "2026-02-12_17-14-48",
+          "run_index_session": 20,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-14-48/2026-02-12_17-14-48_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-48/2026-02-12_17-14-48_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-48/2026-02-12_17-14-48_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-48/2026-02-12_17-14-48_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-48/2026-02-12_17-14-48_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_011_00",
+          "run_id": "2026-02-12_17-14-59",
+          "run_index_session": 21,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-14-59/2026-02-12_17-14-59_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-59/2026-02-12_17-14-59_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-14-59/2026-02-12_17-14-59_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-59/2026-02-12_17-14-59_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-14-59/2026-02-12_17-14-59_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_002_012_00",
+          "run_id": "2026-02-12_17-15-10",
+          "run_index_session": 22,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_002/2026-02-12_17-15-10/2026-02-12_17-15-10_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-15-10/2026-02-12_17-15-10_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_002/2026-02-12_17-15-10/2026-02-12_17-15-10_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-15-10/2026-02-12_17-15-10_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_002/2026-02-12_17-15-10/2026-02-12_17-15-10_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T17:08:44.284121+01:00"
+    },
+    {
+      "id": "skill_004",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar3_f2_fp",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Jet shot static",
+        "goal_direction": "center",
+        "mode": "single",
+        "expert_used": [
+          "E001"
+        ],
+        "notes": "Static front-pin jet shot; no wobbling / no translation during hold.",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_004_jet-center-static_b3.mp4",
+      "attempted_runs_total": 11,
+      "num_runs": 9,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_004_002_00",
+          "run_id": "2026-02-12_17-20-20",
+          "run_index_session": 25,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-20-20/2026-02-12_17-20-20_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-20-20/2026-02-12_17-20-20_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-20-20/2026-02-12_17-20-20_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-20-20/2026-02-12_17-20-20_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-20-20/2026-02-12_17-20-20_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_003_00",
+          "run_id": "2026-02-12_17-21-09",
+          "run_index_session": 26,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-21-09/2026-02-12_17-21-09_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-21-09/2026-02-12_17-21-09_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-21-09/2026-02-12_17-21-09_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-21-09/2026-02-12_17-21-09_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-21-09/2026-02-12_17-21-09_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_004_00",
+          "run_id": "2026-02-12_17-22-02",
+          "run_index_session": 27,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-22-02/2026-02-12_17-22-02_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-22-02/2026-02-12_17-22-02_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-22-02/2026-02-12_17-22-02_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-22-02/2026-02-12_17-22-02_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-22-02/2026-02-12_17-22-02_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_005_00",
+          "run_id": "2026-02-12_17-22-14",
+          "run_index_session": 28,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-22-14/2026-02-12_17-22-14_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-22-14/2026-02-12_17-22-14_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-22-14/2026-02-12_17-22-14_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-22-14/2026-02-12_17-22-14_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-22-14/2026-02-12_17-22-14_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_007_00",
+          "run_id": "2026-02-12_17-22-32",
+          "run_index_session": 30,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-22-32/2026-02-12_17-22-32_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-22-32/2026-02-12_17-22-32_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-22-32/2026-02-12_17-22-32_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-22-32/2026-02-12_17-22-32_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-22-32/2026-02-12_17-22-32_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_008_00",
+          "run_id": "2026-02-12_17-23-27",
+          "run_index_session": 31,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-23-27/2026-02-12_17-23-27_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-23-27/2026-02-12_17-23-27_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-23-27/2026-02-12_17-23-27_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-23-27/2026-02-12_17-23-27_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-23-27/2026-02-12_17-23-27_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_009_00",
+          "run_id": "2026-02-12_17-23-49",
+          "run_index_session": 32,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-23-49/2026-02-12_17-23-49_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-23-49/2026-02-12_17-23-49_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-23-49/2026-02-12_17-23-49_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-23-49/2026-02-12_17-23-49_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-23-49/2026-02-12_17-23-49_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_010_00",
+          "run_id": "2026-02-12_17-24-03",
+          "run_index_session": 33,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-24-03/2026-02-12_17-24-03_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-24-03/2026-02-12_17-24-03_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-24-03/2026-02-12_17-24-03_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-24-03/2026-02-12_17-24-03_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-24-03/2026-02-12_17-24-03_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_004_011_00",
+          "run_id": "2026-02-12_17-24-20",
+          "run_index_session": 34,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_004/2026-02-12_17-24-20/2026-02-12_17-24-20_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-24-20/2026-02-12_17-24-20_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_004/2026-02-12_17-24-20/2026-02-12_17-24-20_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-24-20/2026-02-12_17-24-20_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_004/2026-02-12_17-24-20/2026-02-12_17-24-20_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T17:19:29.214515+01:00"
+    },
+    {
+      "id": "skill_005",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar2_f1_lf",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Push kick",
+        "goal_direction": "center",
+        "mode": "single",
+        "expert_used": [
+          "E001"
+        ],
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_005_push-kick-right_b2.mp4",
+      "attempted_runs_total": 14,
+      "num_runs": 9,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_005_001_00",
+          "run_id": "2026-02-12_17-27-59",
+          "run_index_session": 35,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-27-59/2026-02-12_17-27-59_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-27-59/2026-02-12_17-27-59_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-27-59/2026-02-12_17-27-59_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-27-59/2026-02-12_17-27-59_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-27-59/2026-02-12_17-27-59_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_006_00",
+          "run_id": "2026-02-12_17-31-32",
+          "run_index_session": 40,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-31-32/2026-02-12_17-31-32_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-31-32/2026-02-12_17-31-32_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-31-32/2026-02-12_17-31-32_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-31-32/2026-02-12_17-31-32_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-31-32/2026-02-12_17-31-32_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_008_00",
+          "run_id": "2026-02-12_17-32-09",
+          "run_index_session": 42,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-32-09/2026-02-12_17-32-09_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-09/2026-02-12_17-32-09_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-09/2026-02-12_17-32-09_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-09/2026-02-12_17-32-09_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-09/2026-02-12_17-32-09_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_009_00",
+          "run_id": "2026-02-12_17-32-23",
+          "run_index_session": 43,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-32-23/2026-02-12_17-32-23_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-23/2026-02-12_17-32-23_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-23/2026-02-12_17-32-23_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-23/2026-02-12_17-32-23_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-23/2026-02-12_17-32-23_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_010_00",
+          "run_id": "2026-02-12_17-32-43",
+          "run_index_session": 44,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-32-43/2026-02-12_17-32-43_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-43/2026-02-12_17-32-43_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-43/2026-02-12_17-32-43_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-43/2026-02-12_17-32-43_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-43/2026-02-12_17-32-43_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_011_00",
+          "run_id": "2026-02-12_17-32-59",
+          "run_index_session": 45,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-32-59/2026-02-12_17-32-59_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-59/2026-02-12_17-32-59_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-32-59/2026-02-12_17-32-59_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-59/2026-02-12_17-32-59_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-32-59/2026-02-12_17-32-59_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_012_00",
+          "run_id": "2026-02-12_17-33-12",
+          "run_index_session": 46,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-33-12/2026-02-12_17-33-12_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-33-12/2026-02-12_17-33-12_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-33-12/2026-02-12_17-33-12_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-33-12/2026-02-12_17-33-12_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-33-12/2026-02-12_17-33-12_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_013_00",
+          "run_id": "2026-02-12_17-33-24",
+          "run_index_session": 47,
+          "run_index_within_skill": 13,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-33-24/2026-02-12_17-33-24_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-33-24/2026-02-12_17-33-24_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-33-24/2026-02-12_17-33-24_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-33-24/2026-02-12_17-33-24_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-33-24/2026-02-12_17-33-24_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_005_014_00",
+          "run_id": "2026-02-12_17-33-37",
+          "run_index_session": 48,
+          "run_index_within_skill": 14,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_005/2026-02-12_17-33-37/2026-02-12_17-33-37_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-33-37/2026-02-12_17-33-37_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_005/2026-02-12_17-33-37/2026-02-12_17-33-37_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-33-37/2026-02-12_17-33-37_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_005/2026-02-12_17-33-37/2026-02-12_17-33-37_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T17:28:06.982934+01:00"
+    },
+    {
+      "id": "skill_006",
+      "type": "control",
+      "ball_position": {
+        "start": "bar5_f3_bp",
+        "end": "bar5_f2_bp"
+      },
+      "description": {
+        "skill_name": "Back pin control",
+        "goal_direction": null,
+        "mode": "single",
+        "expert_used": [
+          "E001"
+        ],
+        "notes": "Back = far away from goal; ball moved from one figure to another",
+        "demo_duration_seconds": 3.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_006_back-pin-ctrl_b5.mp4",
+      "attempted_runs_total": 11,
+      "num_runs": 11,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_006_001_00",
+          "run_id": "2026-02-12_17-40-11",
+          "run_index_session": 49,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-40-11/2026-02-12_17-40-11_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-40-11/2026-02-12_17-40-11_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-40-11/2026-02-12_17-40-11_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-40-11/2026-02-12_17-40-11_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-40-11/2026-02-12_17-40-11_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_002_00",
+          "run_id": "2026-02-12_17-41-22",
+          "run_index_session": 50,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-41-22/2026-02-12_17-41-22_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-22/2026-02-12_17-41-22_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-22/2026-02-12_17-41-22_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-22/2026-02-12_17-41-22_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-22/2026-02-12_17-41-22_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_003_00",
+          "run_id": "2026-02-12_17-41-31",
+          "run_index_session": 51,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-41-31/2026-02-12_17-41-31_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-31/2026-02-12_17-41-31_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-31/2026-02-12_17-41-31_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-31/2026-02-12_17-41-31_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-31/2026-02-12_17-41-31_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_004_00",
+          "run_id": "2026-02-12_17-41-38",
+          "run_index_session": 52,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-41-38/2026-02-12_17-41-38_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-38/2026-02-12_17-41-38_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-38/2026-02-12_17-41-38_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-38/2026-02-12_17-41-38_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-38/2026-02-12_17-41-38_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_005_00",
+          "run_id": "2026-02-12_17-41-45",
+          "run_index_session": 53,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-41-45/2026-02-12_17-41-45_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-45/2026-02-12_17-41-45_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-45/2026-02-12_17-41-45_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-45/2026-02-12_17-41-45_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-45/2026-02-12_17-41-45_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_006_00",
+          "run_id": "2026-02-12_17-41-52",
+          "run_index_session": 54,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-41-52/2026-02-12_17-41-52_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-52/2026-02-12_17-41-52_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-41-52/2026-02-12_17-41-52_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-52/2026-02-12_17-41-52_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-41-52/2026-02-12_17-41-52_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_007_00",
+          "run_id": "2026-02-12_17-42-07",
+          "run_index_session": 55,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-42-07/2026-02-12_17-42-07_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-07/2026-02-12_17-42-07_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-07/2026-02-12_17-42-07_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-07/2026-02-12_17-42-07_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-07/2026-02-12_17-42-07_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_008_00",
+          "run_id": "2026-02-12_17-42-14",
+          "run_index_session": 56,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-42-14/2026-02-12_17-42-14_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-14/2026-02-12_17-42-14_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-14/2026-02-12_17-42-14_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-14/2026-02-12_17-42-14_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-14/2026-02-12_17-42-14_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_009_00",
+          "run_id": "2026-02-12_17-42-22",
+          "run_index_session": 57,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-42-22/2026-02-12_17-42-22_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-22/2026-02-12_17-42-22_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-22/2026-02-12_17-42-22_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-22/2026-02-12_17-42-22_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-22/2026-02-12_17-42-22_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_010_00",
+          "run_id": "2026-02-12_17-42-29",
+          "run_index_session": 58,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-42-29/2026-02-12_17-42-29_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-29/2026-02-12_17-42-29_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-29/2026-02-12_17-42-29_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-29/2026-02-12_17-42-29_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-29/2026-02-12_17-42-29_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_006_011_00",
+          "run_id": "2026-02-12_17-42-36",
+          "run_index_session": 59,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_006/2026-02-12_17-42-36/2026-02-12_17-42-36_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-36/2026-02-12_17-42-36_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_006/2026-02-12_17-42-36/2026-02-12_17-42-36_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-36/2026-02-12_17-42-36_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_006/2026-02-12_17-42-36/2026-02-12_17-42-36_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T17:40:16.879844+01:00"
+    },
+    {
+      "id": "skill_007",
+      "type": "control",
+      "ball_position": {
+        "start": "bar3_f2_fp",
+        "end": "bar3_f1_fp"
+      },
+      "description": {
+        "skill_name": "Front pin control",
+        "goal_direction": null,
+        "mode": "single",
+        "expert_used": [
+          "E001"
+        ],
+        "notes": "Front = closer to the goal",
+        "demo_duration_seconds": 2.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_007_front-pin-ctrl_b3.mp4",
+      "attempted_runs_total": 10,
+      "num_runs": 10,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_007_001_00",
+          "run_id": "2026-02-12_17-43-19",
+          "run_index_session": 60,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-43-19/2026-02-12_17-43-19_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-43-19/2026-02-12_17-43-19_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-43-19/2026-02-12_17-43-19_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-43-19/2026-02-12_17-43-19_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-43-19/2026-02-12_17-43-19_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_002_00",
+          "run_id": "2026-02-12_17-43-53",
+          "run_index_session": 61,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-43-53/2026-02-12_17-43-53_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-43-53/2026-02-12_17-43-53_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-43-53/2026-02-12_17-43-53_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-43-53/2026-02-12_17-43-53_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-43-53/2026-02-12_17-43-53_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_003_00",
+          "run_id": "2026-02-12_17-44-00",
+          "run_index_session": 62,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-44-00/2026-02-12_17-44-00_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-00/2026-02-12_17-44-00_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-00/2026-02-12_17-44-00_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-00/2026-02-12_17-44-00_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-00/2026-02-12_17-44-00_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_004_00",
+          "run_id": "2026-02-12_17-44-11",
+          "run_index_session": 63,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-44-11/2026-02-12_17-44-11_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-11/2026-02-12_17-44-11_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-11/2026-02-12_17-44-11_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-11/2026-02-12_17-44-11_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-11/2026-02-12_17-44-11_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_005_00",
+          "run_id": "2026-02-12_17-44-23",
+          "run_index_session": 64,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-44-23/2026-02-12_17-44-23_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-23/2026-02-12_17-44-23_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-23/2026-02-12_17-44-23_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-23/2026-02-12_17-44-23_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-23/2026-02-12_17-44-23_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_006_00",
+          "run_id": "2026-02-12_17-44-31",
+          "run_index_session": 65,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-44-31/2026-02-12_17-44-31_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-31/2026-02-12_17-44-31_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-31/2026-02-12_17-44-31_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-31/2026-02-12_17-44-31_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-31/2026-02-12_17-44-31_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_007_00",
+          "run_id": "2026-02-12_17-44-38",
+          "run_index_session": 66,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-44-38/2026-02-12_17-44-38_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-38/2026-02-12_17-44-38_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-38/2026-02-12_17-44-38_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-38/2026-02-12_17-44-38_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-38/2026-02-12_17-44-38_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_008_00",
+          "run_id": "2026-02-12_17-44-45",
+          "run_index_session": 67,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-44-45/2026-02-12_17-44-45_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-45/2026-02-12_17-44-45_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-45/2026-02-12_17-44-45_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-45/2026-02-12_17-44-45_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-45/2026-02-12_17-44-45_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_009_00",
+          "run_id": "2026-02-12_17-44-52",
+          "run_index_session": 68,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-44-52/2026-02-12_17-44-52_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-52/2026-02-12_17-44-52_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-44-52/2026-02-12_17-44-52_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-52/2026-02-12_17-44-52_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-44-52/2026-02-12_17-44-52_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_007_010_00",
+          "run_id": "2026-02-12_17-45-00",
+          "run_index_session": 69,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_007/2026-02-12_17-45-00/2026-02-12_17-45-00_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-45-00/2026-02-12_17-45-00_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_007/2026-02-12_17-45-00/2026-02-12_17-45-00_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-45-00/2026-02-12_17-45-00_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_007/2026-02-12_17-45-00/2026-02-12_17-45-00_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T17:43:22.573593+01:00"
+    },
+    {
+      "id": "skill_009",
+      "type": "control",
+      "ball_position": {
+        "start": "bar5_f2_rf",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Tic tac",
+        "goal_direction": null,
+        "mode": "single",
+        "expert_used": [
+          "E001"
+        ],
+        "notes": "Small-amplitude control between two neighboring figures: bar5_f2_rf and bar5_f1_lf ; first run 3.0 seconds, all others 5.0 seconds",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_009_tic-tac_b5.mp4",
+      "attempted_runs_total": 11,
+      "num_runs": 10,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_009_001_00",
+          "run_id": "2026-02-12_17-50-53",
+          "run_index_session": 71,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-50-53/2026-02-12_17-50-53_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-50-53/2026-02-12_17-50-53_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-50-53/2026-02-12_17-50-53_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-50-53/2026-02-12_17-50-53_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-50-53/2026-02-12_17-50-53_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_002_00",
+          "run_id": "2026-02-12_17-52-34",
+          "run_index_session": 72,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-52-34/2026-02-12_17-52-34_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-52-34/2026-02-12_17-52-34_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-52-34/2026-02-12_17-52-34_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-52-34/2026-02-12_17-52-34_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-52-34/2026-02-12_17-52-34_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_003_00",
+          "run_id": "2026-02-12_17-53-22",
+          "run_index_session": 73,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-53-22/2026-02-12_17-53-22_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-53-22/2026-02-12_17-53-22_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-53-22/2026-02-12_17-53-22_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-53-22/2026-02-12_17-53-22_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-53-22/2026-02-12_17-53-22_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_004_00",
+          "run_id": "2026-02-12_17-53-59",
+          "run_index_session": 74,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-53-59/2026-02-12_17-53-59_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-53-59/2026-02-12_17-53-59_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-53-59/2026-02-12_17-53-59_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-53-59/2026-02-12_17-53-59_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-53-59/2026-02-12_17-53-59_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_005_00",
+          "run_id": "2026-02-12_17-54-24",
+          "run_index_session": 75,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-54-24/2026-02-12_17-54-24_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-54-24/2026-02-12_17-54-24_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-54-24/2026-02-12_17-54-24_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-54-24/2026-02-12_17-54-24_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-54-24/2026-02-12_17-54-24_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_006_00",
+          "run_id": "2026-02-12_17-55-31",
+          "run_index_session": 76,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-55-31/2026-02-12_17-55-31_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-55-31/2026-02-12_17-55-31_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-55-31/2026-02-12_17-55-31_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-55-31/2026-02-12_17-55-31_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-55-31/2026-02-12_17-55-31_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_007_00",
+          "run_id": "2026-02-12_17-55-55",
+          "run_index_session": 77,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-55-55/2026-02-12_17-55-55_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-55-55/2026-02-12_17-55-55_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-55-55/2026-02-12_17-55-55_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-55-55/2026-02-12_17-55-55_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-55-55/2026-02-12_17-55-55_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_008_00",
+          "run_id": "2026-02-12_17-56-09",
+          "run_index_session": 78,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-56-09/2026-02-12_17-56-09_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-56-09/2026-02-12_17-56-09_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-56-09/2026-02-12_17-56-09_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-56-09/2026-02-12_17-56-09_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-56-09/2026-02-12_17-56-09_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_009_00",
+          "run_id": "2026-02-12_17-56-25",
+          "run_index_session": 79,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-56-25/2026-02-12_17-56-25_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-56-25/2026-02-12_17-56-25_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-56-25/2026-02-12_17-56-25_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-56-25/2026-02-12_17-56-25_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-56-25/2026-02-12_17-56-25_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_009_010_00",
+          "run_id": "2026-02-12_17-56-39",
+          "run_index_session": 80,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_009/2026-02-12_17-56-39/2026-02-12_17-56-39_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-56-39/2026-02-12_17-56-39_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_009/2026-02-12_17-56-39/2026-02-12_17-56-39_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-56-39/2026-02-12_17-56-39_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_009/2026-02-12_17-56-39/2026-02-12_17-56-39_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T17:50:57.655815+01:00"
+    },
+    {
+      "id": "skill_010",
+      "type": "pass",
+      "ball_position": {
+        "start": "bar2_f1_lf",
+        "end": "bar3_f1_r"
+      },
+      "description": {
+        "skill_name": "Wall pass 2-3",
+        "goal_direction": null,
+        "mode": "double",
+        "expert_used": [
+          "E001",
+          "E002"
+        ],
+        "notes": "Pass from bar2 to bar3; target is the pocket of receiving figure 1 on bar3, optimally between figure 1 and wall.",
+        "demo_duration_seconds": 4.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_010_wall-pass_b2-b3.mp4",
+      "attempted_runs_total": 19,
+      "num_runs": 10,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_010_001_00",
+          "run_id": "2026-02-12_18-25-45",
+          "run_index_session": 82,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-25-45/2026-02-12_18-25-45_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-25-45/2026-02-12_18-25-45_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-25-45/2026-02-12_18-25-45_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-25-45/2026-02-12_18-25-45_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-25-45/2026-02-12_18-25-45_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_003_00",
+          "run_id": "2026-02-12_18-28-07",
+          "run_index_session": 84,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-28-07/2026-02-12_18-28-07_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-28-07/2026-02-12_18-28-07_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-28-07/2026-02-12_18-28-07_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-28-07/2026-02-12_18-28-07_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-28-07/2026-02-12_18-28-07_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_004_00",
+          "run_id": "2026-02-12_18-28-20",
+          "run_index_session": 85,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-28-20/2026-02-12_18-28-20_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-28-20/2026-02-12_18-28-20_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-28-20/2026-02-12_18-28-20_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-28-20/2026-02-12_18-28-20_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-28-20/2026-02-12_18-28-20_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_005_00",
+          "run_id": "2026-02-12_18-28-31",
+          "run_index_session": 86,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-28-31/2026-02-12_18-28-31_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-28-31/2026-02-12_18-28-31_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-28-31/2026-02-12_18-28-31_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-28-31/2026-02-12_18-28-31_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-28-31/2026-02-12_18-28-31_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_007_00",
+          "run_id": "2026-02-12_18-29-14",
+          "run_index_session": 88,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-29-14/2026-02-12_18-29-14_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-29-14/2026-02-12_18-29-14_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-29-14/2026-02-12_18-29-14_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-29-14/2026-02-12_18-29-14_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-29-14/2026-02-12_18-29-14_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_010_00",
+          "run_id": "2026-02-12_18-30-22",
+          "run_index_session": 91,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-30-22/2026-02-12_18-30-22_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-30-22/2026-02-12_18-30-22_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-30-22/2026-02-12_18-30-22_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-30-22/2026-02-12_18-30-22_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-30-22/2026-02-12_18-30-22_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_013_00",
+          "run_id": "2026-02-12_18-31-47",
+          "run_index_session": 94,
+          "run_index_within_skill": 13,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-31-47/2026-02-12_18-31-47_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-31-47/2026-02-12_18-31-47_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-31-47/2026-02-12_18-31-47_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-31-47/2026-02-12_18-31-47_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-31-47/2026-02-12_18-31-47_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_014_00",
+          "run_id": "2026-02-12_18-32-02",
+          "run_index_session": 95,
+          "run_index_within_skill": 14,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-32-02/2026-02-12_18-32-02_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-32-02/2026-02-12_18-32-02_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-32-02/2026-02-12_18-32-02_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-32-02/2026-02-12_18-32-02_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-32-02/2026-02-12_18-32-02_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_016_00",
+          "run_id": "2026-02-12_18-33-51",
+          "run_index_session": 97,
+          "run_index_within_skill": 16,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-33-51/2026-02-12_18-33-51_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-33-51/2026-02-12_18-33-51_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-33-51/2026-02-12_18-33-51_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-33-51/2026-02-12_18-33-51_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-33-51/2026-02-12_18-33-51_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_010_019_00",
+          "run_id": "2026-02-12_18-34-42",
+          "run_index_session": 100,
+          "run_index_within_skill": 19,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_010/2026-02-12_18-34-42/2026-02-12_18-34-42_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-34-42/2026-02-12_18-34-42_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_010/2026-02-12_18-34-42/2026-02-12_18-34-42_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-34-42/2026-02-12_18-34-42_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_010/2026-02-12_18-34-42/2026-02-12_18-34-42_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T18:25:52.137117+01:00"
+    },
+    {
+      "id": "skill_018",
+      "type": "pass",
+      "ball_position": {
+        "start": "bar2_f1_lf",
+        "end": "bar3_fig1_field_pocket"
+      },
+      "description": {
+        "skill_name": "Field pass 2-3",
+        "goal_direction": null,
+        "mode": "double",
+        "expert_used": [
+          "E001",
+          "E002"
+        ],
+        "notes": "Pass from bar2 to bar3; target is the pocket of receiving figure 1 on bar3.",
+        "demo_duration_seconds": 4.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_018_field-pass_b2-b3.mp4",
+      "attempted_runs_total": 18,
+      "num_runs": 12,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_018_001_00",
+          "run_id": "2026-02-12_18-44-33",
+          "run_index_session": 111,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-44-33/2026-02-12_18-44-33_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-44-33/2026-02-12_18-44-33_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-44-33/2026-02-12_18-44-33_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-44-33/2026-02-12_18-44-33_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-44-33/2026-02-12_18-44-33_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_004_00",
+          "run_id": "2026-02-12_18-46-01",
+          "run_index_session": 114,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-46-01/2026-02-12_18-46-01_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-01/2026-02-12_18-46-01_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-01/2026-02-12_18-46-01_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-01/2026-02-12_18-46-01_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-01/2026-02-12_18-46-01_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_005_00",
+          "run_id": "2026-02-12_18-46-12",
+          "run_index_session": 115,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-46-12/2026-02-12_18-46-12_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-12/2026-02-12_18-46-12_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-12/2026-02-12_18-46-12_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-12/2026-02-12_18-46-12_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-12/2026-02-12_18-46-12_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_006_00",
+          "run_id": "2026-02-12_18-46-27",
+          "run_index_session": 116,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-46-27/2026-02-12_18-46-27_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-27/2026-02-12_18-46-27_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-27/2026-02-12_18-46-27_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-27/2026-02-12_18-46-27_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-27/2026-02-12_18-46-27_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_007_00",
+          "run_id": "2026-02-12_18-46-36",
+          "run_index_session": 117,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-46-36/2026-02-12_18-46-36_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-36/2026-02-12_18-46-36_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-46-36/2026-02-12_18-46-36_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-36/2026-02-12_18-46-36_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-46-36/2026-02-12_18-46-36_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_010_00",
+          "run_id": "2026-02-12_18-47-28",
+          "run_index_session": 120,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-47-28/2026-02-12_18-47-28_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-47-28/2026-02-12_18-47-28_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-47-28/2026-02-12_18-47-28_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-47-28/2026-02-12_18-47-28_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-47-28/2026-02-12_18-47-28_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_012_00",
+          "run_id": "2026-02-12_18-48-01",
+          "run_index_session": 122,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-48-01/2026-02-12_18-48-01_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-01/2026-02-12_18-48-01_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-01/2026-02-12_18-48-01_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-01/2026-02-12_18-48-01_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-01/2026-02-12_18-48-01_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_013_00",
+          "run_id": "2026-02-12_18-48-12",
+          "run_index_session": 123,
+          "run_index_within_skill": 13,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-48-12/2026-02-12_18-48-12_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-12/2026-02-12_18-48-12_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-12/2026-02-12_18-48-12_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-12/2026-02-12_18-48-12_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-12/2026-02-12_18-48-12_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_014_00",
+          "run_id": "2026-02-12_18-48-21",
+          "run_index_session": 124,
+          "run_index_within_skill": 14,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-48-21/2026-02-12_18-48-21_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-21/2026-02-12_18-48-21_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-21/2026-02-12_18-48-21_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-21/2026-02-12_18-48-21_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-21/2026-02-12_18-48-21_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_015_00",
+          "run_id": "2026-02-12_18-48-32",
+          "run_index_session": 125,
+          "run_index_within_skill": 15,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-48-32/2026-02-12_18-48-32_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-32/2026-02-12_18-48-32_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-32/2026-02-12_18-48-32_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-32/2026-02-12_18-48-32_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-32/2026-02-12_18-48-32_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_017_00",
+          "run_id": "2026-02-12_18-48-56",
+          "run_index_session": 127,
+          "run_index_within_skill": 17,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-48-56/2026-02-12_18-48-56_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-56/2026-02-12_18-48-56_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-48-56/2026-02-12_18-48-56_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-56/2026-02-12_18-48-56_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-48-56/2026-02-12_18-48-56_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_018_018_00",
+          "run_id": "2026-02-12_18-49-17",
+          "run_index_session": 128,
+          "run_index_within_skill": 18,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_018/2026-02-12_18-49-17/2026-02-12_18-49-17_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-49-17/2026-02-12_18-49-17_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_018/2026-02-12_18-49-17/2026-02-12_18-49-17_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-49-17/2026-02-12_18-49-17_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_018/2026-02-12_18-49-17/2026-02-12_18-49-17_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T18:44:38.884986+01:00"
+    },
+    {
+      "id": "skill_019",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar3_f2_fp",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Positioning ball + front pin shot",
+        "goal_direction": "right side",
+        "mode": "single",
+        "expert_used": [
+          "E002"
+        ],
+        "notes": "Ball positioned to the left penalty-area corner, followed by a front-pin shot to the right side of goal / long corner.",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_019_positioning_front-pin-shot_b3.mp4",
+      "attempted_runs_total": 19,
+      "num_runs": 10,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_019_001_00",
+          "run_id": "2026-02-12_19-01-10",
+          "run_index_session": 129,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-01-10/2026-02-12_19-01-10_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-01-10/2026-02-12_19-01-10_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-01-10/2026-02-12_19-01-10_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-01-10/2026-02-12_19-01-10_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-01-10/2026-02-12_19-01-10_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_002_00",
+          "run_id": "2026-02-12_19-02-24",
+          "run_index_session": 130,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-02-24/2026-02-12_19-02-24_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-02-24/2026-02-12_19-02-24_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-02-24/2026-02-12_19-02-24_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-02-24/2026-02-12_19-02-24_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-02-24/2026-02-12_19-02-24_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_007_00",
+          "run_id": "2026-02-12_19-07-19",
+          "run_index_session": 135,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-07-19/2026-02-12_19-07-19_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-07-19/2026-02-12_19-07-19_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-07-19/2026-02-12_19-07-19_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-07-19/2026-02-12_19-07-19_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-07-19/2026-02-12_19-07-19_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_008_00",
+          "run_id": "2026-02-12_19-07-33",
+          "run_index_session": 136,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-07-33/2026-02-12_19-07-33_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-07-33/2026-02-12_19-07-33_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-07-33/2026-02-12_19-07-33_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-07-33/2026-02-12_19-07-33_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-07-33/2026-02-12_19-07-33_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_009_00",
+          "run_id": "2026-02-12_19-07-46",
+          "run_index_session": 137,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-07-46/2026-02-12_19-07-46_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-07-46/2026-02-12_19-07-46_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-07-46/2026-02-12_19-07-46_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-07-46/2026-02-12_19-07-46_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-07-46/2026-02-12_19-07-46_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_011_00",
+          "run_id": "2026-02-12_19-08-17",
+          "run_index_session": 139,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-08-17/2026-02-12_19-08-17_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-08-17/2026-02-12_19-08-17_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-08-17/2026-02-12_19-08-17_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-08-17/2026-02-12_19-08-17_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-08-17/2026-02-12_19-08-17_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_016_00",
+          "run_id": "2026-02-12_19-10-23",
+          "run_index_session": 144,
+          "run_index_within_skill": 16,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-10-23/2026-02-12_19-10-23_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-10-23/2026-02-12_19-10-23_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-10-23/2026-02-12_19-10-23_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-10-23/2026-02-12_19-10-23_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-10-23/2026-02-12_19-10-23_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_017_00",
+          "run_id": "2026-02-12_19-10-41",
+          "run_index_session": 145,
+          "run_index_within_skill": 17,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-10-41/2026-02-12_19-10-41_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-10-41/2026-02-12_19-10-41_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-10-41/2026-02-12_19-10-41_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-10-41/2026-02-12_19-10-41_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-10-41/2026-02-12_19-10-41_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_018_00",
+          "run_id": "2026-02-12_19-10-55",
+          "run_index_session": 146,
+          "run_index_within_skill": 18,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-10-55/2026-02-12_19-10-55_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-10-55/2026-02-12_19-10-55_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-10-55/2026-02-12_19-10-55_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-10-55/2026-02-12_19-10-55_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-10-55/2026-02-12_19-10-55_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_019_019_00",
+          "run_id": "2026-02-12_19-11-11",
+          "run_index_session": 147,
+          "run_index_within_skill": 19,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_019/2026-02-12_19-11-11/2026-02-12_19-11-11_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-11-11/2026-02-12_19-11-11_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_019/2026-02-12_19-11-11/2026-02-12_19-11-11_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-11-11/2026-02-12_19-11-11_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_019/2026-02-12_19-11-11/2026-02-12_19-11-11_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T19:01:17.457906+01:00"
+    },
+    {
+      "id": "skill_021",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar3_f2_lf",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Front push shot, short",
+        "goal_direction": "right side",
+        "mode": "single",
+        "expert_used": [
+          "E002"
+        ],
+        "notes": "Push shot from right penalty-area corner; short corner; only first run is 5.0 seconds long, rest 3.0 seconds",
+        "demo_duration_seconds": 3.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_021_front-push-shot-short_b3.mp4",
+      "attempted_runs_total": 16,
+      "num_runs": 12,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_021_001_00",
+          "run_id": "2026-02-12_19-14-21",
+          "run_index_session": 149,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-14-21/2026-02-12_19-14-21_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-14-21/2026-02-12_19-14-21_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-14-21/2026-02-12_19-14-21_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-14-21/2026-02-12_19-14-21_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-14-21/2026-02-12_19-14-21_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_002_00",
+          "run_id": "2026-02-12_19-15-25",
+          "run_index_session": 150,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-15-25/2026-02-12_19-15-25_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-15-25/2026-02-12_19-15-25_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-15-25/2026-02-12_19-15-25_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-15-25/2026-02-12_19-15-25_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-15-25/2026-02-12_19-15-25_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_004_00",
+          "run_id": "2026-02-12_19-15-46",
+          "run_index_session": 152,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-15-46/2026-02-12_19-15-46_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-15-46/2026-02-12_19-15-46_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-15-46/2026-02-12_19-15-46_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-15-46/2026-02-12_19-15-46_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-15-46/2026-02-12_19-15-46_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_007_00",
+          "run_id": "2026-02-12_19-16-26",
+          "run_index_session": 155,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-16-26/2026-02-12_19-16-26_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-26/2026-02-12_19-16-26_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-26/2026-02-12_19-16-26_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-26/2026-02-12_19-16-26_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-26/2026-02-12_19-16-26_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_008_00",
+          "run_id": "2026-02-12_19-16-37",
+          "run_index_session": 156,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-16-37/2026-02-12_19-16-37_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-37/2026-02-12_19-16-37_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-37/2026-02-12_19-16-37_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-37/2026-02-12_19-16-37_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-37/2026-02-12_19-16-37_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_009_00",
+          "run_id": "2026-02-12_19-16-47",
+          "run_index_session": 157,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-16-47/2026-02-12_19-16-47_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-47/2026-02-12_19-16-47_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-47/2026-02-12_19-16-47_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-47/2026-02-12_19-16-47_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-47/2026-02-12_19-16-47_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_010_00",
+          "run_id": "2026-02-12_19-16-57",
+          "run_index_session": 158,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-16-57/2026-02-12_19-16-57_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-57/2026-02-12_19-16-57_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-16-57/2026-02-12_19-16-57_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-57/2026-02-12_19-16-57_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-16-57/2026-02-12_19-16-57_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_011_00",
+          "run_id": "2026-02-12_19-17-08",
+          "run_index_session": 159,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-17-08/2026-02-12_19-17-08_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-08/2026-02-12_19-17-08_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-08/2026-02-12_19-17-08_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-08/2026-02-12_19-17-08_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-08/2026-02-12_19-17-08_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_012_00",
+          "run_id": "2026-02-12_19-17-18",
+          "run_index_session": 160,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-17-18/2026-02-12_19-17-18_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-18/2026-02-12_19-17-18_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-18/2026-02-12_19-17-18_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-18/2026-02-12_19-17-18_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-18/2026-02-12_19-17-18_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_013_00",
+          "run_id": "2026-02-12_19-17-27",
+          "run_index_session": 161,
+          "run_index_within_skill": 13,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-17-27/2026-02-12_19-17-27_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-27/2026-02-12_19-17-27_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-27/2026-02-12_19-17-27_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-27/2026-02-12_19-17-27_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-27/2026-02-12_19-17-27_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_015_00",
+          "run_id": "2026-02-12_19-17-48",
+          "run_index_session": 163,
+          "run_index_within_skill": 15,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-17-48/2026-02-12_19-17-48_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-48/2026-02-12_19-17-48_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-17-48/2026-02-12_19-17-48_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-48/2026-02-12_19-17-48_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-17-48/2026-02-12_19-17-48_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_021_016_00",
+          "run_id": "2026-02-12_19-18-01",
+          "run_index_session": 164,
+          "run_index_within_skill": 16,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_021/2026-02-12_19-18-01/2026-02-12_19-18-01_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-18-01/2026-02-12_19-18-01_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_021/2026-02-12_19-18-01/2026-02-12_19-18-01_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-18-01/2026-02-12_19-18-01_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_021/2026-02-12_19-18-01/2026-02-12_19-18-01_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T19:14:28.270192+01:00"
+    },
+    {
+      "id": "skill_023",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar3_f2_lf",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Front push shot, long",
+        "goal_direction": "right side",
+        "mode": "single",
+        "expert_used": [
+          "E002"
+        ],
+        "notes": "Push shot to right side of goal; skill name indicates long shot, while corner semantics require verification.",
+        "demo_duration_seconds": 3.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_023_front-push-shot-long_b3.mp4",
+      "attempted_runs_total": 12,
+      "num_runs": 11,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_023_001_00",
+          "run_id": "2026-02-12_19-19-24",
+          "run_index_session": 166,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-19-24/2026-02-12_19-19-24_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-19-24/2026-02-12_19-19-24_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-19-24/2026-02-12_19-19-24_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-19-24/2026-02-12_19-19-24_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-19-24/2026-02-12_19-19-24_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_002_00",
+          "run_id": "2026-02-12_19-20-04",
+          "run_index_session": 167,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-20-04/2026-02-12_19-20-04_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-04/2026-02-12_19-20-04_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-04/2026-02-12_19-20-04_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-04/2026-02-12_19-20-04_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-04/2026-02-12_19-20-04_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_004_00",
+          "run_id": "2026-02-12_19-20-31",
+          "run_index_session": 169,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-20-31/2026-02-12_19-20-31_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-31/2026-02-12_19-20-31_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-31/2026-02-12_19-20-31_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-31/2026-02-12_19-20-31_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-31/2026-02-12_19-20-31_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_005_00",
+          "run_id": "2026-02-12_19-20-42",
+          "run_index_session": 170,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-20-42/2026-02-12_19-20-42_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-42/2026-02-12_19-20-42_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-42/2026-02-12_19-20-42_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-42/2026-02-12_19-20-42_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-42/2026-02-12_19-20-42_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_006_00",
+          "run_id": "2026-02-12_19-20-53",
+          "run_index_session": 171,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-20-53/2026-02-12_19-20-53_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-53/2026-02-12_19-20-53_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-20-53/2026-02-12_19-20-53_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-53/2026-02-12_19-20-53_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-20-53/2026-02-12_19-20-53_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_007_00",
+          "run_id": "2026-02-12_19-21-05",
+          "run_index_session": 172,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-21-05/2026-02-12_19-21-05_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-05/2026-02-12_19-21-05_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-05/2026-02-12_19-21-05_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-05/2026-02-12_19-21-05_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-05/2026-02-12_19-21-05_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_008_00",
+          "run_id": "2026-02-12_19-21-14",
+          "run_index_session": 173,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-21-14/2026-02-12_19-21-14_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-14/2026-02-12_19-21-14_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-14/2026-02-12_19-21-14_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-14/2026-02-12_19-21-14_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-14/2026-02-12_19-21-14_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_009_00",
+          "run_id": "2026-02-12_19-21-27",
+          "run_index_session": 174,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-21-27/2026-02-12_19-21-27_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-27/2026-02-12_19-21-27_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-27/2026-02-12_19-21-27_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-27/2026-02-12_19-21-27_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-27/2026-02-12_19-21-27_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_010_00",
+          "run_id": "2026-02-12_19-21-39",
+          "run_index_session": 175,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-21-39/2026-02-12_19-21-39_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-39/2026-02-12_19-21-39_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-39/2026-02-12_19-21-39_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-39/2026-02-12_19-21-39_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-39/2026-02-12_19-21-39_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_011_00",
+          "run_id": "2026-02-12_19-21-52",
+          "run_index_session": 176,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-21-52/2026-02-12_19-21-52_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-52/2026-02-12_19-21-52_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-21-52/2026-02-12_19-21-52_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-52/2026-02-12_19-21-52_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-21-52/2026-02-12_19-21-52_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_023_012_00",
+          "run_id": "2026-02-12_19-22-02",
+          "run_index_session": 177,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_023/2026-02-12_19-22-02/2026-02-12_19-22-02_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-22-02/2026-02-12_19-22-02_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_023/2026-02-12_19-22-02/2026-02-12_19-22-02_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-22-02/2026-02-12_19-22-02_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_023/2026-02-12_19-22-02/2026-02-12_19-22-02_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T19:19:28.708161+01:00"
+    },
+    {
+      "id": "skill_024",
+      "type": "placement",
+      "ball_position": {
+        "start": "bar3_f1_lf",
+        "end": "bar3_f2_fp"
+      },
+      "description": {
+        "skill_name": "Side to pin control",
+        "goal_direction": null,
+        "mode": "single",
+        "expert_used": [
+          "E002"
+        ],
+        "notes": "Ball-control pass from flank at figure 1 into pin position at figure 2.",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_024_side-to-pin_b3.mp4",
+      "attempted_runs_total": 12,
+      "num_runs": 9,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_024_001_00",
+          "run_id": "2026-02-12_19-27-37",
+          "run_index_session": 178,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-27-37/2026-02-12_19-27-37_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-27-37/2026-02-12_19-27-37_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-27-37/2026-02-12_19-27-37_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-27-37/2026-02-12_19-27-37_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-27-37/2026-02-12_19-27-37_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_003_00",
+          "run_id": "2026-02-12_19-28-41",
+          "run_index_session": 180,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-28-41/2026-02-12_19-28-41_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-28-41/2026-02-12_19-28-41_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-28-41/2026-02-12_19-28-41_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-28-41/2026-02-12_19-28-41_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-28-41/2026-02-12_19-28-41_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_004_00",
+          "run_id": "2026-02-12_19-28-53",
+          "run_index_session": 181,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-28-53/2026-02-12_19-28-53_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-28-53/2026-02-12_19-28-53_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-28-53/2026-02-12_19-28-53_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-28-53/2026-02-12_19-28-53_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-28-53/2026-02-12_19-28-53_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_005_00",
+          "run_id": "2026-02-12_19-30-10",
+          "run_index_session": 182,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-30-10/2026-02-12_19-30-10_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-30-10/2026-02-12_19-30-10_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-30-10/2026-02-12_19-30-10_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-30-10/2026-02-12_19-30-10_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-30-10/2026-02-12_19-30-10_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_006_00",
+          "run_id": "2026-02-12_19-30-21",
+          "run_index_session": 183,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-30-21/2026-02-12_19-30-21_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-30-21/2026-02-12_19-30-21_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-30-21/2026-02-12_19-30-21_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-30-21/2026-02-12_19-30-21_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-30-21/2026-02-12_19-30-21_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_007_00",
+          "run_id": "2026-02-12_19-30-33",
+          "run_index_session": 184,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-30-33/2026-02-12_19-30-33_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-30-33/2026-02-12_19-30-33_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-30-33/2026-02-12_19-30-33_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-30-33/2026-02-12_19-30-33_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-30-33/2026-02-12_19-30-33_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_010_00",
+          "run_id": "2026-02-12_19-32-20",
+          "run_index_session": 187,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-32-20/2026-02-12_19-32-20_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-32-20/2026-02-12_19-32-20_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-32-20/2026-02-12_19-32-20_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-32-20/2026-02-12_19-32-20_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-32-20/2026-02-12_19-32-20_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_011_00",
+          "run_id": "2026-02-12_19-32-32",
+          "run_index_session": 188,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-32-32/2026-02-12_19-32-32_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-32-32/2026-02-12_19-32-32_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-32-32/2026-02-12_19-32-32_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-32-32/2026-02-12_19-32-32_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-32-32/2026-02-12_19-32-32_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_024_012_00",
+          "run_id": "2026-02-12_19-32-44",
+          "run_index_session": 189,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_024/2026-02-12_19-32-44/2026-02-12_19-32-44_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-32-44/2026-02-12_19-32-44_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_024/2026-02-12_19-32-44/2026-02-12_19-32-44_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-32-44/2026-02-12_19-32-44_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_024/2026-02-12_19-32-44/2026-02-12_19-32-44_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T19:27:44.574347+01:00"
+    },
+    {
+      "id": "skill_025",
+      "type": "placement",
+      "ball_position": {
+        "start": "bar3_f1_lf",
+        "end": "bar3_f2_rf"
+      },
+      "description": {
+        "skill_name": "Tic tac placement for pull shot",
+        "goal_direction": null,
+        "mode": "single",
+        "expert_used": [
+          "E002"
+        ],
+        "notes": "Moves the ball from flank position at figure 1 to the starting position for a pull shot from the left penalty-area corner.",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_025_tic-tac-placem-pull.mp4",
+      "attempted_runs_total": 13,
+      "num_runs": 11,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_025_001_00",
+          "run_id": "2026-02-12_19-34-38",
+          "run_index_session": 190,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-34-38/2026-02-12_19-34-38_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-34-38/2026-02-12_19-34-38_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-34-38/2026-02-12_19-34-38_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-34-38/2026-02-12_19-34-38_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-34-38/2026-02-12_19-34-38_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_002_00",
+          "run_id": "2026-02-12_19-35-35",
+          "run_index_session": 191,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-35-35/2026-02-12_19-35-35_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-35-35/2026-02-12_19-35-35_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-35-35/2026-02-12_19-35-35_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-35-35/2026-02-12_19-35-35_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-35-35/2026-02-12_19-35-35_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_003_00",
+          "run_id": "2026-02-12_19-35-47",
+          "run_index_session": 192,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-35-47/2026-02-12_19-35-47_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-35-47/2026-02-12_19-35-47_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-35-47/2026-02-12_19-35-47_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-35-47/2026-02-12_19-35-47_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-35-47/2026-02-12_19-35-47_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_004_00",
+          "run_id": "2026-02-12_19-35-58",
+          "run_index_session": 193,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-35-58/2026-02-12_19-35-58_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-35-58/2026-02-12_19-35-58_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-35-58/2026-02-12_19-35-58_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-35-58/2026-02-12_19-35-58_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-35-58/2026-02-12_19-35-58_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_005_00",
+          "run_id": "2026-02-12_19-36-39",
+          "run_index_session": 194,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-36-39/2026-02-12_19-36-39_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-36-39/2026-02-12_19-36-39_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-36-39/2026-02-12_19-36-39_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-36-39/2026-02-12_19-36-39_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-36-39/2026-02-12_19-36-39_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_007_00",
+          "run_id": "2026-02-12_19-37-16",
+          "run_index_session": 196,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-37-16/2026-02-12_19-37-16_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-16/2026-02-12_19-37-16_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-16/2026-02-12_19-37-16_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-16/2026-02-12_19-37-16_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-16/2026-02-12_19-37-16_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_008_00",
+          "run_id": "2026-02-12_19-37-26",
+          "run_index_session": 197,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-37-26/2026-02-12_19-37-26_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-26/2026-02-12_19-37-26_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-26/2026-02-12_19-37-26_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-26/2026-02-12_19-37-26_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-26/2026-02-12_19-37-26_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_009_00",
+          "run_id": "2026-02-12_19-37-43",
+          "run_index_session": 198,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-37-43/2026-02-12_19-37-43_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-43/2026-02-12_19-37-43_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-43/2026-02-12_19-37-43_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-43/2026-02-12_19-37-43_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-43/2026-02-12_19-37-43_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_010_00",
+          "run_id": "2026-02-12_19-37-54",
+          "run_index_session": 199,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-37-54/2026-02-12_19-37-54_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-54/2026-02-12_19-37-54_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-37-54/2026-02-12_19-37-54_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-54/2026-02-12_19-37-54_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-37-54/2026-02-12_19-37-54_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_012_00",
+          "run_id": "2026-02-12_19-38-22",
+          "run_index_session": 201,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-38-22/2026-02-12_19-38-22_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-38-22/2026-02-12_19-38-22_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-38-22/2026-02-12_19-38-22_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-38-22/2026-02-12_19-38-22_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-38-22/2026-02-12_19-38-22_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_025_013_00",
+          "run_id": "2026-02-12_19-38-38",
+          "run_index_session": 202,
+          "run_index_within_skill": 13,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_025/2026-02-12_19-38-38/2026-02-12_19-38-38_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-38-38/2026-02-12_19-38-38_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_025/2026-02-12_19-38-38/2026-02-12_19-38-38_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-38-38/2026-02-12_19-38-38_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_025/2026-02-12_19-38-38/2026-02-12_19-38-38_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T19:34:45.355168+01:00"
+    },
+    {
+      "id": "skill_026",
+      "type": "placement",
+      "ball_position": {
+        "start": "bar3_f1_lf",
+        "end": "bar3_f2_lf"
+      },
+      "description": {
+        "skill_name": "Tic tac placement for push shot",
+        "goal_direction": null,
+        "mode": "single",
+        "expert_used": [
+          "E002"
+        ],
+        "notes": "Moves the ball from flank position at figure 1 to the starting position for a push shot from the right penalty-area corner; uses figure 3 with a tic-tac-move",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_026_tic-tac-placem-push_b3.mp4",
+      "attempted_runs_total": 10,
+      "num_runs": 10,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_026_001_00",
+          "run_id": "2026-02-12_19-39-26",
+          "run_index_session": 203,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-39-26/2026-02-12_19-39-26_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-39-26/2026-02-12_19-39-26_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-39-26/2026-02-12_19-39-26_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-39-26/2026-02-12_19-39-26_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-39-26/2026-02-12_19-39-26_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_002_00",
+          "run_id": "2026-02-12_19-40-28",
+          "run_index_session": 204,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-40-28/2026-02-12_19-40-28_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-40-28/2026-02-12_19-40-28_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-40-28/2026-02-12_19-40-28_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-40-28/2026-02-12_19-40-28_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-40-28/2026-02-12_19-40-28_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_003_00",
+          "run_id": "2026-02-12_19-40-41",
+          "run_index_session": 205,
+          "run_index_within_skill": 3,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-40-41/2026-02-12_19-40-41_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-40-41/2026-02-12_19-40-41_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-40-41/2026-02-12_19-40-41_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-40-41/2026-02-12_19-40-41_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-40-41/2026-02-12_19-40-41_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_004_00",
+          "run_id": "2026-02-12_19-40-53",
+          "run_index_session": 206,
+          "run_index_within_skill": 4,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-40-53/2026-02-12_19-40-53_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-40-53/2026-02-12_19-40-53_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-40-53/2026-02-12_19-40-53_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-40-53/2026-02-12_19-40-53_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-40-53/2026-02-12_19-40-53_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_005_00",
+          "run_id": "2026-02-12_19-41-08",
+          "run_index_session": 207,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-41-08/2026-02-12_19-41-08_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-08/2026-02-12_19-41-08_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-08/2026-02-12_19-41-08_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-08/2026-02-12_19-41-08_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-08/2026-02-12_19-41-08_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_006_00",
+          "run_id": "2026-02-12_19-41-22",
+          "run_index_session": 208,
+          "run_index_within_skill": 6,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-41-22/2026-02-12_19-41-22_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-22/2026-02-12_19-41-22_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-22/2026-02-12_19-41-22_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-22/2026-02-12_19-41-22_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-22/2026-02-12_19-41-22_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_007_00",
+          "run_id": "2026-02-12_19-41-34",
+          "run_index_session": 209,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-41-34/2026-02-12_19-41-34_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-34/2026-02-12_19-41-34_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-34/2026-02-12_19-41-34_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-34/2026-02-12_19-41-34_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-34/2026-02-12_19-41-34_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_008_00",
+          "run_id": "2026-02-12_19-41-46",
+          "run_index_session": 210,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-41-46/2026-02-12_19-41-46_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-46/2026-02-12_19-41-46_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-46/2026-02-12_19-41-46_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-46/2026-02-12_19-41-46_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-46/2026-02-12_19-41-46_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_009_00",
+          "run_id": "2026-02-12_19-41-59",
+          "run_index_session": 211,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-41-59/2026-02-12_19-41-59_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-59/2026-02-12_19-41-59_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-41-59/2026-02-12_19-41-59_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-59/2026-02-12_19-41-59_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-41-59/2026-02-12_19-41-59_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_026_010_00",
+          "run_id": "2026-02-12_19-42-15",
+          "run_index_session": 212,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_026/2026-02-12_19-42-15/2026-02-12_19-42-15_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-42-15/2026-02-12_19-42-15_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_026/2026-02-12_19-42-15/2026-02-12_19-42-15_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-42-15/2026-02-12_19-42-15_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_026/2026-02-12_19-42-15/2026-02-12_19-42-15_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T19:39:33.162938+01:00"
+    },
+    {
+      "id": "skill_027",
+      "type": "shot",
+      "ball_position": {
+        "start": "bar3_f2_rf",
+        "end": false
+      },
+      "description": {
+        "skill_name": "Pull shot, short",
+        "goal_direction": "left side",
+        "mode": "single",
+        "expert_used": [
+          "E002"
+        ],
+        "notes": "Pull shot from left penalty-area corner / right flank of figure 2; short corner.",
+        "demo_duration_seconds": 5.0
+      },
+      "skill_video": "foosball_skill_dataset/documentation/skill_videos/skill_027_pull-shot.mp4",
+      "attempted_runs_total": 12,
+      "num_runs": 9,
+      "recorded_runs": [
+        {
+          "hierarchy_id": "01_01_027_001_00",
+          "run_id": "2026-02-12_19-51-13",
+          "run_index_session": 213,
+          "run_index_within_skill": 1,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-51-13/2026-02-12_19-51-13_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-51-13/2026-02-12_19-51-13_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-51-13/2026-02-12_19-51-13_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-51-13/2026-02-12_19-51-13_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-51-13/2026-02-12_19-51-13_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_002_00",
+          "run_id": "2026-02-12_19-52-09",
+          "run_index_session": 214,
+          "run_index_within_skill": 2,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-52-09/2026-02-12_19-52-09_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-52-09/2026-02-12_19-52-09_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-52-09/2026-02-12_19-52-09_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-52-09/2026-02-12_19-52-09_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-52-09/2026-02-12_19-52-09_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_005_00",
+          "run_id": "2026-02-12_19-53-14",
+          "run_index_session": 217,
+          "run_index_within_skill": 5,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-53-14/2026-02-12_19-53-14_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-53-14/2026-02-12_19-53-14_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-53-14/2026-02-12_19-53-14_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-53-14/2026-02-12_19-53-14_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-53-14/2026-02-12_19-53-14_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_007_00",
+          "run_id": "2026-02-12_19-53-40",
+          "run_index_session": 219,
+          "run_index_within_skill": 7,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-53-40/2026-02-12_19-53-40_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-53-40/2026-02-12_19-53-40_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-53-40/2026-02-12_19-53-40_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-53-40/2026-02-12_19-53-40_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-53-40/2026-02-12_19-53-40_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_008_00",
+          "run_id": "2026-02-12_19-53-53",
+          "run_index_session": 220,
+          "run_index_within_skill": 8,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-53-53/2026-02-12_19-53-53_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-53-53/2026-02-12_19-53-53_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-53-53/2026-02-12_19-53-53_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-53-53/2026-02-12_19-53-53_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-53-53/2026-02-12_19-53-53_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_009_00",
+          "run_id": "2026-02-12_19-54-10",
+          "run_index_session": 221,
+          "run_index_within_skill": 9,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-54-10/2026-02-12_19-54-10_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-10/2026-02-12_19-54-10_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-10/2026-02-12_19-54-10_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-10/2026-02-12_19-54-10_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-10/2026-02-12_19-54-10_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_010_00",
+          "run_id": "2026-02-12_19-54-29",
+          "run_index_session": 222,
+          "run_index_within_skill": 10,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-54-29/2026-02-12_19-54-29_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-29/2026-02-12_19-54-29_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-29/2026-02-12_19-54-29_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-29/2026-02-12_19-54-29_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-29/2026-02-12_19-54-29_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_011_00",
+          "run_id": "2026-02-12_19-54-42",
+          "run_index_session": 223,
+          "run_index_within_skill": 11,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-54-42/2026-02-12_19-54-42_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-42/2026-02-12_19-54-42_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-42/2026-02-12_19-54-42_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-42/2026-02-12_19-54-42_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-42/2026-02-12_19-54-42_dmp.meta.json"
+          }
+        },
+        {
+          "hierarchy_id": "01_01_027_012_00",
+          "run_id": "2026-02-12_19-54-53",
+          "run_index_session": 224,
+          "run_index_within_skill": 12,
+          "processed_files_available": {
+            "raw_meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_027/2026-02-12_19-54-53/2026-02-12_19-54-53_raw.meta.json",
+            "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-53/2026-02-12_19-54-53_trajectory.meta.json",
+            "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/skill_027/2026-02-12_19-54-53/2026-02-12_19-54-53_filtered.meta.json",
+            "trimmed_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-53/2026-02-12_19-54-53_trimmed.meta.json",
+            "dmp_meta_path": "foosball_skill_dataset/derived/representation/skill_027/2026-02-12_19-54-53/2026-02-12_19-54-53_dmp.meta.json"
+          }
+        }
+      ],
+      "created_at": "2026-02-12T19:51:20.609833+01:00"
+    }
+  ]
+}

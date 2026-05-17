@@ -151,8 +151,7 @@ def main() -> int:
         data_root = Path(local_root)
         session_id = str(args.session)
 
-        # Ensure session skeleton exists (return value is ignored by design)
-        ensure_session_skeleton(data_root, session_id)
+        ensure_session_skeleton(data_root, session_id)  ### AUSKOMMENTIEREN, wird in select_skill_context genausoi nochmal aufgerufen
 
         # Select/possibly create active skill
         skill_id, created_new_skill = select_skill_context(
@@ -166,10 +165,11 @@ def main() -> int:
         if created_new_skill:
             bump_counter_on_new_skill(data_root, session_id)
 
-        # Templates deployment
+        # GLOBAL Templates deployment, KOPIERT sich die templates aus der repo-root und legt sie unter /data/metadata/ ab!
         repo_root = find_repo_root(Path.cwd())
         deploy_global_metadata_templates(repo_root=repo_root, data_root=data_root)
 
+        ### TODO: AUSKOMMENTIEREN...ich erstelle keine session-metadata mehr!
         deploy_session_metadata_template(
             repo_root=repo_root,
             session_meta_yaml=(data_root / "metadata" / session_id / "session_metadata.yaml"),
@@ -182,14 +182,14 @@ def main() -> int:
             skill_id=skill_id,
             run_id=run_id,
             create=False,
-        )
+        )   # layout = Klasse RunLayout
         run_dir = layout.raw.run_dir
 
         if run_dir.exists() and any(run_dir.iterdir()):
             raise FileExistsError(f"Run directory already exists and is not empty: {run_dir}")
 
         # Create directories (raw/derived/metadata)
-        layout.ensure_dirs()
+        layout.ensure_dirs()  # TODO: sicher, dass es "create" ist??
 
         # Always deploy templates (copy-if-missing)
         deploy_skill_metadata_template(repo_root=repo_root, skill_meta_yaml=layout.metadata.skill_yaml)
@@ -199,14 +199,17 @@ def main() -> int:
         bump_counter_on_new_run(data_root, session_id)
         counter = load_run_counter(data_root, session_id)
 
-        # Acquisition configs
+        #---------------------------
+        # --- Acquise mit Kamera ---
+        # ---------------------------
+        # Acquisition config...Parameter aus args werden u.a. festgelegt...camera_config.py
         acq_cfg = AcquisitionConfig(
             fps=float(args.fps),
             duration_s=float(args.duration_s),
             stop_on_enter=True,
             run_id=run_id,
         )
-
+        # kamera-parameter werden festgelegt (basler_config.py)  TODO: Hier dann Mono8 umändern!!
         basler_cfg = BaslerConfig(
             serial_number=args.basler_serial,
             fps=float(args.fps),
@@ -219,11 +222,12 @@ def main() -> int:
             retrieve_timeout_ms=5000,
         )
 
-        # Acquire
+        # Kamera wird aufgesetzt und gestartet
         dev = BaslerDevice(basler_cfg)
         dev.open()
         print(f"[ACQ] device opened={dev.is_open()}")
 
+        # Frame-Grabbing passiert hier!!
         try:
             grabber = FrameGrabber(dev, acq_cfg)
             stats = grabber.run(
@@ -251,7 +255,7 @@ def main() -> int:
         print(f"  shape_hw={stats.shape_hw}")
 
         # ---- Always write/complete run-metadata header (even if skip_cv)
-        meta_dict = update_run_metadata_header(
+        meta_dict = update_run_metadata_header(  # TODO: so anpassen, dass das irgendwie kompatibel ist mit meinem skill_logging_file.json!! dort soll es rein!!
             run_meta_path=layout.metadata.run_yaml,
             session_id=session_id,
             skill_id=skill_id,
@@ -260,9 +264,8 @@ def main() -> int:
             run_index_session=counter.session_run_count,
             run_index_within_skill=counter.skill_run_count,
         )
-
         # ---- Write/complete skill-metadata header only once when a new skill was created
-        if created_new_skill:
+        if created_new_skill:  # TODO: abgleichen mit dem, was ich in skill_logging_file.json zur verfügung stelle
             update_skill_metadata_once(
                 skill_meta_path=layout.metadata.skill_yaml,
                 session_id=session_id,
@@ -284,27 +287,28 @@ def main() -> int:
                 write_csv=not args.no_plot,
                 out_basename="qc_results_for_plotting",
             )
-
-            cv_started_at = datetime.now(ZoneInfo("Europe/Berlin"))
+            # TODO: auskommentiertes WEG!!! (wird nämlihc nur in live-cv gemacht und später nicht mehr....also unnötig)
+            # cv_started_at = datetime.now(ZoneInfo("Europe/Berlin"))
             t0 = time.perf_counter()
 
             qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
 
-            cv_finished_at = datetime.now(ZoneInfo("Europe/Berlin"))
+            # cv_finished_at = datetime.now(ZoneInfo("Europe/Berlin"))
             cv_total_runtime_s = time.perf_counter() - t0
 
-            n_frames = int(getattr(stats, "frames_buffered", 0))
-
-            # Update posthoc_cv block in the SAME run metadata yaml
-            meta_dict = _yaml_load(layout.metadata.run_yaml)  # reload to preserve any manual edits since header write
-            write_posthoc_cv_block(
-                run_meta_path=layout.metadata.run_yaml,
-                meta_dict=meta_dict,
-                cv_total_runtime_s=cv_total_runtime_s,
-                n_frames_processed=n_frames,
-                started_at_iso=cv_started_at.isoformat(),
-                finished_at_iso=cv_finished_at.isoformat(),
-            )
+            # n_frames = int(getattr(stats, "frames_buffered", 0))
+            #
+            # # Update posthoc_cv block in the SAME run metadata yaml
+            #
+            # meta_dict = _yaml_load(layout.metadata.run_yaml)  # reload to preserve any manual edits since header write # TODO: kp wo es liegt, aber nicht in raw_metadata.yaml
+            # write_posthoc_cv_block(
+            #     run_meta_path=layout.metadata.run_yaml,
+            #     meta_dict=meta_dict,
+            #     cv_total_runtime_s=cv_total_runtime_s,
+            #     n_frames_processed=n_frames,
+            #     started_at_iso=cv_started_at.isoformat(),
+            #     finished_at_iso=cv_finished_at.isoformat(),
+            # )
 
             print("[CV]")
             print(f"  total_duration_s={cv_total_runtime_s:.3f}")

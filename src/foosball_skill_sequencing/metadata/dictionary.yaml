@@ -1,0 +1,100 @@
+{
+  "dictionary_metadata": {
+    "name": "foosball_skill_catalog_dictionary",
+    "version": "1.1.0",
+    "applies_to": "skill_catalog.json"
+  },
+  "identifier_conventions": {
+    "dataset_id": "foosball_skill_dataset",
+    "session_id": "session_2026-02-12",
+    "skill_id_pattern": "skill_NNN",
+    "run_id_pattern": "YYYY-MM-DD_HH-MM-SS",
+    "hierarchy_id_pattern": "01_01_<skill numeric id>_<run index within skill>_00",
+    "skill_video_root": "foosball_skill_dataset/documentation/skill_videos/",
+    "planned_metadata_paths": {
+      "raw_meta_path": "foosball_skill_dataset/demonstration/<session-id>/<skill-id>/<run_id>/<run_id>_raw.meta.json",
+      "trajectory_meta_path": "foosball_skill_dataset/derived/trajectory/<skill-id>/<run_id>/<run_id>_trajectory.meta.json",
+      "filtered_meta_path": "foosball_skill_dataset/derived/trajectory/<skill-id>/<run_id>/<run_id>_filtered.meta.json",
+      "trimmed_meta_path": "foosball_skill_dataset/derived/representation/<skill-id>/<run_id>/<run_id>_trimmed.meta.json",
+      "dmp_meta_path": "foosball_skill_dataset/derived/representation/<skill-id>/<run_id>/<run_id>_dmp.meta.json"
+    }
+  },
+  "field_definitions": {
+    "hierarchy.dataset": "Dataset identifier. Fixed value: foosball_skill_dataset.",
+    "hierarchy.session": "Session identifier used for dataset hierarchy and planned raw metadata paths.",
+    "skill_catalog[].id": "Skill identifier in the form skill_NNN.",
+    "skill_catalog[].type": "Coarse skill category, e.g. shot, pass, ball_control or positioning.",
+    "skill_catalog[].ball_position.start": "Nominal starting ball position or start-condition descriptor: bar3_fig1_lf == used-bar, starting-figure, relative-ball-pos ([lf, rf, fp, bp, r]  left flank (side to higher figure-nr), right flank (side to lower figure-nr), front pin, back pin, receiving (slightly tilted away from ball; no pin, flank)).",
+    "skill_catalog[].ball_position.end": "Nominal end ball position or false if no fixed end position is encoded (eg. goal).",
+    "skill_catalog[].description.skill_name": "Human-readable skill name.",
+    "skill_catalog[].description.goal_direction": "Nominal goal or movement direction if applicable.",
+    "skill_catalog[].description.mode": "Skill execution mode, e.g. single.",
+    "skill_catalog[].description.expert_used": "List of expert identifiers used for demonstrations.",
+    "skill_catalog[].description.notes": "Concise free-text notes on skill semantics; no source-annotation prefixes are used.",
+    "skill_catalog[].description.demo_duration_seconds": "Nominal duration of one demonstration recording in seconds.",
+    "skill_catalog[].skill_video": "Relative path to the documentation video below foosball_skill_dataset/documentation/skill_videos/.",
+    "skill_catalog[].attempted_runs_total": "Number of attempted recordings for this skill in the source metadata.",
+    "skill_catalog[].num_runs": "Number of valid recorded runs listed in recorded_runs.",
+    "skill_catalog[].recorded_runs[].hierarchy_id": "Hierarchical run identifier: dataset index 01, session index 01, numeric skill id, run index within skill, processing level id.",
+    "skill_catalog[].recorded_runs[].run_id": "Timestamp-like run identifier in the form YYYY-MM-DD_HH-MM-SS.",
+    "skill_catalog[].recorded_runs[].run_index_session": "Original global run index within the recording session.",
+    "skill_catalog[].recorded_runs[].run_index_within_skill": "One-based valid-run index within the skill.",
+    "skill_catalog[].recorded_runs[].processed_files_available.raw_meta_path": "relative path to raw run-level metadata.",
+    "skill_catalog[].recorded_runs[].processed_files_available.trajectory_meta_path": "relative path to derived trajectory metadata.",
+    "skill_catalog[].recorded_runs[].processed_files_available.filtered_meta_path": "relative path to filtered trajectory metadata.",
+    "skill_catalog[].recorded_runs[].processed_files_available.trimmed_meta_path": "relative path to trimmed representation metadata.",
+    "skill_catalog[].recorded_runs[].processed_files_available.dmp_meta_path": "relative path to DMP representation metadata."
+  },
+  "skill_video_mapping": {
+    "skill_001": "foosball_skill_dataset/documentation/skill_videos/skill_001_jet-right-wobbl_b3.mp4",
+    "skill_002": "foosball_skill_dataset/documentation/skill_videos/skill_002_jet-left-wobbl_b3.mp4",
+    "skill_004": "foosball_skill_dataset/documentation/skill_videos/skill_004_jet-center-static_b3.mp4",
+    "skill_005": "foosball_skill_dataset/documentation/skill_videos/skill_005_push-kick-right_b2.mp4",
+    "skill_006": "foosball_skill_dataset/documentation/skill_videos/skill_006_back-pin-ctrl_b5.mp4",
+    "skill_007": "foosball_skill_dataset/documentation/skill_videos/skill_007_front-pin-ctrl_b3.mp4",
+    "skill_009": "foosball_skill_dataset/documentation/skill_videos/skill_009_tic-tac_b5.mp4",
+    "skill_010": "foosball_skill_dataset/documentation/skill_videos/skill_010_wall-pass_b2-b3.mp4",
+    "skill_018": "foosball_skill_dataset/documentation/skill_videos/skill_018_field-pass_b2-b3.mp4",
+    "skill_019": "foosball_skill_dataset/documentation/skill_videos/skill_019_positioning_front-pin-shot_b3.mp4",
+    "skill_021": "foosball_skill_dataset/documentation/skill_videos/skill_021_front-push-shot-short_b3.mp4",
+    "skill_023": "foosball_skill_dataset/documentation/skill_videos/skill_023_front-push-shot-long_b3.mp4",
+    "skill_024": "foosball_skill_dataset/documentation/skill_videos/skill_024_side-to-pin_b3.mp4",
+    "skill_025": "foosball_skill_dataset/documentation/skill_videos/skill_025_tic-tac-placem-pull.mp4",
+    "skill_026": "foosball_skill_dataset/documentation/skill_videos/skill_026_tic-tac-placem-push_b3.mp4",
+    "skill_027": "foosball_skill_dataset/documentation/skill_videos/skill_027_pull-shot.mp4"
+  },
+  "controlled_values_observed": {
+    "skill_ids": [
+      "skill_001",
+      "skill_002",
+      "skill_004",
+      "skill_005",
+      "skill_006",
+      "skill_007",
+      "skill_009",
+      "skill_010",
+      "skill_018",
+      "skill_019",
+      "skill_021",
+      "skill_023",
+      "skill_024",
+      "skill_025",
+      "skill_026",
+      "skill_027"
+    ],
+    "skill_types": [
+      "control",
+      "pass",
+      "placement",
+      "shot"
+    ],
+    "modes": [
+      "double",
+      "single"
+    ],
+    "experts": [
+      "E001",
+      "E002"
+    ]
+  }
+}

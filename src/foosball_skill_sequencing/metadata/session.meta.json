@@ -1,0 +1,16 @@
+{
+  "hierarchy_id": "01_01_000_000_00",
+  "hierarchy": {
+    "dataset": "table_soccer_skill_dataset_v1",
+    "session": "session_2026-02_12"
+  },
+
+  "project_setup": "dataset/documentation/project_setup.yaml",
+  "calibrations_used": {
+    "path": "dataset_foosball_skill_demos/documentation/config_setup_hardware/calibrations/",
+    "calib_id": "calib_2026-02-12T11-07-10Z_homography_manual_legacy",
+    "rod_calib_id": "calib_rods_2026-04-18_17-06-31",
+    "ball_calib_id": "calib_ball_2026-04-20_11-55-10_camera",
+    "world_scaling_id": "world_scaling_2026-04-20_14-43-34"
+  },
+  "configs_used": "dataset_foosball_skill_demos/documentation/config_setup_hardware/configs/",

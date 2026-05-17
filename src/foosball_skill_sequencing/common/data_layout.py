@@ -155,7 +155,7 @@ class RunLayout:
         _ensure_dir(self.raw_chunks_dir)
         _ensure_dir(self.derived_run_dir)
         _ensure_dir(self.rod_cv_logs_dir)
-        # _ensure_dir(self.rod_cv_plots_dir)
+        _ensure_dir(self.rod_cv_plots_dir)
         _ensure_dir(self.metadata_session_dir)
         _ensure_dir(self.metadata_skill_dir)
 
@@ -249,11 +249,11 @@ def ensure_session_skeleton(data_root: Path, session_id: Optional[str] = None) -
     data_root = data_root.resolve()
     session_id = session_id or _default_session_id()
 
-    _ensure_dir(data_root / "raw" / session_id)
-    _ensure_dir(data_root / "derived" / session_id)
-    meta_session_dir = _ensure_dir(data_root / "metadata" / session_id)
+    _ensure_dir(data_root / "raw" / session_id)  ### TODO: raw -> "demonstration"
+    _ensure_dir(data_root / "derived" / session_id)  ### TODO: _ensure_dir(data_root / "derived"
+    meta_session_dir = _ensure_dir(data_root / "metadata" / session_id)  ### TODO: WEG DAMIT! metadaten müssen später an files direkt angeknüpft werden
 
-    return meta_session_dir
+    return meta_session_dir  ### TODO: AUSKOMMENTIEREN? bruacht keinen eigenen Ordner mehr! # wird von run_acqu ignoriert
 
 
 def _session_state_path(data_root: Path, session_id: str) -> Path:
@@ -334,40 +334,42 @@ def select_skill_context(
       - If new_skill is True: create a new incremental skill and set it active.
       - Else: use existing active skill; if none exists, auto-create skill_001.
     """
+    # Erstellt metaden- und derived-pfade!! (return value is ignored by design, braucht hier nicht den metadaten-pfad!)
     data_root = data_root.resolve()
     ensure_session_skeleton(data_root, session_id)
 
-    state = load_session_state(data_root, session_id)
-    created_new = False
+    state = load_session_state(data_root, session_id)  ### ? lädt indizes usw?
+    created_new = False  # wird ausgegeben, wenn neuer Skill erstellt wird
 
     # Backwards-compat for older call-sites
-    if explicit_skill_id is not None:
+    if explicit_skill_id is not None:  # wenn skill-id vorgegeben wird, wird die skill-id hierauf explizit gesetzt
         skill_id = explicit_skill_id
 
-    # explicit override
+    # explicit override wenn skill_id auch übergeben wird
     if skill_id:
         state.active_skill_id = str(skill_id)
-        save_session_state(data_root, session_id, state)
+        save_session_state(data_root, session_id, state)  # ? speichert den Session-Zustand??
         return state.active_skill_id, False
 
+    # wenn neuer Skill "gefordert"
     if new_skill:
-        next_index = state.skill_count_total + 1
-        new_id = _format_skill_id(next_index)
+        next_index = state.skill_count_total + 1  # setzt Skill-count hoch
+        new_id = _format_skill_id(next_index)  # erstellt skill_00x
 
-        skill_parent = data_root / "raw" / session_id
-        while (skill_parent / new_id).exists():
+        skill_parent = data_root / "raw" / session_id  ### TODO: raw -> "demonstration"
+        while (skill_parent / new_id).exists():  ### ? erstellt schon direkt nächsten skill?? TODO: nötig?
             next_index += 1
             new_id = _format_skill_id(next_index)
             sleep(0.05)
 
-        state.skill_count_total = next_index
-        state.active_skill_id = new_id
-        save_session_state(data_root, session_id, state)
+        state.skill_count_total = next_index  # counter für session state
+        state.active_skill_id = new_id  # übergibt skill-id von neu gefordertem skill
+        save_session_state(data_root, session_id, state)  # speichert session-state unter metadata/session/.run_counter.json und metadata/session/.session_state.json
 
         created_new = True
-        return state.active_skill_id, created_new
+        return state.active_skill_id, created_new  # übergibt neue skill-id
 
-    # default: use active skill; if none, init skill_001
+    # default: use active skill; if none, init skill_001  #### relevant für oflline CV
     if not state.active_skill_id:
         state.skill_count_total = max(state.skill_count_total, 1)
         state.active_skill_id = _format_skill_id(1)
@@ -407,28 +409,38 @@ def build_run_layout(
 
 
     # raw run dir: new default
-    new_raw_run_dir = data_root / "raw" / session_id / skill_id / run_id
+    new_raw_run_dir = data_root / "raw" / session_id / skill_id / run_id  ### TODO: raw -> demonstration
     raw_run_dir = raw_run_dir_override.resolve() if raw_run_dir_override else new_raw_run_dir
 
     raw_chunks_dir = raw_run_dir / "raw_chunks"
     frames_csv = raw_run_dir / "frames.csv"
 
     # derived
-    derived_run_dir = data_root / "derived" / session_id / skill_id / run_id
-    rod_cv_logs_dir = derived_run_dir / "rod_cv_logs"
-    rod_cv_plots_dir = derived_run_dir / "rod_cv_plots"
-    qc_results_csv = derived_run_dir / "qc_results_for_plotting.csv"
-    qc_results_json = derived_run_dir / "qc_results_for_plotting.json"
+    # derived_run_dir = data_root / "derived" / session_id / skill_id / run_id  ### TODO: WEG
+    # rod_cv_logs_dir = derived_run_dir / "rod_cv_logs"  ### TODO: WEG
+    # rod_cv_plots_dir = derived_run_dir / "rod_cv_plots"  ### TODO: WEG
+    # qc_results_csv = derived_run_dir / "qc_results_for_plotting.csv"  ### TODO: WEG
+    # qc_results_json = derived_run_dir / "qc_results_for_plotting.json"  ### TODO: WEG
+    ### TODO: NEU:
+    derived_run_dir = data_root / "derived" / "trajectory" / skill_id / run_id  # NEU
+    rod_cv_logs_dir = derived_run_dir / "artifacts" / "state_detection"  # NEU
+    rod_cv_plots_dir = derived_run_dir / "artifacts" / "in_session_qc" / "rod_cv_plots" # NEU
+    qc_results_csv = derived_run_dir / "artifacts" / "in_session_qc" / "qc_results_for_plotting.csv" # NEU
+    qc_results_json = derived_run_dir / "artifacts" / "in_session_qc" / "qc_results_for_plotting.json" # NEU # TODO: das ist bei mir nicht da??, also weg??
 
     # metadata
-    metadata_session_dir = data_root / "metadata" / session_id
-    metadata_skill_dir = metadata_session_dir / skill_id
-    metadata_run_yaml = metadata_skill_dir / f"{run_id}_metadata.yaml"
-    metadata_session_yaml = metadata_session_dir / f"{session_id}_metadata.yaml"
-    metadata_skill_yaml = metadata_skill_dir / f"{skill_id}_metadata.yaml"
+    # metadata_session_dir = data_root / "metadata" / session_id  ### TODO: WEG
+    # metadata_skill_dir = metadata_session_dir / skill_id   ### TODO: WEG
+    # metadata_run_yaml = metadata_skill_dir / f"{run_id}_metadata.yaml"  ### TODO: WEG
+    # metadata_session_yaml = metadata_session_dir / f"{session_id}_metadata.yaml"  ### TODO: WEG, wird nicht mehr angelegt
+    # metadata_skill_yaml = metadata_skill_dir / f"{skill_id}_metadata.yaml"  ### TODO: WEG
+    # TODO: NEU:
+    metadata_session_dir = data_root / "demonstration" / session_id  # NEU
+    metadata_run_json = raw_run_dir / f"{run_id}_raw.meta.json"  # NEU
+    metadata_skill_json = metadata_session_dir / "in_session_logging" / f"{skill_id}_logging_file.json"  # NEU, wird jetzt NEBEN alle skill-Ordner gelegt
 
-    session_state_path = _session_state_path(data_root, session_id)
-    run_counter_path = _run_counter_path(data_root, session_id)
+    session_state_path = _session_state_path(data_root, session_id)  # passt glaub ich
+    run_counter_path = _run_counter_path(data_root, session_id)  # passt glaub ich
 
     layout = RunLayout(
         data_root=data_root,
@@ -444,10 +456,10 @@ def build_run_layout(
         qc_results_csv=qc_results_csv,
         qc_results_json=qc_results_json,
         metadata_session_dir=metadata_session_dir,
-        metadata_skill_dir=metadata_skill_dir,
-        metadata_run_yaml=metadata_run_yaml,
-        metadata_session_yaml=metadata_session_yaml,
-        metadata_skill_yaml=metadata_skill_yaml,
+        metadata_skill_dir=metadata_skill_dir,  # TODO
+        metadata_run_yaml=metadata_run_yaml,  # TODO (hier sollen später noch cv-blocks geadded werden??
+        metadata_session_yaml=metadata_session_yaml, # TODO
+        metadata_skill_yaml=metadata_skill_yaml, # TODO
         session_state_path=session_state_path,
         run_counter_path=run_counter_path,
     )
@@ -470,7 +482,7 @@ def infer_layout_from_run_dir(run_dir: Path) -> RunLayout:
     parts = p.parts
 
     try:
-        idx_raw = parts.index("raw")
+        idx_raw = parts.index("raw")  ### TODO: raw -> "demonstration"
     except ValueError as e:
         raise ValueError(f"Kein 'raw' im Pfad gefunden: {p}") from e
 
