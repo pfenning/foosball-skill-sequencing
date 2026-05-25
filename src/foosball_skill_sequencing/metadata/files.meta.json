@@ -1,6 +1,6 @@
 {
+  "schema_name": "run_processing_level_metadata",
   "schema_version": "1.0.0",
-  "metadata_type": "run_processing_level_metadata",
 
   "hierarchy_id": "01_01_004_001_05",
 
@@ -14,162 +14,37 @@
 
   "status": "available",
 
-  "files": [
-    {
-      "name": "dmp_parameters",
-      "path": "foosball_skill_dataset/derived/representation/skill_004/run_001/run_001_dmp_parameters.json",
-      "file_format": "json",
-      "role": "dmp_parameters",
-      "description": "DMP parameter file for this run.",
-      "shape": null,
-      "fields": null,
-      "coordinate_system": "id?! also welt oder pixel oder so"
-    }
-  ],
+  "files": [],
 
   "derived_from": [
     {
+      "relation": "wasDerivedFrom",
       "processing_level": "trimmed",
       "metadata_path": "foosball_skill_dataset/derived/representation/skill_004/run_001/run_001_trimmed.meta.json",
-      "data_path": "foosball_skill_dataset/derived/representation/skill_004/run_001/run_001_trimmed.csv"
+      "data_path": "foosball_skill_dataset/derived/representation/skill_004/run_001/run_001_trimmed.csv",
+      "description": "DMP parameters were fitted from the trimmed trajectory."
     }
   ],
 
   "processing": {
-    "stage": "dmp",
+    "activity_type": "",
+    "stage": "",
+    "started_at": null,
+    "ended_at": null,
+    "executed_by": {
+      "name": "Inga Pfenning",
+      "role": "data_processor"
+    },
     "software": [
       {
-        "name": "foosball-skill-sequencing",
-        "repository": null,
-        "commit": null,
-        "version": null
+        "repository": "foosball-skill-sequencing",
+        "commit": null
       }
     ],
-    "parameters": {
-      "coordinate_transformation": true,
-      "offset_applied": true,
-      "dt": 0.004,
-      "rbfs": {
-        "num_rbfs": null,
-        "kernel": "gaussian"
-      },
-      "gains": {
-        "scale": null,
-        "fixed": true
-      },
-      "tau": {
-        "scale": 1.0,
-        "fixed": true
-      },
-      "weight_scale": 1.0
-    }
+    "parameters": {}
   },
 
-  "notes": "Offset applied for skill_004."
-}
+  "quality": {},
 
-
-
-
-{
-  "hierarchy_id": "01_01_004_001_05",
-
-  "hierarchy": {
-    "dataset": "table_soccer_skill_dataset_v1",
-    "session": "session_2026-02_12",
-    "skill": "skill_id",
-    "run": "run_id",
-    "processing_level": "dmp"
-  },
-
-  "files": [
-    {
-      "name": "frames",
-      "path": "",
-      "type": "csv",
-      "fields": ""
-    },
-    [
-      {
-        "name": "chunk_0000",
-        "path": "",
-        "type": "",
-        "dimension": ""
-      },
-      {
-        "name": "chunk_0001",
-        "path": "",
-        "type": "numpy array",
-        "dimension": ""
-      }
-    ]
-  ],
-
-
-  "derived_from":
-    {
-      "stage": "raw",
-      "stored": true,
-      "path": "raw/..."
-    }
-
-
-
-  "additional_level_specific_info": {
-
-    "filtered": {
-      "filter_params": [
-        {
-          "kalman_filter": {
-            "eta": 10000.0,
-            "var": 1.0
-          }
-        },
-        {
-          "savitzky-golay": {
-            "window_length": 17,
-            "poly_order": 4
-          }
-        }
-      ]
-    },
-
-
-
-    "dmp": {
-      "INDIVIDUELL!!!":"-----------eigenes Logging hier in json-format anhängen----------------------------------------------------",
-      "coordinate_transformation": true,
-      "offset": true,
-      "note": "offset for skill_004!! ",
-      "params": {
-        "dt": 0.004,
-          "rbfs": {
-            "numRBFs": "",
-            "kernel": "gaussian"
-          },
-          "gains": {
-            "scale": "",
-            "fixed": true
-          },
-          "tau": {
-            "scale": 1.0,
-            "fixed": true
-          },
-          "weight_scale": 1.0
-      }
-    }
-  },
-
-  "quality": {
-    "score": null,
-    "status": "not_evaluated",
-    "metrics": [],
-    "notes": null
-  },
-
-  "notes": "",
-
-
-  "version": "",
-  "schema_version": ""
+  "notes": ""
 }

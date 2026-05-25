@@ -1,0 +1,208 @@
+{
+  "@context": {
+    "cora": "http://standards.ieee.org/IEEE-1872-2015/CORA#",
+    "sumo": "http://ontologyportal.org/SUMO#",
+    "foosball": "http://example.org/foosball-ontology#",
+  },
+
+  "@id": "foosball:foosball_skill_catalog",
+  "@type": "foosball:SkillCatalog",
+
+  "foosball:catalog_metadata": {
+    "@type": "foosball:CatalogMetadata",
+    "foosball:schema_name": "foosball_skill_catalog",
+    "foosball:schema_version": "1.0.0",
+    "foosball:path_semantics": "contains skill labels and metadata paths for all data levels"
+  },
+
+  "foosball:ontology_alignment": {
+    "@type": "foosball:OntologyAlignment",
+
+    "foosball:used_for_current_dataset": [
+      {
+        "@id": "cora:Robot"
+      },
+      {
+        "@id": "cora:RoboticSystem"
+      },
+      {
+        "@id": "cora:RoboticEnvironment"
+      },
+    ],
+
+    "foosball:extension_principle": "The current dataset contains human demonstrations, processed trajectories and DMP representations. Foosball-specific concepts are modeled in the foosball namespace. CORA terms are used for recording context and state semantics. CORAX RobotMotion is reserved for future robotic execution or sequencing processes and is not asserted for human demonstrations."
+  },
+
+  "foosball:hierarchy": {
+    "@id": "foosball:hierarchy_01_01_000_000_00",
+    "@type": "foosball:DatasetHierarchy",
+    "foosball:dataset": "foosball_skill_dataset",
+    "foosball:session": "session_2026-02-12"
+  },
+
+  "foosball:note": "only valid skills and runs listed here",
+
+  "foosball:data_summary": {
+    "@type": "foosball:DataSummary",
+    "foosball:skills_total_in_source_metadata": 16,
+    "foosball:skills_included": 16,
+    "foosball:attempted_runs_total": 210,
+    "foosball:valid_runs_included": 161,
+    "foosball:invalid_runs_excluded": 49
+  },
+
+  "foosball:recording_system_context": {
+    "@id": "foosball:foosball_table_environment",
+    "@type": [
+      "foosball:FoosballTableEnvironment",
+      "cora:RoboticEnvironment"
+    ],
+
+    "cora:equippedWith": {
+      "@id": "foosball:foosball_robotic_system",
+      "@type": [
+        "foosball:FoosballRoboticSystem",
+        "cora:RoboticSystem"
+      ],
+
+      "foosball:has_robot": {
+        "@id": "foosball:foosball_robot",
+        "@type": [
+          "foosball:FoosballRobot",
+          "cora:Robot"
+        ]
+      },
+
+      "foosball:has_supporting_device": [
+        {
+          "@id": "foosball:vision_system",
+          "@type": [
+            "foosball:VisionSystem",
+            "sumo:Device"
+          ]
+        },
+        {
+          "@id": "foosball:external_computer",
+          "@type": [
+            "foosball:ExternalComputer",
+            "sumo:Device"
+          ]
+        }
+      ]
+    }
+  },
+
+  "foosball:skill_catalog": [
+    {
+      "@id": "foosball:skill_001",
+      "@type": [
+        "foosball:FoosballSkill",
+        "foosball:ShotSkill"
+      ],
+
+      "foosball:skill_type": "shot",
+      "foosball:skill_name": "Jet shot wobbling",
+      "foosball:mode": "single",
+      "foosball:goal_direction": "right side",
+
+      "foosball:expert_used": [
+        {
+          "@id": "foosball:expert_E001",
+          "@type": [
+            "foosball:HumanExpert",
+            "sumo:Human"
+          ],
+          "foosball:expert_id": "E001"
+        }
+      ],
+
+      "foosball:description": {
+        "@type": "foosball:SkillDescription",
+        "foosball:domain_description": "Jet shot wobbling performed from the specified start zone toward the right side.",
+        "foosball:notes": "wobbling = moving ball from left to right in a small amplitude, not statically holding the ball in one position",
+        "foosball:demo_duration_seconds": 5.0
+      },
+
+      "foosball:ball_position": {
+        "@type": "foosball:BallPositionSpecification",
+
+        "foosball:start_zone": {
+          "@id": "foosball:position_region_bar3_fig2_fp",
+          "@type": "foosball:FoosballBallZone",
+          "foosball:zone_label": "bar3_fig2_fp"
+        },
+
+        "foosball:end_zone": null,
+        "foosball:end_zone_available": false
+      },
+
+      "foosball:skill_video": "path/or/url/to/skill_video",
+
+      "foosball:run_statistics": {
+        "@type": "foosball:SkillRunStatistics",
+        "foosball:attempted_runs_total": 10,
+        "foosball:valid_runs_included": 8
+      },
+
+      "foosball:has_recorded_run": [
+        {
+          "@id": "foosball:run_2026-02-12_16-56-59",
+          "@type": [
+            "foosball:HumanDemonstrationRun",
+            "sumo:Process"
+          ],
+
+          "foosball:hierarchy_id": "01_01_001_001_00",
+          "foosball:run_id": "2026-02-12_16-56-59",
+          "foosball:run_index_session": 1,
+          "foosball:run_index_within_skill": 1,
+
+          "sumo:agent": {
+            "@id": "foosball:expert_E001"
+          },
+
+          "foosball:demonstrates_skill": {
+            "@id": "foosball:skill_001"
+          },
+
+          "foosball:process_role": "source_demonstration",
+          "foosball:is_robot_motion": false,
+
+          "foosball:processed_files_available": {
+            "@type": "foosball:ProcessedFilesSet",
+
+            "foosball:raw_data_object": {
+              "@id": "foosball:raw_2026-02-12_16-56-59",
+              "@type": "foosball:RawFrameDataObject",
+              "foosball:meta_path": "foosball_skill_dataset/demonstration/session_2026-02-12/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_raw.meta.json"
+            },
+
+            "foosball:trajectory_data_object": {
+              "@id": "foosball:trajectory_2026-02-12_16-56-59",
+              "@type": "foosball:TrajectoryDataObject",
+              "foosball:meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_trajectory.meta.json",
+            },
+
+            "foosball:filtered_data_object": {
+              "@id": "foosball:filtered_2026-02-12_16-56-59",
+              "@type": "foosball:FilteredTrajectoryDataObject",
+              "foosball:meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_filtered.meta.json"
+            },
+
+            "foosball:trimmed_data_object": {
+              "@id": "foosball:trimmed_2026-02-12_16-56-59",
+              "@type": "foosball:TrimmedTrajectoryDataObject",
+              "foosball:meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_trimmed.meta.json"
+            }
+          },
+
+          "foosball:has_mathematical_representation": {
+            "@id": "foosball:dmp_model_001_001",
+            "@type": "foosball:DynamicMovementPrimitiveRepresentation",
+            "foosball:meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_dmp.meta.json"
+          }
+        }
+      ]
+    }
+  ]
+}
