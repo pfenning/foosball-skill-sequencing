@@ -180,7 +180,7 @@
             "foosball:trajectory_data_object": {
               "@id": "foosball:trajectory_2026-02-12_16-56-59",
               "@type": "foosball:TrajectoryDataObject",
-              "foosball:meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_trajectory.meta.json",
+              "foosball:meta_path": "foosball_skill_dataset/derived/trajectory/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_trajectory.meta.json"
             },
 
             "foosball:filtered_data_object": {
@@ -196,7 +196,7 @@
             }
           },
 
-          "foosball:has_mathematical_representation": {
+          "foosball:has_dmp_representation": {
             "@id": "foosball:dmp_model_001_001",
             "@type": "foosball:DynamicMovementPrimitiveRepresentation",
             "foosball:meta_path": "foosball_skill_dataset/derived/representation/skill_001/2026-02-12_16-56-59/2026-02-12_16-56-59_dmp.meta.json"
