@@ -29,7 +29,7 @@ setup_thesis_matplotlib()
 # 1) Globale Einstellungen
 # ============================================================
 
-OUTPUT_DIR = Path(r"\\tsclient\_home_penny_Documents_Masterthesis\Ausarbeitung\GRAPHIKEN\k5_Jet_in_Sim")
+OUTPUT_DIR = Path(r"\\tsclient\_home_penny_Documents_Masterthesis\Verteidigung\Graphiken usw\Folie-16_Sim-Anwendung\jet-shot")
 
 TIME_REFERENCE_COLUMN = "t_s"
 
@@ -128,16 +128,27 @@ UNFILTERED_VEL_COLUMN = "bar_3_b_angle_combined_unwrapped_deg_pos"
 # SRC_LINEWIDTH = LINEWIDTHS["raw"]
 # SIM_LINEWIDTH = LINEWIDTHS["main"]
 
-SRC_LABEL = "Trajektorie"
-DMP_SIM_LABEL = "DMP-Anwendung"
+        # SRC_LABEL = "Trajektorie"
+        # DMP_SIM_LABEL = "DMP-Anwendung"
+        # TRAJ_SIM_LABEL = "Trajektorien-Anwendung"
+        #
+        # SRC_COLOR = COLORS["raw"]
+        # DMP_SIM_COLOR = COLORS["blue"]
+        # TRAJ_SIM_COLOR = COLORS["orange"]
+        #
+        # SRC_LINEWIDTH = LINEWIDTHS["raw"]
+        # SIM_LINEWIDTH = LINEWIDTHS["main"]
+SRC_LABEL = "Rohtrajektorie"
 TRAJ_SIM_LABEL = "Trajektorien-Anwendung"
+DMP_SIM_LABEL = "DMP-Anwendung"
 
-SRC_COLOR = COLORS["raw"]
-DMP_SIM_COLOR = COLORS["blue"]
-TRAJ_SIM_COLOR = COLORS["orange"]
+SRC_COLOR = "#ff950e"        # dunkles Grau
+TRAJ_SIM_COLOR = "#FF0000"   # Rot
+DMP_SIM_COLOR = "#25698A"    # dunkles Blau
 
 SRC_LINEWIDTH = LINEWIDTHS["raw"]
 SIM_LINEWIDTH = LINEWIDTHS["main"]
+
 
 
 SHOW_CLOSEUP_REGION_IN_FULL_PLOT = True
@@ -666,11 +677,44 @@ def plot_one(
 #
 #     return handles, labels
 
+            # def build_legend_handles_and_labels() -> tuple[list, list]:
+            #     labels = [
+            #         SRC_LABEL,
+            #         DMP_SIM_LABEL,
+            #         TRAJ_SIM_LABEL,
+            #     ]
+            #
+            #     handles = [
+            #         Line2D(
+            #             [0],
+            #             [0],
+            #             color=SRC_COLOR,
+            #             linewidth=SRC_LINEWIDTH,
+            #             label=SRC_LABEL,
+            #         ),
+            #         Line2D(
+            #             [0],
+            #             [0],
+            #             color=DMP_SIM_COLOR,
+            #             linewidth=SIM_LINEWIDTH,
+            #             label=DMP_SIM_LABEL,
+            #         ),
+            #         Line2D(
+            #             [0],
+            #             [0],
+            #             color=TRAJ_SIM_COLOR,
+            #             linewidth=SIM_LINEWIDTH,
+            #             label=TRAJ_SIM_LABEL,
+            #         ),
+            #     ]
+            #
+            #     return handles, labels
+
 def build_legend_handles_and_labels() -> tuple[list, list]:
     labels = [
         SRC_LABEL,
-        DMP_SIM_LABEL,
         TRAJ_SIM_LABEL,
+        DMP_SIM_LABEL,
     ]
 
     handles = [
@@ -684,16 +728,16 @@ def build_legend_handles_and_labels() -> tuple[list, list]:
         Line2D(
             [0],
             [0],
-            color=DMP_SIM_COLOR,
+            color=TRAJ_SIM_COLOR,
             linewidth=SIM_LINEWIDTH,
-            label=DMP_SIM_LABEL,
+            label=TRAJ_SIM_LABEL,
         ),
         Line2D(
             [0],
             [0],
-            color=TRAJ_SIM_COLOR,
+            color=DMP_SIM_COLOR,
             linewidth=SIM_LINEWIDTH,
-            label=TRAJ_SIM_LABEL,
+            label=DMP_SIM_LABEL,
         ),
     ]
 

@@ -1,4 +1,153 @@
 # Foosball-Skill-Sequencing
+
+
+Einstieg in den Code:
+
+1. ``configs/paths_local.yaml`` :
+   1. ``dataset_root`` anpassen 
+   2. ``network_root`` anpassen... TODO: muss ich das wirklich? wofür? 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===========================================================
+
+Ausführungscode zugehörig zu dem Datensatz "foosball-skill-sequencing". 
+Beinhaltet:
+1. Kalibrierung des Aufnahmesystems
+2. Aufnahmeprotokoll der Daten
+3. Verarbeitung der Daten
+
+
+
+
+
+## How-To Kamera-Setup
+
+* welche Kamera? Welches Objektiv?
+* welche Einstellungen gewählt?
+
+
+
+
+
+## Anforderung an Ausführung
+* braucht unbedingt eine SSD als direkt Speicherort, damit die 250 fps garantiert werden können!!
+
+
+
+
+## How-To Kalibrierungen (calibration_runs)
+
+Was der Code macht:
+1. undistorted Bild berechnen (``base_und``)
+2. Aufforderung, die Points auszuwählen
+   3. nutzt ``base_und``
+   4. berechnet ``H``
+3. saving images as overlay of points onto undistorted image
+4. 
+
+
+Reihenfolge für pick-points:
+1. Top-Left = (0,0)
+2. (w-1,0) = Top-Right
+3. (0,h-1) = Bottom-Left 
+4. (w-1,h-1) = Bottom-Right
+
+
+
+
+
+
+
+
+
+## How-To Aufnahmesession (acquisiton_run)
+
+* Voraussetzung:
+  * paths_local an eigenes Projekt anpassen
+
+1. paths aufsetzen
+
+
+* Wenn recording:
+  * 
+
+
+
+
+
+
+
+
+## How-To Aufbereitung der aufgenommenen Daten (posthoc-processing)
+
+* erster Aufbereitungsschritt ALLER aufgenommenen Skills -- Detektion der Rot+Transl+Ball
+* manuelles Aussortieren der invaliden skills
+  * Skill vollständig abgebildet in Video?
+  * individuelles Skill-Ziel erreicht?
+* manuelles Trimmen der valid skills
+
+
+
+
+
+## How-To Verarbeitung der Daten für finalen Datensatz
+
+
+
+
+
+
+
+
+
+
+## How-To Anwendung in Simulation
+
+
+
+
+
+
+
+
+## How-To Anwendung an realem Tisch
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Aufgabe beschreiben, was genau ist die Rolle vom Repo/dem Code in der Aufgabe?
 # Ordnerstruktur
 # Ausführungsanweisungen (wie man neue Session startet)

@@ -26,14 +26,15 @@ setup_thesis_matplotlib()
 # 1) Globale Einstellungen
 # ============================================================
 
-OUTPUT_DIR = Path(r"\\tsclient\_home_penny_Documents_Masterthesis\Ausarbeitung\GRAPHIKEN\k5_lebenslauf_jet_tictac\plot_lebenslauf_004_21-09")
-OUTPUT_NAME = "data_object_lifecycle_trajectory_trimmed_dmp_normal"
+OUTPUT_DIR = Path(r"\\tsclient\_home_penny_Documents_Masterthesis\Verteidigung\Graphiken usw\Folie13_lebenslauf")
+OUTPUT_NAME = "jet-shot_rotation"
 
 # Für einen einzelnen breiten Plot:
 # wide  -> später in LaTeX mit 0.95\textwidth einbinden
 # full  -> später mit \textwidth einbinden
 FIGURE_WIDTH = "normal"
 # FIGURE_WIDTH = "wide"
+# FIGURE_ASPECT = "4:3"
 FIGURE_ASPECT = "16:9"
 
 N_TIME_TICKS = 4
@@ -88,13 +89,13 @@ DMP_VALUE_COLUMN = "rollout_rotation_rad"
 
 TRAJECTORY_LABEL = "Rohtrajektorie"
 TRIMMED_LABEL = "Gefilterte Trajektorie"
-DMP_LABEL = "DMP: [$N=25,\ G=5]$"
+DMP_LABEL = "DMP" #"DMP: [$N=25,\ G=5]$"
 
-TRAJECTORY_COLOR = COLORS["raw"]
-TRIMMED_COLOR = COLORS["red"]
-DMP_COLOR = COLORS["blue"]
+TRAJECTORY_COLOR = "#ff950e"
+TRIMMED_COLOR = "#FF0000"
+DMP_COLOR = "#25698A"
 
-SEGMENT_SHADE_COLOR = COLORS["blue"]
+SEGMENT_SHADE_COLOR = "#25698A"
 SEGMENT_SHADE_ALPHA = 0.10
 
 
@@ -393,7 +394,8 @@ def create_lifecycle_plot() -> None:
         ax=ax,
         xlabel="Zeit [s]",
         ylabel=r"$\theta$ [°]",
-        title=r"Datenobjekt-Lebenslauf von Run $\mathit{2026\text{-}02\text{-}12\_17\text{-}21\text{-}09}$",
+        # title=r"Datenobjekt-Lebenslauf von Run $\mathit{2026\text{-}02\text{-}12\_17\text{-}21\text{-}09}$",
+        # title=r"Datenobjekt-Lebenslauf von Run $\mathit{2026\text{-}02\text{-}12\_17\text{-}21\text{-}09}$",
         xlim=xlim,
         grid=True,
         box=True,

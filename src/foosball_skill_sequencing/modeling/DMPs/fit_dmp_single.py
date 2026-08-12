@@ -13,17 +13,17 @@ from src.external.Robust_NDPs_IsaacSim.utilities.models.low_level_controllers.dm
 # Manuell anpassen
 # ============================================================
 
-INPUT_CSV = r"D:\__FINAL_dataset_foosball-skill-sequencing_V1\3_derived-from-recording\2_demo_trimmed\session_2026-02-12_trimming_v-03\skill_004\2026-02-12_17-20-20_trimmed.csv"
-OUTPUT_DIR = r"D:\_FINAL_Ausarbeitung_Graphiken\dmp_jet_25_fitted_NEW-TIME-BASIS"
+INPUT_CSV = r"D:\__FINAL_dataset_foosball-skill-sequencing_V1\3_derived-from-recording\2_demo_trimmed\session_2026-02-12_trimming_v-03\skill_004\2026-02-12_17-21-09_trimmed.csv"
+OUTPUT_DIR = r"D:\\KONTROLLE"
 
 # Nominalwert/Fallback. Der eigentliche DMP-Fit verwendet delta_cam_ns.
 DT = 1.0 / 250.0
 
 DELTA_CAM_NS_COL = "delta_cam_ns"
 
-NUM_RBFS = 25
+NUM_RBFS = 1000
 KERNEL = "gaussian"
-GAIN_SCALE = 5.0
+GAIN_SCALE = 10.0
 TAU_SCALE = 1.0
 WEIGHT_SCALE = 1.0
 

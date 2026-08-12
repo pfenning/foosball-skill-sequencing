@@ -1,12 +1,17 @@
 
 from datetime import datetime
 
+import yaml
+from pathlib import Path
+import sys
+import subprocess
+import os
 
 
 def load_paths(paths_local_yaml: Path) -> tuple[Path, Path]:
     data = yaml.safe_load(paths_local_yaml.read_text(encoding="utf-8"))
-    network_root = Path(data["network_data_path"]["raw_data_root"])
-    local_root = Path(data["intermediate_local_data_path"]["data_root"])
+    network_root = Path(data["network_dataset_path"]["raw_data_root"])
+    local_root = Path(data["local_dataset_path"]["data_root"])
     return local_root, network_root
 
 

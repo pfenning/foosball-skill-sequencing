@@ -30,7 +30,7 @@ setup_thesis_matplotlib()
 # ============================================================
 
 OUTPUT_DIR = Path(
-    r"\\tsclient\_home_penny_Documents_Masterthesis\Ausarbeitung\GRAPHIKEN\k5_tic_tac"
+    r"\\tsclient\_home_penny_Documents_Masterthesis\Verteidigung\Graphiken usw\Folie-16_Sim-Anwendung\tic-tac"
 )
 
 TIME_REFERENCE_COLUMN = "t_s"
@@ -83,11 +83,20 @@ POST_BALL_Y_COLUMN = "post_ball_y"
 # 4) Labels und Farben
 # ============================================================
 
-SRC_LABEL = "Trajektorie"
+# SRC_LABEL = "Trajektorie"
+# POST_LABEL = "DMP-Anwendung"
+#
+# SRC_COLOR = COLORS["raw"]
+# POST_COLOR = COLORS["blue"]
+#
+# SRC_LINEWIDTH = LINEWIDTHS["raw"]
+# POST_LINEWIDTH = LINEWIDTHS["main"]
+
+SRC_LABEL = "Rohtrajektorie"
 POST_LABEL = "DMP-Anwendung"
 
-SRC_COLOR = COLORS["raw"]
-POST_COLOR = COLORS["blue"]
+SRC_COLOR =  "#ff950e"      # dunkles Grau
+POST_COLOR = "#25698A"     # dunkles Blau
 
 SRC_LINEWIDTH = LINEWIDTHS["raw"]
 POST_LINEWIDTH = LINEWIDTHS["main"]
@@ -366,7 +375,31 @@ def plot_one(
         tight=False,
     )
 
-
+#
+# def build_legend_handles_and_labels() -> tuple[list, list]:
+#     labels = [
+#         SRC_LABEL,
+#         POST_LABEL,
+#     ]
+#
+#     handles = [
+#         Line2D(
+#             [0],
+#             [0],
+#             color=SRC_COLOR,
+#             linewidth=SRC_LINEWIDTH,
+#             label=SRC_LABEL,
+#         ),
+#         Line2D(
+#             [0],
+#             [0],
+#             color=POST_COLOR,
+#             linewidth=POST_LINEWIDTH,
+#             label=POST_LABEL,
+#         ),
+#     ]
+#
+#     return handles, labels
 def build_legend_handles_and_labels() -> tuple[list, list]:
     labels = [
         SRC_LABEL,
