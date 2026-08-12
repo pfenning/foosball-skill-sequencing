@@ -19,30 +19,34 @@ _LEGACY_RUN_DATE_PREFIX = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})[_-].*$")
 def _now() -> datetime:
     return datetime.now(tz=ZoneInfo("Europe/Berlin"))
 
-
-def _ensure_dir(p: Path) -> Path:
-    p.mkdir(parents=True, exist_ok=True)
-    return p
-
-
-def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
-    """
-    Atomic JSON write: write to temp file in same dir, then replace.
-    Works well on Windows for typical cases.
-    """
-    _ensure_dir(path.parent)
-    data = json.dumps(payload, indent=2, sort_keys=True)
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=str(path.parent), delete=False) as tf:
-        tmp = Path(tf.name)
-        tf.write(data)
-        tf.flush()
-    tmp.replace(path)
+#
+# def _ensure_dir(p: Path) -> Path:
+#     p.mkdir(parents=True, exist_ok=True)
+#     return p
 
 
-def _read_json(path: Path) -> Optional[Dict[str, Any]]:
-    if not path.exists():
-        return None
-    return json.loads(path.read_text(encoding="utf-8"))
+
+
+
+
+# def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+#     """
+#     Atomic JSON write: write to temp file in same dir, then replace.
+#     Works well on Windows for typical cases.
+#     """
+#     _ensure_dir(path.parent)
+#     data = json.dumps(payload, indent=2, sort_keys=True)
+#     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=str(path.parent), delete=False) as tf:
+#         tmp = Path(tf.name)
+#         tf.write(data)
+#         tf.flush()
+#     tmp.replace(path)
+
+
+# def _read_json(path: Path) -> Optional[Dict[str, Any]]:
+#     if not path.exists():
+#         return None
+#     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _find_data_root_from_path(p: Path) -> Path:
@@ -69,13 +73,16 @@ def _default_session_id() -> str:
     return f"session_{_now():%Y-%m-%d}"
 
 
-def _format_skill_id(index_1based: int) -> str:
-    """
-    Default format (stable): skill_001, skill_002, ...
-    (Dein Wunsch mit HH_MM_SS ist bewusst *nicht* aktiviert, weil du es erstmal
-    nicht anpassen wolltest.)
-    """
-    return f"skill_{index_1based:03d}"
+
+
+
+# def _format_skill_id(index_1based: int) -> str:
+#     """
+#     Default format (stable): skill_001, skill_002, ...
+#     (Dein Wunsch mit HH_MM_SS ist bewusst *nicht* aktiviert, weil du es erstmal
+#     nicht anpassen wolltest.)
+#     """
+#     return f"skill_{index_1based:03d}"
 
 
 # ----------------------------
@@ -185,56 +192,63 @@ class MetadataPaths:
     run_yaml: Path
 
 
-@dataclass
-class SessionState:
-    """
-    Internal session steering:
-      - active skill id
-      - how many skills created so far
-    """
-    active_skill_id: str = ""
-    skill_count_total: int = 0
+# @dataclass
+# class SessionState:
+#     """
+#     Internal session steering:
+#       - active skill id
+#       - how many skills created so far
+#     """
+#     active_skill_id: str = ""
+#     skill_count_total: int = 0
+#
+#     @classmethod
+#     def from_dict(cls, d: Dict[str, Any]) -> "SessionState":
+#         return cls(
+#             active_skill_id=str(d.get("active_skill_id", "")),
+#             skill_count_total=int(d.get("skill_count_total", 0)),
+#         )
+#
+#     def to_dict(self) -> Dict[str, Any]:
+#         return {
+#             "active_skill_id": self.active_skill_id,
+#             "skill_count_total": self.skill_count_total,
+#         }
 
-    @classmethod
-    def from_dict(cls, d: Dict[str, Any]) -> "SessionState":
-        return cls(
-            active_skill_id=str(d.get("active_skill_id", "")),
-            skill_count_total=int(d.get("skill_count_total", 0)),
-        )
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "active_skill_id": self.active_skill_id,
-            "skill_count_total": self.skill_count_total,
-        }
+# @dataclass
+# class RunCounter:
+#     """
+#     Counts for a session.
+#       - session_run_count: total runs recorded in the session
+#       - skill_run_count: runs in the *currently active* skill
+#       - skill_count_total: total skills created in the session
+#     """
+#     session_run_count: int = 0
+#     skill_run_count: int = 0
+#     skill_count_total: int = 0
+#
+#     @classmethod
+#     def from_dict(cls, d: Dict[str, Any]) -> "RunCounter":
+#         return cls(
+#             session_run_count=int(d.get("session_run_count", 0)),
+#             skill_run_count=int(d.get("skill_run_count", 0)),
+#             skill_count_total=int(d.get("skill_count_total", 0)),
+#         )
+#
+#     def to_dict(self) -> Dict[str, Any]:
+#         return {
+#             "session_run_count": self.session_run_count,
+#             "skill_run_count": self.skill_run_count,
+#             "skill_count_total": self.skill_count_total,
+#         }
 
 
-@dataclass
-class RunCounter:
-    """
-    Counts for a session.
-      - session_run_count: total runs recorded in the session
-      - skill_run_count: runs in the *currently active* skill
-      - skill_count_total: total skills created in the session
-    """
-    session_run_count: int = 0
-    skill_run_count: int = 0
-    skill_count_total: int = 0
 
-    @classmethod
-    def from_dict(cls, d: Dict[str, Any]) -> "RunCounter":
-        return cls(
-            session_run_count=int(d.get("session_run_count", 0)),
-            skill_run_count=int(d.get("skill_run_count", 0)),
-            skill_count_total=int(d.get("skill_count_total", 0)),
-        )
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "session_run_count": self.session_run_count,
-            "skill_run_count": self.skill_run_count,
-            "skill_count_total": self.skill_count_total,
-        }
+
+
+
 
 
 # ----------------------------
@@ -256,60 +270,60 @@ def ensure_session_skeleton(data_root: Path, session_id: Optional[str] = None) -
     return meta_session_dir  ### TODO: AUSKOMMENTIEREN? bruacht keinen eigenen Ordner mehr! # wird von run_acqu ignoriert
 
 
-def _session_state_path(data_root: Path, session_id: str) -> Path:
-    return data_root / "metadata" / session_id / ".session_state.json"
+# def _session_state_path(data_root: Path, session_id: str) -> Path:
+#     return data_root / "metadata" / session_id / ".session_state.json"
 
 
-def _run_counter_path(data_root: Path, session_id: str) -> Path:
-    return data_root / "metadata" / session_id / ".run_counter.json"
+# def _run_counter_path(data_root: Path, session_id: str) -> Path:
+#     return data_root / "metadata" / session_id / ".run_counter.json"
 
 
-def load_session_state(data_root: Path, session_id: str) -> SessionState:
-    path = _session_state_path(data_root, session_id)
-    d = _read_json(path)
-    if d is None:
-        return SessionState()
-    return SessionState.from_dict(d)
+# def load_session_state(data_root: Path, session_id: str) -> SessionState:
+#     path = _session_state_path(data_root, session_id)
+#     d = json.loads(path.read_text(encoding="utf-8"))
+#     if d is None:
+#         return SessionState()
+#     return SessionState.from_dict(d)
 
 
-def save_session_state(data_root: Path, session_id: str, state: SessionState) -> None:
-    path = _session_state_path(data_root, session_id)
-    _atomic_write_json(path, state.to_dict())
+# def save_session_state(data_root: Path, session_id: str, state: SessionState) -> None:
+#     path = _session_state_path(data_root, session_id)
+#     _atomic_write_json(path, state.to_dict())
 
 
-def load_run_counter(data_root: Path, session_id: str) -> RunCounter:
-    path = _run_counter_path(data_root, session_id)
-    d = _read_json(path)
-    if d is None:
-        return RunCounter()
-    return RunCounter.from_dict(d)
+# def load_run_counter(data_root: Path, session_id: str) -> RunCounter:
+#     path = _run_counter_path(data_root, session_id)
+#     d = json.loads(path.read_text(encoding="utf-8"))
+#     if d is None:
+#         return RunCounter()
+#     return RunCounter.from_dict(d)
 
 
-def save_run_counter(data_root: Path, session_id: str, counter: RunCounter) -> None:
-    path = _run_counter_path(data_root, session_id)
-    _atomic_write_json(path, counter.to_dict())
+# def save_run_counter(data_root: Path, session_id: str, counter: RunCounter) -> None:
+#     path = _run_counter_path(data_root, session_id)
+#     _atomic_write_json(path, counter.to_dict())
 
 
-def bump_counter_on_new_skill(data_root: Path, session_id: str) -> RunCounter:
-    """
-    Called only when a new skill is *actually created*.
-    """
-    c = load_run_counter(data_root, session_id)
-    c.skill_run_count = 0
-    c.skill_count_total += 1
-    save_run_counter(data_root, session_id, c)
-    return c
-
-
-def bump_counter_on_new_run(data_root: Path, session_id: str) -> RunCounter:
-    """
-    Called per new run.
-    """
-    c = load_run_counter(data_root, session_id)
-    c.session_run_count += 1
-    c.skill_run_count += 1
-    save_run_counter(data_root, session_id, c)
-    return c
+# def bump_counter_on_new_skill(data_root: Path, session_id: str) -> RunCounter:
+#     """
+#     Called only when a new skill is *actually created*.
+#     """
+#     c = load_run_counter(data_root, session_id)
+#     c.skill_run_count = 0
+#     c.skill_count_total += 1
+#     save_run_counter(data_root, session_id, c)
+#     return c
+#
+#
+# def bump_counter_on_new_run(data_root: Path, session_id: str) -> RunCounter:
+#     """
+#     Called per new run.
+#     """
+#     c = load_run_counter(data_root, session_id)
+#     c.session_run_count += 1
+#     c.skill_run_count += 1
+#     save_run_counter(data_root, session_id, c)
+#     return c
 
 
 # ----------------------------

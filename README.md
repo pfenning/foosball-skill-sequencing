@@ -80,8 +80,9 @@ Reihenfolge für pick-points:
 * Voraussetzung:
   * paths_local an eigenes Projekt anpassen
 
-1. paths aufsetzen
-
+1. paths aufsetzen (an // oder \\ denken..ersetzen!!)
+2. unbedingt mit --record --new-skill anfangen!!! (new-skill ist wichtig für counter)
+3. gleicher Datensatz, neue Session
 
 * Wenn recording:
   * 

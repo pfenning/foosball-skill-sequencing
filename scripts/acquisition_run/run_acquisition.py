@@ -31,60 +31,78 @@ import matplotlib
 matplotlib.use("Agg", force=True)
 
 
-# ---------------------------
-# -- Acquisiton python files
-# ---------------------------
-# config-setups
-from src.foosball_skill_sequencing.acquisition.recording_setup.camera_config import AcquisitionConfig
-from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_config import BaslerConfig
-from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_device import BaslerDevice
-from src.foosball_skill_sequencing.acquisition.recording_setup.frame_grabber import FrameGrabber
-
-# plotting
-from src.foosball_skill_sequencing.acquisition.plotting import (plot_qc_results_like_legacy, LegacyPlotConfig)
-
-from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.run_acqu_helper_functions import (
-    load_paths,
-    open_file,
-    resolve_run_dir_from_user_path,
-    _yaml_load,
-    str2bool,
-    update_run_metadata_header,
-    update_skill_metadata_once,
-    write_posthoc_cv_block,
+# Skeleton creation + counter logic
+from src.foosball_skill_sequencing.v2_dataset_acquisition.data_layout import (
+    build_session_layout,
+    build_run_layout
 )
-# metadata templates
-from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.metadata_writers import (
-    find_repo_root,
-    deploy_global_metadata_templates,
-    deploy_session_metadata_template,
-    deploy_skill_metadata_template,
-    deploy_run_metadata_template,
-)
-
-
-# ---------------------------
-# -- Posthoc-processing
-# ---------------------------
-# commit + transf. to png's
-from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.commit_to_network import commit_run_with_png_conversion
-
-# offline CV
-from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.qc_types import LiveQcConfig
-from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.run_cv_legacy import run_posthoc_qc
-
-# ---------------------------
-# -- Posthoc-processing
-# ---------------------------
-# layout + counters
-from src.foosball_skill_sequencing.common.data_layout import (
-    ensure_session_skeleton,
+from src.foosball_skill_sequencing.v2_dataset_acquisition.utilities.acquisition_state import (
     select_skill_context,
-    build_run_layout,
-    bump_counter_on_new_skill,
     bump_counter_on_new_run,
-    load_run_counter,
+    # bump_counter_on_new_skill,
+    # load_run_counter,
+    get_latest_session_id,
+    create_session_id,
+    create_run_id
 )
+from src.foosball_skill_sequencing.v2_dataset_acquisition.utilities.data_paths import (
+    load_data_root_paths
+)
+
+# # ---------------------------
+# # -- Acquisiton python files
+# # ---------------------------
+# # config-setups
+# from src.foosball_skill_sequencing.acquisition.recording_setup.camera_config import AcquisitionConfig
+# from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_config import BaslerConfig
+# from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_device import BaslerDevice
+# from src.foosball_skill_sequencing.acquisition.recording_setup.frame_grabber import FrameGrabber
+#
+# # plotting
+# from src.foosball_skill_sequencing.acquisition.plotting import (plot_qc_results_like_legacy, LegacyPlotConfig)
+#
+# from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.run_acqu_helper_functions import (
+#     load_paths,
+#     open_file,
+#     resolve_run_dir_from_user_path,
+#     _yaml_load,
+#     str2bool,
+#     update_run_metadata_header,
+#     update_skill_metadata_once,
+#     write_posthoc_cv_block,
+# )
+# # metadata templates
+# from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.metadata_writers import (
+#     find_repo_root,
+#     deploy_global_metadata_templates,
+#     deploy_session_metadata_template,
+#     deploy_skill_metadata_template,
+#     deploy_run_metadata_template,
+# )
+#
+#
+# # ---------------------------
+# # -- Posthoc-processing
+# # ---------------------------
+# # commit + transf. to png's
+# from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.commit_to_network import commit_run_with_png_conversion
+#
+# # offline CV
+# from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.qc_types import LiveQcConfig
+# from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.run_cv_legacy import run_posthoc_qc
+#
+# # ---------------------------
+# # -- Posthoc-processing
+# # ---------------------------
+# # layout + counters
+# from src.foosball_skill_sequencing.common.data_layout import (
+#     ensure_session_skeleton,
+#     select_skill_context,
+#     build_run_layout,
+#     bump_counter_on_new_skill,
+#     bump_counter_on_new_run,
+#     load_run_counter,
+# )
 
 
 
@@ -109,37 +127,43 @@ def main() -> int:
 
     ap.add_argument("--paths", default="configs/paths_local.yaml")
 
-    # session/skill options
-    ap.add_argument("--session", default=f"session_{date.today().isoformat()}", help="Session-ID, z.B. session_2026-02-12")
+    # session/skill logic
+    ap.add_argument("--session", default=None, help="Optional explicit session ID.")
     ap.add_argument("--skill-id", default=None, help="Explizite Skill-ID (überschreibt aktiven Skill).")
     ap.add_argument("--new-skill", action="store_true", help="Erzeugt einen neuen Skill-Ordner und setzt ihn aktiv.")
+    ap.add_argument("--new-session",action="store_true", help="creates new acquisition session.")
 
-    # record options
-    ap.add_argument("--duration-s", type=float, default=30.0)
-    ap.add_argument("--fps", type=float, default=250.0)
-    ap.add_argument("--basler-serial", default=None)
-    ap.add_argument("--chunk-size", type=int, default=500)
+    # # record options
+    # ap.add_argument("--duration-s", type=float, default=30.0)
+    # ap.add_argument("--fps", type=float, default=250.0)
+    # ap.add_argument("--basler-serial", default=None)
+    # ap.add_argument("--chunk-size", type=int, default=500)
+    #
+    # # commit options
+    # ap.add_argument("--png-compression", type=int, default=3)
+    #
+    # # offline CV options
+    # ap.add_argument("--skip-cv", action="store_true", help="Skip offline CV.")
+    # # ap.add_argument("--no-plot", action="store_true", help="Disable plots (plotting only).")
+    # ap.add_argument("--no-plot", type=str2bool, nargs="?", const=True, default=True, help="Disable plotting.")
+    # ap.add_argument("--show-plots", action="store_true", help="Display plots inline in PyCharm SciView.")
+    # ap.add_argument("--open-pdf", action="store_true", help="Open generated QC PDF after plotting.")
+    #
+    # ap.add_argument("--output-dir",type=str,default=None,help="Optionaler Zielordner für posthoc CV/Plot-Outputs bei --process-existing.",)
 
-    # commit options
-    ap.add_argument("--png-compression", type=int, default=3)
 
-    # offline CV options
-    ap.add_argument("--skip-cv", action="store_true", help="Skip offline CV.")
-    # ap.add_argument("--no-plot", action="store_true", help="Disable plots (plotting only).")
-    ap.add_argument("--no-plot", type=str2bool, nargs="?", const=True, default=True, help="Disable plotting.")
-    ap.add_argument("--show-plots", action="store_true", help="Display plots inline in PyCharm SciView.")
-    ap.add_argument("--open-pdf", action="store_true", help="Open generated QC PDF after plotting.")
 
-    ap.add_argument("--output-dir",type=str,default=None,help="Optionaler Zielordner für posthoc CV/Plot-Outputs bei --process-existing.",)
     args = ap.parse_args()
 
-    local_root, network_root = load_paths(Path(args.paths))
-    show = bool(args.show_plots)
+    # loading local and network paths for the recording or reading
+    local_root, network_root = load_data_root_paths(Path(args.paths))
 
-    # Hard rule: no CV => no plots (because no qc CSV / cv logs)
-    if args.skip_cv:
-        args.no_plot = True
+    # show = bool(args.show_plots)
 
+    # # Hard rule: no CV => no plots (because no qc CSV / cv logs)
+    # if args.skip_cv:
+    #     args.no_plot = True
+    #
 
 
 
@@ -148,12 +172,23 @@ def main() -> int:
     #   RECORD
     # -----------------------
     if args.record:
-        data_root = Path(local_root)
-        session_id = str(args.session)
 
-        ensure_session_skeleton(data_root, session_id)  ### AUSKOMMENTIEREN, wird in select_skill_context genausoi nochmal aufgerufen
+        # 1. dataset and session
+        data_root = Path(local_root).resolve()
 
-        # Select/possibly create active skill
+        if args.session is not None:
+            session_id = str(args.session)
+        elif args.new_session:
+            session_id = create_session_id(data_root)
+        else:
+            session_id = get_latest_session_id(data_root)
+            if session_id is None:
+                session_id = create_session_id(data_root)
+
+        session_layout = build_session_layout(data_root=data_root,session_id=session_id)
+        session_layout.create_directories()
+
+        # 2. skill selection
         skill_id, created_new_skill = select_skill_context(
             data_root=data_root,
             session_id=session_id,
@@ -161,274 +196,354 @@ def main() -> int:
             explicit_skill_id=args.skill_id,
         )
 
-        # Counters: bump on new skill creation
-        if created_new_skill:
-            bump_counter_on_new_skill(data_root, session_id)
+        # if created_new_skill:
+        #     bump_counter_on_new_skill(data_root=data_root, session_id=session_id)
 
-        # GLOBAL Templates deployment, KOPIERT sich die templates aus der repo-root und legt sie unter /data/metadata/ ab!
-        repo_root = find_repo_root(Path.cwd())
-        deploy_global_metadata_templates(repo_root=repo_root, data_root=data_root)
+        # 3. run id
+        run_id = create_run_id(session_id=session_id)
 
-        ### TODO: AUSKOMMENTIEREN...ich erstelle keine session-metadata mehr!
-        deploy_session_metadata_template(
-            repo_root=repo_root,
-            session_meta_yaml=(data_root / "metadata" / session_id / "session_metadata.yaml"),
-        )
-
-        run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        # 4. run layout
         layout = build_run_layout(
             data_root=data_root,
             session_id=session_id,
             skill_id=skill_id,
             run_id=run_id,
-            create=False,
-        )   # layout = Klasse RunLayout
+        )
+
         run_dir = layout.raw.run_dir
 
+        # prevent accidental overwriting of existing run
         if run_dir.exists() and any(run_dir.iterdir()):
-            raise FileExistsError(f"Run directory already exists and is not empty: {run_dir}")
+            raise FileExistsError(f"{run_dir} already exists and is not empty!")
 
-        # Create directories (raw/derived/metadata)
-        layout.ensure_dirs()  # TODO: sicher, dass es "create" ist??
+        # 5. create dataset directories
+        layout.create_directories()
 
-        # Always deploy templates (copy-if-missing)
-        deploy_skill_metadata_template(repo_root=repo_root, skill_meta_yaml=layout.metadata.skill_yaml)
-        deploy_run_metadata_template(repo_root=repo_root, run_meta_yaml=layout.metadata.run_yaml)
+        # 6. update run counters  # TODO: erst nach SPEICHERN!
+        counter = bump_counter_on_new_run(data_root=data_root, session_id=session_id)
 
-        # Bump run counter once per run (now indices are current for this run)
-        bump_counter_on_new_run(data_root, session_id)
-        counter = load_run_counter(data_root, session_id)
 
-        #---------------------------
-        # --- Acquise mit Kamera ---
-        # ---------------------------
-        # Acquisition config...Parameter aus args werden u.a. festgelegt...camera_config.py
-        acq_cfg = AcquisitionConfig(
-            fps=float(args.fps),
-            duration_s=float(args.duration_s),
-            stop_on_enter=True,
-            run_id=run_id,
-        )
-        # kamera-parameter werden festgelegt (basler_config.py)  TODO: Hier dann Mono8 umändern!!
-        basler_cfg = BaslerConfig(
-            serial_number=args.basler_serial,
-            fps=float(args.fps),
-            exposure_time_micros=3500.0,
-            pixel_format="Mono8",
-            width=1432,
-            height=900,
-            offset_x=24,
-            offset_y=96,
-            retrieve_timeout_ms=5000,
-        )
-
-        # Kamera wird aufgesetzt und gestartet
-        dev = BaslerDevice(basler_cfg)
-        dev.open()
-        print(f"[ACQ] device opened={dev.is_open()}")
-
-        # Frame-Grabbing passiert hier!!
-        try:
-            grabber = FrameGrabber(dev, acq_cfg)
-            stats = grabber.run(
-                run_dir=run_dir,
-                device_cfg_dump=dev.to_dict(),
-                chunk_size=int(args.chunk_size),
-            )
-        finally:
-            dev.close()
-
-        # ---- Always print IDs/counters/frame stats (independent of CV)
-        print("[IDs]")
-        print(f"  session_id={session_id}")
-        print(f"  skill_id={skill_id}")
-        print(f"  run_id={run_id}")
-
-        print("[COUNTER]")
-        print(f"  Runs INSGESAMT       = {counter.session_run_count}")
-        print(f"  Runs in diesem Skill = {counter.skill_run_count}")
-        print(f"  Skill index          = {counter.skill_count_total}")
-
-        print("[Frame-stats]")
-        print(f"  frames_buffered={stats.frames_buffered}")
-        print(f"  max_frames={stats.max_frames}")
-        print(f"  shape_hw={stats.shape_hw}")
-
-        # ---- Always write/complete run-metadata header (even if skip_cv)
-        meta_dict = update_run_metadata_header(  # TODO: so anpassen, dass das irgendwie kompatibel ist mit meinem skill_logging_file.json!! dort soll es rein!!
-            run_meta_path=layout.metadata.run_yaml,
-            session_id=session_id,
-            skill_id=skill_id,
-            skill_index=counter.skill_count_total,
-            run_id=run_id,
-            run_index_session=counter.session_run_count,
-            run_index_within_skill=counter.skill_run_count,
-        )
-        # ---- Write/complete skill-metadata header only once when a new skill was created
-        if created_new_skill:  # TODO: abgleichen mit dem, was ich in skill_logging_file.json zur verfügung stelle
-            update_skill_metadata_once(
-                skill_meta_path=layout.metadata.skill_yaml,
-                session_id=session_id,
-                skill_id=skill_id,
-                skill_index=counter.skill_count_total,
-                skill_duration=args.duration_s,
-            )
-
-        # -----------------------
-        #   OFFLINE CV + PLOTTING
-        # -----------------------
-        if not args.skip_cv:
-            qc_cfg = LiveQcConfig(
-                artifacts_root=Path("artifacts"),
-                registry_relpath=Path("registry/active_calibration_pointer.json"),
-                sample_n_frames=1,
-                sample_strategy="uniform",
-                write_json=False,
-                write_csv=not args.no_plot,
-                out_basename="qc_results_for_plotting",
-            )
-            # TODO: auskommentiertes WEG!!! (wird nämlihc nur in live-cv gemacht und später nicht mehr....also unnötig)
-            # cv_started_at = datetime.now(ZoneInfo("Europe/Berlin"))
-            t0 = time.perf_counter()
-
-            qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
-
-            # cv_finished_at = datetime.now(ZoneInfo("Europe/Berlin"))
-            cv_total_runtime_s = time.perf_counter() - t0
-
-            # n_frames = int(getattr(stats, "frames_buffered", 0))
             #
-            # # Update posthoc_cv block in the SAME run metadata yaml
+            # ensure_session_skeleton(data_root, session_id)  ### AUSKOMMENTIEREN, wird in select_skill_context genausoi nochmal aufgerufen
             #
-            # meta_dict = _yaml_load(layout.metadata.run_yaml)  # reload to preserve any manual edits since header write # TODO: kp wo es liegt, aber nicht in raw_metadata.yaml
-            # write_posthoc_cv_block(
-            #     run_meta_path=layout.metadata.run_yaml,
-            #     meta_dict=meta_dict,
-            #     cv_total_runtime_s=cv_total_runtime_s,
-            #     n_frames_processed=n_frames,
-            #     started_at_iso=cv_started_at.isoformat(),
-            #     finished_at_iso=cv_finished_at.isoformat(),
+            # # Select/possibly create active skill
+            # skill_id, created_new_skill = select_skill_context(
+            #     data_root=data_root,
+            #     session_id=session_id,
+            #     new_skill=bool(args.new_skill),
+            #     explicit_skill_id=args.skill_id,
             # )
-
-            print("[CV]")
-            print(f"  total_duration_s={cv_total_runtime_s:.3f}")
-
-        else:
-            print("[CV] skipped (--skip-cv)")
-
-        if not args.no_plot:
-            written = plot_qc_results_like_legacy(
-                run_dir=Path(run_dir),
-                config=LegacyPlotConfig(
-                    csv_basename="qc_results_for_plotting",
-                    show=show,
-                    show_in_pycharm_sciview=show,
-                    save_png=True,
-                    save_pdf_multipage=True,
-                ),
-                rod_names={0: "W1", 1: "B3", 2: "B5", 3: "B2", 4: "B1"},
-            )
-            if args.open_pdf:
-                for p in written:
-                    if p.suffix.lower() == ".pdf":
-                        open_file(p)
-
-        return 0
-
-
-
-
-    # -----------------------
-    #   PROCESS EXISTING
-    # -----------------------
-    if args.process_existing:
-        run_dir = resolve_run_dir_from_user_path(Path(args.process_existing))
-        print(f"[PROCESS] resolved run_dir={run_dir}")
-
-        if args.skip_cv:
-            print("[CV] skipped (--skip-cv)")
-            print("[PLOT] skipped (because --skip-cv implies --no-plot)")
-            return 0
-
-        qc_cfg = LiveQcConfig(
-            artifacts_root=Path("artifacts"),
-            registry_relpath=Path("registry/active_calibration_pointer.json"),
-            sample_n_frames=1,
-            sample_strategy="uniform",
-            write_json=False,
-            write_csv=not args.no_plot,
-            out_basename="qc_results_for_plotting",
-        )
-
-        print("[CV] starting offline CV pass on ALL frames ...")
-        # qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
-        qc_output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else None
-        qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg, output_dir=qc_output_dir)
-
-        print("[CV] done.")
+            #
+            # # Counters: bump on new skill creation
+            # if created_new_skill:
+            #     bump_counter_on_new_skill(data_root, session_id)
+            #
+            # # GLOBAL Templates deployment, KOPIERT sich die templates aus der repo-root und legt sie unter /data/metadata/ ab!
+            # repo_root = find_repo_root(Path.cwd())
+            # deploy_global_metadata_templates(repo_root=repo_root, data_root=data_root)
+            #
+            # ### TODO: AUSKOMMENTIEREN...ich erstelle keine session-metadata mehr!
+            # deploy_session_metadata_template(
+            #     repo_root=repo_root,
+            #     session_meta_yaml=(data_root / "metadata" / session_id / "session_metadata.yaml"),
+            # )
+            #
+            # run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            # layout = build_run_layout(
+            #     data_root=data_root,
+            #     session_id=session_id,
+            #     skill_id=skill_id,
+            #     run_id=run_id,
+            #     create=False,
+            # )   # layout = Klasse RunLayout
+            # run_dir = layout.raw.run_dir
+            #
+            # if run_dir.exists() and any(run_dir.iterdir()):
+            #     raise FileExistsError(f"Run directory already exists and is not empty: {run_dir}")
+            #
+            # # Create directories (raw/derived/metadata)
+            # layout.ensure_dirs()  # TODO: sicher, dass es "create" ist??
+            #
+            # # Always deploy templates (copy-if-missing)
+            # deploy_skill_metadata_template(repo_root=repo_root, skill_meta_yaml=layout.metadata.skill_yaml)
+            # deploy_run_metadata_template(repo_root=repo_root, run_meta_yaml=layout.metadata.run_yaml)
+            #
+            # # Bump run counter once per run (now indices are current for this run)
+            # bump_counter_on_new_run(data_root, session_id)
+            # counter = load_run_counter(data_root, session_id)
 
 
-        # TODO: ACHTUNG: output_dir fehlt hier noch!! habe ich "missachtet" Stand 26-04-05
-        if not args.no_plot:
-            written = plot_qc_results_like_legacy(
-                run_dir=Path(run_dir),
-                config=LegacyPlotConfig(
-                    csv_basename="qc_results_for_plotting",
-                    show=show,
-                    show_in_pycharm_sciview=show,
-                    save_png=True,
-                    save_pdf_multipage=True,
-                ),
-                rod_names={0: "W1", 1: "B3", 2: "B5", 3: "B2", 4: "B1"},
-            )
-            if args.open_pdf:
-                for p in written:
-                    if p.suffix.lower() == ".pdf":
-                        open_file(p)
-        else:
-            print("[PLOT] skipped (--no-plot)")
 
-        return 0
 
-    # -----------------------
-    #   COMMIT
-    # -----------------------
-    if args.commit_raw_chunks:
-        run_ref = args.commit_raw_chunks
 
-        p = Path(run_ref)
-        if p.exists():
-            local_run_dir = resolve_run_dir_from_user_path(p)
-        else:
-            data_root = Path(local_root)
-            session_id = str(args.session)
-            ensure_session_skeleton(data_root, session_id)
 
-            skill_id, _created = select_skill_context(
-                data_root=data_root,
-                session_id=session_id,
-                new_skill=False,
-                explicit_skill_id=args.skill_id,
-            )
 
-            local_run_dir = build_run_layout(
-                data_root=data_root,
-                session_id=session_id,
-                skill_id=skill_id,
-                run_id=str(run_ref),
-                create=False,
-            ).raw.run_dir
 
-        dst = commit_run_with_png_conversion(
-            local_run_dir=local_run_dir,
-            network_root=network_root,
-            png_compression=int(args.png_compression),
-        )
-        print(f"[COMMIT] src={local_run_dir} -> {dst}")
-        return 0
 
-    print("[ERROR] invalid mode")
-    return 2
+
+
+
+
+    #
+    #
+    #     #---------------------------
+    #     # --- Acquise mit Kamera ---
+    #     # ---------------------------
+    #     # Acquisition config...Parameter aus args werden u.a. festgelegt...camera_config.py
+    #     acq_cfg = AcquisitionConfig(
+    #         fps=float(args.fps),
+    #         duration_s=float(args.duration_s),
+    #         stop_on_enter=True,
+    #         run_id=run_id,
+    #     )
+    #     # kamera-parameter werden festgelegt (basler_config.py)  TODO: Hier dann Mono8 umändern!!
+    #     basler_cfg = BaslerConfig(
+    #         serial_number=args.basler_serial,
+    #         fps=float(args.fps),
+    #         exposure_time_micros=3500.0,
+    #         pixel_format="Mono8",
+    #         width=1432,
+    #         height=900,
+    #         offset_x=24,
+    #         offset_y=96,
+    #         retrieve_timeout_ms=5000,
+    #     )
+    #
+    #     # Kamera wird aufgesetzt und gestartet
+    #     dev = BaslerDevice(basler_cfg)
+    #     dev.open()
+    #     print(f"[ACQ] device opened={dev.is_open()}")
+    #
+    #     # Frame-Grabbing passiert hier!!
+    #     try:
+    #         grabber = FrameGrabber(dev, acq_cfg)
+    #         stats = grabber.run(
+    #             run_dir=run_dir,
+    #             device_cfg_dump=dev.to_dict(),
+    #             chunk_size=int(args.chunk_size),
+    #         )
+    #     finally:
+    #         dev.close()
+    #
+
+
+
+    #     # ---- Always print IDs/counters/frame stats (independent of CV)
+    #     print("[IDs]")
+    #     print(f"  session_id={session_id}")
+    #     print(f"  skill_id={skill_id}")
+    #     print(f"  run_id={run_id}")
+    #
+    #     print("[COUNTER]")
+    #     print(f"  Runs INSGESAMT       = {counter.session_run_count}")
+    #     print(f"  Runs in diesem Skill = {counter.skill_run_count}")
+    #     print(f"  Skill index          = {counter.skill_count_total}")
+    #
+    #     print("[Frame-stats]")
+    #     print(f"  frames_buffered={stats.frames_buffered}")
+    #     print(f"  max_frames={stats.max_frames}")
+    #     print(f"  shape_hw={stats.shape_hw}")
+    #
+
+
+    #     # ---- Always write/complete run-metadata header (even if skip_cv)
+    #     meta_dict = update_run_metadata_header(  # TODO: so anpassen, dass das irgendwie kompatibel ist mit meinem skill_logging_file.json!! dort soll es rein!!
+    #         run_meta_path=layout.metadata.run_yaml,
+    #         session_id=session_id,
+    #         skill_id=skill_id,
+    #         skill_index=counter.skill_count_total,
+    #         run_id=run_id,
+    #         run_index_session=counter.session_run_count,
+    #         run_index_within_skill=counter.skill_run_count,
+    #     )
+    #     # ---- Write/complete skill-metadata header only once when a new skill was created
+    #     if created_new_skill:  # TODO: abgleichen mit dem, was ich in skill_logging_file.json zur verfügung stelle
+    #         update_skill_metadata_once(
+    #             skill_meta_path=layout.metadata.skill_yaml,
+    #             session_id=session_id,
+    #             skill_id=skill_id,
+    #             skill_index=counter.skill_count_total,
+    #             skill_duration=args.duration_s,
+    #         )
+    #
+    #
+    #
+    #
+    #
+    #     # -----------------------
+    #     #   OFFLINE CV + PLOTTING
+    #     # -----------------------
+    #     if not args.skip_cv:
+    #         qc_cfg = LiveQcConfig(
+    #             artifacts_root=Path("artifacts"),
+    #             registry_relpath=Path("registry/active_calibration_pointer.json"),
+    #             sample_n_frames=1,
+    #             sample_strategy="uniform",
+    #             write_json=False,
+    #             write_csv=not args.no_plot,
+    #             out_basename="qc_results_for_plotting",
+    #         )
+    #         # TODO: auskommentiertes WEG!!! (wird nämlihc nur in live-cv gemacht und später nicht mehr....also unnötig)
+    #         # cv_started_at = datetime.now(ZoneInfo("Europe/Berlin"))
+    #         t0 = time.perf_counter()
+    #
+    #         qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
+    #
+    #         # cv_finished_at = datetime.now(ZoneInfo("Europe/Berlin"))
+    #         cv_total_runtime_s = time.perf_counter() - t0
+    #
+    #         # n_frames = int(getattr(stats, "frames_buffered", 0))
+    #         #
+    #         # # Update posthoc_cv block in the SAME run metadata yaml
+    #         #
+    #         # meta_dict = _yaml_load(layout.metadata.run_yaml)  # reload to preserve any manual edits since header write # TODO: kp wo es liegt, aber nicht in raw_metadata.yaml
+    #         # write_posthoc_cv_block(
+    #         #     run_meta_path=layout.metadata.run_yaml,
+    #         #     meta_dict=meta_dict,
+    #         #     cv_total_runtime_s=cv_total_runtime_s,
+    #         #     n_frames_processed=n_frames,
+    #         #     started_at_iso=cv_started_at.isoformat(),
+    #         #     finished_at_iso=cv_finished_at.isoformat(),
+    #         # )
+    #
+    #         print("[CV]")
+    #         print(f"  total_duration_s={cv_total_runtime_s:.3f}")
+    #
+    #     else:
+    #         print("[CV] skipped (--skip-cv)")
+    #
+    #     if not args.no_plot:
+    #         written = plot_qc_results_like_legacy(
+    #             run_dir=Path(run_dir),
+    #             config=LegacyPlotConfig(
+    #                 csv_basename="qc_results_for_plotting",
+    #                 show=show,
+    #                 show_in_pycharm_sciview=show,
+    #                 save_png=True,
+    #                 save_pdf_multipage=True,
+    #             ),
+    #             rod_names={0: "W1", 1: "B3", 2: "B5", 3: "B2", 4: "B1"},
+    #         )
+    #         if args.open_pdf:
+    #             for p in written:
+    #                 if p.suffix.lower() == ".pdf":
+    #                     open_file(p)
+    #
+    #     return 0
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    #
+    # # -----------------------
+    # #   PROCESS EXISTING
+    # # -----------------------
+    # if args.process_existing:
+    #     run_dir = resolve_run_dir_from_user_path(Path(args.process_existing))
+    #     print(f"[PROCESS] resolved run_dir={run_dir}")
+    #
+    #     if args.skip_cv:
+    #         print("[CV] skipped (--skip-cv)")
+    #         print("[PLOT] skipped (because --skip-cv implies --no-plot)")
+    #         return 0
+    #
+    #     qc_cfg = LiveQcConfig(
+    #         artifacts_root=Path("artifacts"),
+    #         registry_relpath=Path("registry/active_calibration_pointer.json"),
+    #         sample_n_frames=1,
+    #         sample_strategy="uniform",
+    #         write_json=False,
+    #         write_csv=not args.no_plot,
+    #         out_basename="qc_results_for_plotting",
+    #     )
+    #
+    #     print("[CV] starting offline CV pass on ALL frames ...")
+    #     # qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
+    #     qc_output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else None
+    #     qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg, output_dir=qc_output_dir)
+    #
+    #     print("[CV] done.")
+    #
+    #
+    #     # TODO: ACHTUNG: output_dir fehlt hier noch!! habe ich "missachtet" Stand 26-04-05
+    #     if not args.no_plot:
+    #         written = plot_qc_results_like_legacy(
+    #             run_dir=Path(run_dir),
+    #             config=LegacyPlotConfig(
+    #                 csv_basename="qc_results_for_plotting",
+    #                 show=show,
+    #                 show_in_pycharm_sciview=show,
+    #                 save_png=True,
+    #                 save_pdf_multipage=True,
+    #             ),
+    #             rod_names={0: "W1", 1: "B3", 2: "B5", 3: "B2", 4: "B1"},
+    #         )
+    #         if args.open_pdf:
+    #             for p in written:
+    #                 if p.suffix.lower() == ".pdf":
+    #                     open_file(p)
+    #     else:
+    #         print("[PLOT] skipped (--no-plot)")
+    #
+    #     return 0
+    #
+    # # -----------------------
+    # #   COMMIT
+    # # -----------------------
+    # if args.commit_raw_chunks:
+    #     run_ref = args.commit_raw_chunks
+    #
+    #     p = Path(run_ref)
+    #     if p.exists():
+    #         local_run_dir = resolve_run_dir_from_user_path(p)
+    #     else:
+    #         data_root = Path(local_root)
+    #         session_id = str(args.session)
+    #         ensure_session_skeleton(data_root, session_id)
+    #
+    #         skill_id, _created = select_skill_context(
+    #             data_root=data_root,
+    #             session_id=session_id,
+    #             new_skill=False,
+    #             explicit_skill_id=args.skill_id,
+    #         )
+    #
+    #         local_run_dir = build_run_layout(
+    #             data_root=data_root,
+    #             session_id=session_id,
+    #             skill_id=skill_id,
+    #             run_id=str(run_ref),
+    #             create=False,
+    #         ).raw.run_dir
+    #
+    #     dst = commit_run_with_png_conversion(
+    #         local_run_dir=local_run_dir,
+    #         network_root=network_root,
+    #         png_compression=int(args.png_compression),
+    #     )
+    #     print(f"[COMMIT] src={local_run_dir} -> {dst}")
+    #     return 0
+    #
+    # print("[ERROR] invalid mode")
+    # return 2
 
 
 if __name__ == "__main__":
