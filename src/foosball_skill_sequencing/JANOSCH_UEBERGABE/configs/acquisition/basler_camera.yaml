@@ -1,0 +1,39 @@
+schema_version: "1"
+kind: "basler_pylon"
+
+identification:
+  model: "acA1440-220uc"
+  serial_number: null
+  sensor: "Sony IMX273"
+
+sensor_characteristics:
+  shutter: "global"
+  scan_type: "progressive"
+  pixel_size_um_x: 3.45
+  pixel_size_um_y: 3.45
+
+acquisition:
+  user_set:
+    selector: "Default"
+    load: true
+
+  pixel_format: "BayerRG8"  # "Mono8"
+
+  exposure_time_micros: 3500.0
+  gain_db: null
+  gamma: null
+
+  acquisition_frame_rate_enable: true
+  acquisition_fps: 250.0
+
+  roi:
+    width: 1432
+    height: 900
+    offset_x: 24
+    offset_y: 96
+
+  retrieve_timeout_ms: 5000
+  max_num_buffer: 10
+
+transport:
+  interface: "USB3 Vision"

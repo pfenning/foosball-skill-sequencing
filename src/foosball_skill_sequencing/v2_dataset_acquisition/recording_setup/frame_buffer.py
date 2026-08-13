@@ -1,0 +1,83 @@
+from dataclasses import dataclass
+from typing import Optional
+
+import numpy as np
+
+
+@dataclass
+class FrameBuffer:
+    """Pre-allocated in-memory buffer for frames and acquisition timing."""
+
+    max_frames: int
+    img_shape_hw: tuple[int, int]
+    dtype: np.dtype = np.uint8
+
+    frames: Optional[np.ndarray] = None
+    ts_cam_ns: Optional[np.ndarray] = None
+    ts_host_s: Optional[np.ndarray] = None
+    delta_cam_ns: Optional[np.ndarray] = None
+    delta_host_s: Optional[np.ndarray] = None
+    host_proc_s: Optional[np.ndarray] = None
+    ts_host_grab_start_s: Optional[np.ndarray] = None
+    ts_host_grab_end_s: Optional[np.ndarray] = None
+    ts_host_process_start_s: Optional[np.ndarray] = None
+    ts_host_process_end_s: Optional[np.ndarray] = None
+
+    count: int = 0
+
+    def allocate(self) -> None:
+        """Allocate memory for the complete acquisition."""
+        height, width = self.img_shape_hw
+        n = int(self.max_frames)
+
+        self.frames = np.empty((n, height, width), dtype=self.dtype)
+        self.ts_cam_ns = np.empty(n, dtype=np.int64)
+        self.ts_host_s = np.empty(n, dtype=np.float64)
+        self.delta_cam_ns = np.empty(n, dtype=np.int64)
+        self.delta_host_s = np.empty(n, dtype=np.float64)
+        self.host_proc_s = np.empty(n, dtype=np.float64)
+        self.ts_host_grab_start_s = np.empty(n, dtype=np.float64)
+        self.ts_host_grab_end_s = np.empty(n, dtype=np.float64)
+        self.ts_host_process_start_s = np.empty(n, dtype=np.float64)
+        self.ts_host_process_end_s = np.empty(n, dtype=np.float64)
+
+        self.count = 0
+
+    def append(
+        self,
+        image: np.ndarray,
+        *,
+        ts_cam_ns: int,
+        ts_host_s: float,
+        delta_cam_ns: int,
+        delta_host_s: float,
+        host_proc_s: float,
+        ts_host_grab_start_s: float,
+        ts_host_grab_end_s: float,
+        ts_host_process_start_s: float,
+        ts_host_process_end_s: float,
+    ) -> int:
+        """Append one frame and return the storage index."""
+        if self.frames is None:
+            raise RuntimeError("FrameBuffer has not been allocated.")
+
+        index = int(self.count)
+
+        if index >= int(self.frames.shape[0]):
+            raise BufferError(
+                "FrameBuffer overflow. Increase max_frames_margin or check actual FPS."
+            )
+
+        self.frames[index] = image
+        self.ts_cam_ns[index] = int(ts_cam_ns)
+        self.ts_host_s[index] = float(ts_host_s)
+        self.delta_cam_ns[index] = int(delta_cam_ns)
+        self.delta_host_s[index] = float(delta_host_s)
+        self.host_proc_s[index] = float(host_proc_s)
+        self.ts_host_grab_start_s[index] = float(ts_host_grab_start_s)
+        self.ts_host_grab_end_s[index] = float(ts_host_grab_end_s)
+        self.ts_host_process_start_s[index] = float(ts_host_process_start_s)
+        self.ts_host_process_end_s[index] = float(ts_host_process_end_s)
+
+        self.count += 1
+        return index

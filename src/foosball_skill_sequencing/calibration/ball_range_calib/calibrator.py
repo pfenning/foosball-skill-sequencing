@@ -5,11 +5,11 @@ import cv2  # type: ignore
 import numpy as np
 import yaml
 
-from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.io import (
+from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.io import (
     load_calibration_arrays,
     read_active_calibration_id,
 )
-from foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.yolo_ball_detection.ball_detection import (
+from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.yolo_ball_detection.ball_detection import (
     YoloBallDetector,
 )
 

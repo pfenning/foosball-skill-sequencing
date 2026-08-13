@@ -101,7 +101,7 @@ class FrameGrabber:
     def run(self, *, run_dir: Path, device_cfg_dump: dict, chunk_size: int = 500) -> RawAcqStats:
         """
         Wichtigste Funktion!!! Hierüber werden die Frames geholt!!
-            Bestimmt auch, dass die Frames in einen Buffer geschmissen werden, richtig???
+            schmeißt die Frames in einen Buffer
         :param run_dir:
         :param device_cfg_dump:
         :param chunk_size:
@@ -126,6 +126,7 @@ class FrameGrabber:
 
         h, w = int(img0.shape[0]), int(img0.shape[1])
 
+        # Buffer setup
         buf = FrameBuffer(max_frames=max_frames, img_shape_hw=(h, w))
         buf.allocate()
 

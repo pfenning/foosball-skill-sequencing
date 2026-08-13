@@ -91,7 +91,6 @@ class PerRodPerFrame_Recorder:
         self.close()
 
 
-# TODO: warum muss ich das hier schreiben? Wird das nicht durch "RodFrameQc" vorgegeben?
 CV_LOG_HEADER = [
     "run_id",
     "frame_idx",

@@ -1,6 +1,5 @@
 from dataclasses import asdict
 from typing import Iterator, Optional, Tuple
-
 import numpy as np
 import pypylon.pylon as py  # Pylon-API by Basler for camera access
 

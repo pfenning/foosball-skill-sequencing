@@ -1,0 +1,23 @@
+{
+  "camera_calib_id": "calib_2026-08-13T16-12-57_camera",
+  "rod_order": [
+    "bar_3_b",
+    "bar_5_b",
+    "bar_2_b",
+    "bar_1_b"
+  ],
+  "rod_indices": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "x_lines_px": [
+    455.0,
+    788.0,
+    1119.0,
+    1293.0
+  ],
+  "upper_stop_timestamp_camera_ns": 3735224535283326,
+  "lower_stop_timestamp_camera_ns": 3735252114680592
+}

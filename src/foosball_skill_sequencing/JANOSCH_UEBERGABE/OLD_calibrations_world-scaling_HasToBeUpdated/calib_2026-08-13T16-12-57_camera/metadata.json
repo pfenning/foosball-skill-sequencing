@@ -1,0 +1,62 @@
+{
+  "calib_id": "calib_2026-08-13T16-12-57_camera",
+  "created_utc": "2026-08-13T14:12:57+00:00",
+  "config_file": "C:\\Users\\pfenning\\PycharmProjects\\foosball-skill-sequencing\\configs\\calibration\\v2_camera_calibration.yaml",
+  "source": {
+    "source": "camera",
+    "timestamp_camera_ns": 3732659929953504
+  },
+  "image_shape_hw": [
+    900,
+    1432
+  ],
+  "roi": {
+    "x": 0,
+    "y": 0,
+    "width": 1431,
+    "height": 899
+  },
+  "x_lines": [
+    127,
+    455,
+    788,
+    1119,
+    1293
+  ],
+  "homography_source_points": [
+    [
+      26.66666603088379,
+      34.66666793823242
+    ],
+    [
+      1378.6666259765625,
+      42.66666793823242
+    ],
+    [
+      17.33333396911621,
+      861.3333129882812
+    ],
+    [
+      1389.3333740234375,
+      862.6666870117188
+    ]
+  ],
+  "homography_destination_points": [
+    [
+      17.0,
+      34.0
+    ],
+    [
+      1388.0,
+      34.0
+    ],
+    [
+      17.0,
+      859.0
+    ],
+    [
+      1388.0,
+      859.0
+    ]
+  ]
+}

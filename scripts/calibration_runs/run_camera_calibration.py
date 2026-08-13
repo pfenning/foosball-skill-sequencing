@@ -64,14 +64,14 @@ def main(): # -> int:
     args = ap.parse_args()
 
     try:
-        from foosball_skill_sequencing.common.config_loader import select_domain_config
+        from src.foosball_skill_sequencing.common.config_loader import select_domain_config
 
-        # from foosball_skill_sequencing.acquisition.camera_config import load_camera_config
-        from foosball_skill_sequencing.acquisition.basler_camera.basler_device import BaslerDevice
-        from foosball_skill_sequencing.acquisition.acquisition_config_loader import resolve_active_acquisition
+        # from src.foosball_skill_sequencing.acquisition.camera_config import load_camera_config
+        from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_device import BaslerDevice
+        from src.foosball_skill_sequencing.acquisition.acquisition_config_loader import resolve_active_acquisition
 
-        from foosball_skill_sequencing.calibration.camera_cv_calibration.calib_config import resolve_calibration_config
-        from foosball_skill_sequencing.calibration.camera_cv_calibration.calibrator import run_calibration_producer
+        from src.foosball_skill_sequencing.calibration.camera_cv_calibration.calib_config import resolve_calibration_config
+        from src.foosball_skill_sequencing.calibration.camera_cv_calibration.calibrator import run_calibration_producer
 
     except Exception as e:
         print("[ERROR] Import failed. Ensure your package is installed / PYTHONPATH correct.", file=sys.stderr)

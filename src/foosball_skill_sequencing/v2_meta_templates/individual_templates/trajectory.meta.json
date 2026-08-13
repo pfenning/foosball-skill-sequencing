@@ -1,0 +1,138 @@
+{
+   "files": [
+    {
+      "name": "<run_id>_trajectory",
+      "path": "../.. <run_id>_trajectory.csv",
+      "file_format": "csv",
+      "role": "Trajectory creation in state space",
+      "description": "Combines rod and ball detection. Converts the detections into the world coordinate system. Forms the observable state space of the recording.",
+      "csv_dialect": {
+        "delimiter": ",",
+        "encoding": "",
+        "header": true,
+        "decimal_separator": "."
+      },
+      "shape": {
+        "rows": null,
+        "columns": null
+      },
+      "fields": [
+        {
+          "name": "",
+          "datatype": "",
+          "unit": "",
+          "description": ""
+        }
+      ]
+    }
+  ],
+
+  "activity_type": "trajectory_building",
+  "stage": "trajectory",
+  "started_at": null,
+  "ended_at": null,
+
+  "parameters": {
+    "methods_used": [
+      {
+        "rod_detection": {
+          "markers_used": [
+            "pattern_rotation_final_print.svg",
+            "pattern_translation_final_print.svg"
+          ],
+          "intermediate_steps": [
+            {
+              "name": "<run_id>_bar_1_w_cv_log.csv",
+              "path": "artifacts/state_detection/",
+              "stored": true,
+              "role": "intermediate_detection_log",
+              "description": "Intermediate bar_1_w detection of translation and rotation."
+            },
+            {
+              "name": "<run_id>_bar_3_b_cv_log.csv",
+              "path": "artifacts/state_detection/",
+              "stored": true,
+              "role": "intermediate_detection_log",
+              "description": "Intermediate bar_1_w detection of translation and rotation."
+            },
+            {
+              "name": "<run_id>_bar_5_b_cv_log.csv",
+              "path":"artifacts/state_detection/",
+              "stored": true,
+              "role": "intermediate_detection_log",
+              "description": "Intermediate bar_5_b detection of translation and rotation."
+            },
+            {
+              "name": "<run_id>_bar_2_b_cv_log.csv",
+              "path": "artifacts/state_detection/",
+              "stored": true,
+              "role": "intermediate_detection_log",
+              "description": "Intermediate bar_2_b detection of translation and rotation."
+            },
+            {
+              "name": "<run_id>_bar_1_b_cv_log.csv",
+              "path": "artifacts/state_detection/",
+              "stored": true,
+              "role": "intermediate_detection_log",
+              "description": "Intermediate bar_1_b detection of translation and rotation."
+            }
+          ]
+        }
+      },
+      {
+        "ball_detection": {
+          "model_used": "Yolo11n_V3_improved.pt",
+          "intermediate_steps": [
+            {
+              "name": "ball_detection",
+              "path": "artifacts/...",
+              "stored": true,
+              "role": "intermediate_detection_log",
+              "description": "Intermediate ball-position detection."
+            }
+          ]
+        }
+      }
+    ]
+  },
+    "calibrations_used": {
+      "frame_calib_id": "calib_2026-02-12T11-07-10Z_homography_manual_legacy",
+      "rod_calib_id": "calib_rods_2026-04-18_17-06-31",
+      "ball_calib_id": "calib_ball_2026-04-20_11-55-10_camera",
+      "world_scaling_id": "world_scaling_2026-04-20_14-43-34"
+    },
+
+  "quality": {
+    "status": "not_evaluated",
+    "score": null,
+    "metrics": [
+      {
+        "name": "num_frames_total",
+        "value": null,
+        "unit": "frames",
+        "description": "Total number of frames considered."
+      },
+      {
+        "name": "num_frames_translation_detection_missed",
+        "value": null,
+        "unit": "frames",
+        "description": "Number of frames with one or more rod-detections missing."
+      },
+      {
+        "name": "num_frames_rotation_detection_missed",
+        "value": null,
+        "unit": "1",
+        "description": "Number of frames with one or more rod-detections missing."
+      },
+      {
+        "name": "num_frames_ball_detection_missed",
+        "value": null,
+        "unit": "1",
+        "description": "Number of frames with no ball detection."
+      }
+    ],
+    "exclusion_reason": null,
+    "notes": null
+  },
+  "notes": null
+}

@@ -1,7 +1,6 @@
 from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 import yaml
-import os
 
 class LegacyPaths(BaseModel):
     model_config = ConfigDict(extra="forbid")

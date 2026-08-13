@@ -81,11 +81,10 @@ Reihenfolge für pick-points:
   * paths_local an eigenes Projekt anpassen
 
 1. paths aufsetzen (an // oder \\ denken..ersetzen!!)
-2. unbedingt mit --record --new-skill anfangen!!! (new-skill ist wichtig für counter)
-3. gleicher Datensatz, neue Session
+2. unbedingt mit ```--record --new-skill --new-session``` anfangen!!!
+3. für die runs danach KEIN ``--new-session`` mehr benutzen
 
-* Wenn recording:
-  * 
+
 
 
 
@@ -102,6 +101,7 @@ Reihenfolge für pick-points:
   * individuelles Skill-Ziel erreicht?
 * manuelles Trimmen der valid skills
 
+* Important note: es werden ROHdaten aufgenommen. Um die fps zu erreichen, werden die frames NICHT kalibriert beim Aufzeichnen, bzw abspeichern!
 
 
 

@@ -8,7 +8,7 @@ It contains no camera or counter logic.
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.utilities.data_paths import (
+from src.foosball_skill_sequencing.v2_dataset_acquisition.directories_counter_setup.utilities.data_paths import (
     ensure_directory,
 )
 

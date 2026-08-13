@@ -12,7 +12,7 @@ if str(SRC_ROOT) not in sys.path:
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from foosball_skill_sequencing.calibration.ball_range_calib.calibrator import (  # noqa: E402
+from src.foosball_skill_sequencing.calibration.ball_range_calib.calibrator import (  # noqa: E402
     run_ball_range_calibration,
 )
 

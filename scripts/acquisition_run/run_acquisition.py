@@ -21,124 +21,67 @@
 # """
 
 import argparse
-from datetime import datetime, date
 from pathlib import Path
-import time
-from zoneinfo import ZoneInfo
 import matplotlib
 
 # Verhindert externe Fenster in allen Fällen
 matplotlib.use("Agg", force=True)
 
 
-# Skeleton creation + counter logic
-from src.foosball_skill_sequencing.v2_dataset_acquisition.data_layout import (
+# ---------------------------
+# -- Session + run layout creation
+# ---------------------------
+from src.foosball_skill_sequencing.v2_dataset_acquisition.directories_counter_setup.data_layout import (
     build_session_layout,
-    build_run_layout
-)
-from src.foosball_skill_sequencing.v2_dataset_acquisition.utilities.acquisition_state import (
+    build_run_layout)
+from src.foosball_skill_sequencing.v2_dataset_acquisition.directories_counter_setup.utilities.acquisition_state import (
     select_skill_context,
     bump_counter_on_new_run,
-    # bump_counter_on_new_skill,
-    # load_run_counter,
     get_latest_session_id,
     create_session_id,
-    create_run_id
-)
-from src.foosball_skill_sequencing.v2_dataset_acquisition.utilities.data_paths import (
-    load_data_root_paths
-)
+    create_run_id)
+from src.foosball_skill_sequencing.v2_dataset_acquisition.directories_counter_setup.utilities.data_paths import (
+    load_data_root_paths)
 
-# # ---------------------------
-# # -- Acquisiton python files
-# # ---------------------------
-# # config-setups
-# from src.foosball_skill_sequencing.acquisition.recording_setup.camera_config import AcquisitionConfig
-# from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_config import BaslerConfig
-# from src.foosball_skill_sequencing.acquisition.basler_camera_setup.basler_device import BaslerDevice
-# from src.foosball_skill_sequencing.acquisition.recording_setup.frame_grabber import FrameGrabber
-#
-# # plotting
-# from src.foosball_skill_sequencing.acquisition.plotting import (plot_qc_results_like_legacy, LegacyPlotConfig)
-#
-# from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.run_acqu_helper_functions import (
-#     load_paths,
-#     open_file,
-#     resolve_run_dir_from_user_path,
-#     _yaml_load,
-#     str2bool,
-#     update_run_metadata_header,
-#     update_skill_metadata_once,
-#     write_posthoc_cv_block,
-# )
-# # metadata templates
-# from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.metadata_writers import (
-#     find_repo_root,
-#     deploy_global_metadata_templates,
-#     deploy_session_metadata_template,
-#     deploy_skill_metadata_template,
-#     deploy_run_metadata_template,
-# )
-#
-#
-# # ---------------------------
-# # -- Posthoc-processing
-# # ---------------------------
-# # commit + transf. to png's
-# from src.foosball_skill_sequencing.acquisition.helper_functions_run_acq.commit_to_network import commit_run_with_png_conversion
-#
-# # offline CV
-# from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.qc_types import LiveQcConfig
-# from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.run_cv_legacy import run_posthoc_qc
-#
-# # ---------------------------
-# # -- Posthoc-processing
-# # ---------------------------
-# # layout + counters
-# from src.foosball_skill_sequencing.common.data_layout import (
-#     ensure_session_skeleton,
-#     select_skill_context,
-#     build_run_layout,
-#     bump_counter_on_new_skill,
-#     bump_counter_on_new_run,
-#     load_run_counter,
-# )
+# ---------------------------
+# -- Acquisiton
+# ---------------------------
+from src.foosball_skill_sequencing.v2_dataset_acquisition.basler_camera_setup.basler_device import BaslerDevice
+from src.foosball_skill_sequencing.v2_dataset_acquisition.recording_setup.camera_config import (
+    build_runtime_configs,
+    resolve_active_acquisition,)
+from src.foosball_skill_sequencing.v2_dataset_acquisition.recording_setup.frame_grabber import FrameGrabber
 
 
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser()  # non-required args
+    mode = ap.add_mutually_exclusive_group(required=True)  # making args required
 
-    mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--record", action="store_true", help="Record a new run to local intermediate storage")
-    mode.add_argument(
-        "--commit-raw-chunks",
-        type=str,
-        metavar="RUN_REF",
-        help="Commit a local run to network and convert chunks to PNG. RUN_REF may be a run_dir path or a run-id.",
-    )
-    mode.add_argument(
-        "--process-existing",
-        type=str,
-        metavar="PATH",
-        help="Run offline CV + plotting on an existing run. PATH may point to run_dir, raw_chunks/, or raw_frames_png/.",
-    )
+    mode.add_argument("--commit-raw-chunks",type=str,metavar="RUN_REF",help="Commit a local run to network and convert chunks to PNG. RUN_REF may be a run_dir path or a run-id.")
+    mode.add_argument("--process-existing",type=str,metavar="PATH",help="Run offline CV + plotting on an existing run. PATH may point to run_dir,raw_chunks/, or raw_frames_png/.")
 
     ap.add_argument("--paths", default="configs/paths_local.yaml")
 
-    # session/skill logic
+    # session selection
     ap.add_argument("--session", default=None, help="Optional explicit session ID.")
+    ap.add_argument("--new-session", action="store_true", help="creates new acquisition session.")
+
+    # skill selection
     ap.add_argument("--skill-id", default=None, help="Explizite Skill-ID (überschreibt aktiven Skill).")
     ap.add_argument("--new-skill", action="store_true", help="Erzeugt einen neuen Skill-Ordner und setzt ihn aktiv.")
-    ap.add_argument("--new-session",action="store_true", help="creates new acquisition session.")
 
-    # # record options
-    # ap.add_argument("--duration-s", type=float, default=30.0)
-    # ap.add_argument("--fps", type=float, default=250.0)
-    # ap.add_argument("--basler-serial", default=None)
-    # ap.add_argument("--chunk-size", type=int, default=500)
-    #
+    # optional overrides. if omitted, YAML values are used (configs > acquisition)
+    ap.add_argument("--duration-s", type=float, default=None)
+    ap.add_argument("--fps", type=float, default=None)
+    ap.add_argument("--basler-serial", default=None)
+    ap.add_argument("--chunk-size", type=int, default=None)
+    ap.add_argument("--acquisition-debug", type=bool, default=False)
+
+
+   #
     # # commit options
     # ap.add_argument("--png-compression", type=int, default=3)
     #
@@ -155,8 +98,12 @@ def main() -> int:
 
     args = ap.parse_args()
 
+    if args.session is not None and args.new_session:
+        ap.error("--session and --new-session cannot be used together.")  # TODO
+
     # loading local and network paths for the recording or reading
     local_root, network_root = load_data_root_paths(Path(args.paths))
+    data_root = Path(local_root).resolve()
 
     # show = bool(args.show_plots)
 
@@ -173,9 +120,9 @@ def main() -> int:
     # -----------------------
     if args.record:
 
-        # 1. dataset and session
-        data_root = Path(local_root).resolve()
-
+        # ================================
+        # 1. session lyout
+        # ================================
         if args.session is not None:
             session_id = str(args.session)
         elif args.new_session:
@@ -188,7 +135,9 @@ def main() -> int:
         session_layout = build_session_layout(data_root=data_root,session_id=session_id)
         session_layout.create_directories()
 
+        # ================================
         # 2. skill selection
+        # ================================
         skill_id, created_new_skill = select_skill_context(
             data_root=data_root,
             session_id=session_id,
@@ -196,31 +145,91 @@ def main() -> int:
             explicit_skill_id=args.skill_id,
         )
 
-        # if created_new_skill:
-        #     bump_counter_on_new_skill(data_root=data_root, session_id=session_id)
-
-        # 3. run id
+        # ================================
+        # 3. run layout
+        # ================================
         run_id = create_run_id(session_id=session_id)
-
-        # 4. run layout
-        layout = build_run_layout(
+        run_layout = build_run_layout(
             data_root=data_root,
             session_id=session_id,
             skill_id=skill_id,
             run_id=run_id,
         )
+        run_dir = run_layout.raw.run_dir
 
-        run_dir = layout.raw.run_dir
-
-        # prevent accidental overwriting of existing run
         if run_dir.exists() and any(run_dir.iterdir()):
-            raise FileExistsError(f"{run_dir} already exists and is not empty!")
+            raise FileExistsError(f"{run_dir} already exists and is not empty!")  # prevent accidental overwriting of existing run
 
-        # 5. create dataset directories
-        layout.create_directories()
+        run_layout.create_directories()
 
-        # 6. update run counters  # TODO: erst nach SPEICHERN!
+        # ================================
+        # 4. resolve acquisition config
+        # ================================
+
+        repo_root = Path(__file__).resolve().parents[2]
+
+        resolved = resolve_active_acquisition(repo_root=repo_root)
+
+        acq_cfg, basler_cfg = build_runtime_configs(
+            resolved=resolved,
+            run_id=run_id,
+            fps_override=args.fps,
+            duration_s_override=args.duration_s,
+            serial_number_override=args.basler_serial,
+            chunk_size_override=args.chunk_size,
+        )
+
+        # ================================
+        # 5. camera acquisition
+        # ================================
+
+        device = BaslerDevice(basler_cfg)
+        device.open()
+
+        print(f"[ACQ] device opened={device.is_open()}")
+        # print(f"[ACQ] requested camera config={device.requested_config()}")
+        print(f"[ACQ] applied camera config={device.applied_config()}")
+
+        try:
+            grabber = FrameGrabber(
+                device=device,
+                acq_cfg=acq_cfg
+            )
+            stats = grabber.run(
+                raw_chunks_dir=run_layout.raw.raw_chunks_dir,
+                frames_csv=run_layout.raw.frames_csv,
+            )
+        finally:
+            device.close()
+
+        # ================================
+        # 6. register successful run
+        # ================================
         counter = bump_counter_on_new_run(data_root=data_root, session_id=session_id)
+
+        print("[ACQ] completed")
+        print(f"  session_id={session_id}")
+        print(f"  skill_id={skill_id}")
+        print(f"  run_id={run_id}")
+        print(f"  frames_buffered={stats.frames_buffered}")
+        print(f"  shape_hw={stats.shape_hw}")
+        print(f"  total_run_count={counter.total_run_count}")
+        print(f"  active_skill_run_count={counter.active_skill_run_count}")
+        print(f"  total_skill_count={counter.total_skill_count}")
+
+        if args.acquisition_debug:
+            # checking with additional script
+            return 0
+
+        # ================================
+        # 7. metadata documentation
+        # ================================
+
+
+
+        return 0
+
+
 
 
             #
@@ -273,77 +282,61 @@ def main() -> int:
             # counter = load_run_counter(data_root, session_id)
 
 
+            #
+            # #####----- Acquise mit Kamera -----#####
+            # # Acquisition config...Parameter aus args werden u.a. festgelegt.  # camera_config.py
+            # acq_cfg = AcquisitionConfig(
+            #     fps=float(args.fps),
+            #     duration_s=float(args.duration_s),
+            #     stop_on_enter=True,
+            #     run_id=run_id,
+            # )
+            # # kamera-parameter werden festgelegt (basler_config.py)  TODO: Hier dann Mono8 umändern!!
+            # basler_cfg = BaslerConfig(
+            #     serial_number=args.basler_serial,
+            #     fps=float(args.fps),
+            #     exposure_time_micros=3500.0,
+            #     pixel_format="BayerRG8",  # "Mono8",
+            #     width=1432,
+            #     height=900,
+            #     offset_x=24,
+            #     offset_y=96,
+            #     retrieve_timeout_ms=5000,
+            # )
+            #
+            # # Kamera wird aufgesetzt und gestartet
+            # dev = BaslerDevice(basler_cfg)
+            # dev.open()
+            # print(f"[ACQ] device opened={dev.is_open()}")
+            #
+            # # Frame-Grabbing passiert hier!!
+            # try:
+            #     grabber = FrameGrabber(dev, acq_cfg)
+            #     stats = grabber.run(
+            #         run_dir=run_dir,
+            #         device_cfg_dump=dev.to_dict(),
+            #         chunk_size=int(args.chunk_size),
+            #     )
+            # finally:
+            #     dev.close()
 
 
-
-
-
-
-
-
-
-
-
-    #
-    #
-    #     #---------------------------
-    #     # --- Acquise mit Kamera ---
-    #     # ---------------------------
-    #     # Acquisition config...Parameter aus args werden u.a. festgelegt...camera_config.py
-    #     acq_cfg = AcquisitionConfig(
-    #         fps=float(args.fps),
-    #         duration_s=float(args.duration_s),
-    #         stop_on_enter=True,
-    #         run_id=run_id,
-    #     )
-    #     # kamera-parameter werden festgelegt (basler_config.py)  TODO: Hier dann Mono8 umändern!!
-    #     basler_cfg = BaslerConfig(
-    #         serial_number=args.basler_serial,
-    #         fps=float(args.fps),
-    #         exposure_time_micros=3500.0,
-    #         pixel_format="Mono8",
-    #         width=1432,
-    #         height=900,
-    #         offset_x=24,
-    #         offset_y=96,
-    #         retrieve_timeout_ms=5000,
-    #     )
-    #
-    #     # Kamera wird aufgesetzt und gestartet
-    #     dev = BaslerDevice(basler_cfg)
-    #     dev.open()
-    #     print(f"[ACQ] device opened={dev.is_open()}")
-    #
-    #     # Frame-Grabbing passiert hier!!
-    #     try:
-    #         grabber = FrameGrabber(dev, acq_cfg)
-    #         stats = grabber.run(
-    #             run_dir=run_dir,
-    #             device_cfg_dump=dev.to_dict(),
-    #             chunk_size=int(args.chunk_size),
-    #         )
-    #     finally:
-    #         dev.close()
-    #
-
-
-
-    #     # ---- Always print IDs/counters/frame stats (independent of CV)
-    #     print("[IDs]")
-    #     print(f"  session_id={session_id}")
-    #     print(f"  skill_id={skill_id}")
-    #     print(f"  run_id={run_id}")
-    #
-    #     print("[COUNTER]")
-    #     print(f"  Runs INSGESAMT       = {counter.session_run_count}")
-    #     print(f"  Runs in diesem Skill = {counter.skill_run_count}")
-    #     print(f"  Skill index          = {counter.skill_count_total}")
-    #
-    #     print("[Frame-stats]")
-    #     print(f"  frames_buffered={stats.frames_buffered}")
-    #     print(f"  max_frames={stats.max_frames}")
-    #     print(f"  shape_hw={stats.shape_hw}")
-    #
+            #     # ---- Always print IDs/counters/frame stats (independent of CV)
+            #     print("[IDs]")
+            #     print(f"  session_id={session_id}")
+            #     print(f"  skill_id={skill_id}")
+            #     print(f"  run_id={run_id}")
+            #
+            #     print("[COUNTER]")
+            #     print(f"  Runs INSGESAMT       = {counter.session_run_count}")
+            #     print(f"  Runs in diesem Skill = {counter.skill_run_count}")
+            #     print(f"  Skill index          = {counter.skill_count_total}")
+            #
+            #     print("[Frame-stats]")
+            #     print(f"  frames_buffered={stats.frames_buffered}")
+            #     print(f"  max_frames={stats.max_frames}")
+            #     print(f"  shape_hw={stats.shape_hw}")
+        #
 
 
     #     # ---- Always write/complete run-metadata header (even if skip_cv)
@@ -548,3 +541,11 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+
+
+
+# =======================================
+# old code dump
+# =======================================

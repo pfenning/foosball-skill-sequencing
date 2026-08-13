@@ -5,13 +5,10 @@
                 Aktuell werden Dateien um 8 Bytes "gekürzt"!!
 
 """
-
-
 import csv
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
-
 import numpy as np
 
 

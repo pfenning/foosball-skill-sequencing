@@ -1,0 +1,27 @@
+schema_version: "1.0"
+method: "undistortion_homography_manual"
+
+# Anzahl der Stangen, deren x-Position nach der Bildkalibrierung
+# manuell ausgewählt wird.
+n_lines: 5
+
+# Nur für die interaktiven Auswahlfenster.
+display_scale: 0.75
+display_gamma: 0.30
+
+# Intrinsische Kamerakalibrierung.
+#
+# OpenCV-Konvention für distortion:
+# [k1, k2, p1, p2, k3]
+intrinsics:
+  camera_matrix:
+    - [1195.287996083488, 0.0, 714.1160675128059]
+    - [0.0, 1195.3607722975166, 465.0606195428611]
+    - [0.0, 0.0, 1.0]
+
+  distortion:  # Distortion (OpenCV Standard: k1,k2,k3,k4,k5)  # Aus Vorgänger-Thesis: k1 ; k2 ; p1 ; p2 ; k3
+    - -0.24721346511426412
+    - 0.14014957771500655
+    - -0.0002843665058669291
+    - -0.0001597320820197571
+    - -0.05951195266838708

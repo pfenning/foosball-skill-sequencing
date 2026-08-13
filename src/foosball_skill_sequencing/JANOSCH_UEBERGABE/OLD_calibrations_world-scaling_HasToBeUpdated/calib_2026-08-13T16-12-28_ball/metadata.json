@@ -1,0 +1,13 @@
+{
+  "camera_calib_id": "calib_2026-08-13T13-16-47Z_camera",
+  "point_order": [
+    "top_left",
+    "top_right",
+    "bottom_right",
+    "bottom_left"
+  ],
+  "source": {
+    "source": "camera",
+    "timestamp_camera_ns": 3732638714934084
+  }
+}

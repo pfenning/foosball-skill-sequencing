@@ -10,7 +10,7 @@ try:
 except Exception as e:  # pragma: no cover
     raise RuntimeError("PyYAML fehlt. Bitte `pip install pyyaml` installieren.") from e
 
-from external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.object_detector_maker import (
+from src.external.Robust_NDPs_IsaacSim.utilities.system_interfaces.state_estimation.object_detector_maker import (
     ObjectDetector,
 )
 
@@ -85,7 +85,7 @@ def _parse_object_classes(value: Any) -> List[int]:
     raise ValueError(f"Ungültiger object_classes-Eintrag: {value!r}")
 
 
-
+# TODO: weg??
 def _normalize_object_mapping(value: Any) -> Dict[str, Dict[str, Any]]:
     if not isinstance(value, dict):
         raise ValueError(f"'objects' muss ein Dict sein, erhalten: {type(value)!r}")
@@ -187,7 +187,7 @@ class YoloBallDetector:
             cfg_path = self.repo_root / cfg_path
 
         self.cfg = load_yolo_config(cfg_path)
-        self.detector = ObjectDetector(None, self.cfg, self.device)
+        self.detector = ObjectDetector(None, self.cfg, self.device)  # aus Janoschs Skript (object_detector_maker)
 
 
     @staticmethod

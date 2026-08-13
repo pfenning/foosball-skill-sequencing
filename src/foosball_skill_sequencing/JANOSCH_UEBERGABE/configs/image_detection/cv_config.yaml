@@ -1,0 +1,31 @@
+ref_marker : [17.875, 18.25, 22.375, 33.375, 53.75, 76.5, 84.75, 87.5, 80.375, 55., 21.875, 18., 22., 29.875, 49., 74.5, 85.625, 88.375, 88.5, 89.25, 89.625, 89.75, 89.5, 89.625, 89.625, 89.125, 89., 88.875, 88.5, 88.375, 88.875, 89., 88.875, 86.875, 73.25, 38.875, 20.875, 21.25, 26.625, 39.875, 66.25, 82., 87.625, 87.75, 77.25, 39.125, 18.25, 21.875, 25.875, 33.375, 61.625, 83.125, 89.375, 87.875, 82.25, 51.625, 14.875, 17.125, 18.625, 19.875, 19.25, 18.375, 18.875, 22.75, 31.5, 51.5, 78.625, 85.5, 89.5, 89.25, 89.875, 90.25, 89.75, 88., 82., 57., 28.5, 27., 38.375]
+
+#TODO: x_lines: [138, 466, 798, 1130, 1296]  # [132, 466, 800, 1128, 1296]  # # X-Position der einzelnen Stangen (Mittelline der Stange) Reihenfolge wie stangen_namen_arr
+line_width : 10  # breite über die gemittelt wird (zur bestimmung der pixelreihe entlang stangenmitte)
+n_detected_rods : 5  # Anzahl Stangen mit Markern die im bild zu sehen sind
+
+# Parameter Graycode
+#o_m_list_mid : [230, 105 + 43.75, 94 + 43.75, 78 + 43.75, 106 + 43.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
+#o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
+
+
+# STANGE 3 VERBESSERUNGS-VERSUCH!!!
+o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]
+# 148.75 -8 = 140.75
+# 148.75 -4 = 144.75
+# 148.75
+# 148.75 +4 = 152.75
+# 148.75 +8 = 154.75
+
+
+
+
+#################################
+
+o_c : 40  # Halbe Höhe Translations Marker (Offset Korrelationsmessug)
+n_b : 3  # number of graycode bits
+n_ph : 5  # Bit das für phasenbestimmung verwendet wird
+s_m_all : 13  # höhe bits des Graycodes im bild [px]
+d_y_phasenmessung : 3  # Fenster Phasenbestimmung über DFT: hälfte des betrachteten bereichs in y richtung
+d_x_phasenmessung : 20  # Fenster Phasenbestimmung über DFT: hälfte des betrachteten bereichs in x richtung # WAR 20 !!
+T_s_1 : 16  # Signalperiode des musters des 5. bits des graxcode in px (benötigt für bestimmung der Phasenverschiebung)

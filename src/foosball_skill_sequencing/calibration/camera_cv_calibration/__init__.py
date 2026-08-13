@@ -1,4 +1,4 @@
-from foosball_skill_sequencing.calibration.camera_cv_calibration.io import load_calibration_product
+from src.foosball_skill_sequencing.calibration.camera_cv_calibration.io import load_calibration_product
 
 __all__ = [
     "CalibrationRunner",
