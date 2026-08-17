@@ -80,42 +80,101 @@ def _atomic_write_json(
 
 @dataclass
 class RunCounter:
-    """
-    Internal state and counters of one acquisition session.
+    """Counters of one acquisition session."""
 
-    Attributes
-    ----------
-    total_run_count:
-        Total number of runs recorded during the session.
-
-    active_skill_run_count:
-        Number of runs recorded for the currently active skill.
-
-    total_skill_count:
-        Total number of skills created during the session.
-
-    active_skill_id:
-        Currently active skill ID.
-    """
-
+    # Session-wide
     total_run_count: int = 0
+    total_valid_run_count: int = 0
+    total_invalid_run_count: int = 0
+
+    # Currently active skill
     active_skill_run_count: int = 0
+    active_skill_valid_run_count: int = 0
+    active_skill_invalid_run_count: int = 0
+
+    # Skills
     total_skill_count: int = 0
     active_skill_id: str = ""
 
+
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "RunCounter":
-        """Create a counter from stored JSON data."""
+    def from_dict(
+        cls,
+        data: dict[str, Any],
+    ) -> "RunCounter":
+        """
+        Load current and older counter files.
+
+        Missing fields are initialized with zero.
+        """
+
         return cls(
-            total_run_count=int(data.get("total_run_count", 0)),
-            active_skill_run_count=int(data.get("active_skill_run_count", 0)),
-            total_skill_count=int(data.get("total_skill_count", 0)),
-            active_skill_id=str(data.get("active_skill_id", "")),
+            total_run_count=int(
+                data.get(
+                    "total_run_count",
+                    0,
+                )
+            ),
+
+            total_valid_run_count=int(
+                data.get(
+                    "total_valid_run_count",
+                    0,
+                )
+            ),
+
+            total_invalid_run_count=int(
+                data.get(
+                    "total_invalid_run_count",
+                    0,
+                )
+            ),
+
+            active_skill_run_count=int(
+                data.get(
+                    "active_skill_run_count",
+                    0,
+                )
+            ),
+
+            active_skill_valid_run_count=int(
+                data.get(
+                    "active_skill_valid_run_count",
+                    0,
+                )
+            ),
+
+            active_skill_invalid_run_count=int(
+                data.get(
+                    "active_skill_invalid_run_count",
+                    0,
+                )
+            ),
+
+            total_skill_count=int(
+                data.get(
+                    "total_skill_count",
+                    0,
+                )
+            ),
+
+            active_skill_id=str(
+                data.get(
+                    "active_skill_id",
+                    "",
+                )
+            ),
         )
 
-    def to_dict(self) -> dict[str, Any]:
-        """Convert the counter to a JSON-compatible dictionary."""
-        return asdict(self)
+
+    def to_dict(
+        self,
+    ) -> dict[str, Any]:
+        """Convert counter to JSON-compatible dictionary."""
+
+        return asdict(
+            self
+        )
 
 
 # =============================================================================
@@ -172,17 +231,77 @@ def save_run_counter(
 
 
 
-def bump_counter_on_new_run(
+# def bump_counter_on_new_run(
+#     data_root: Path,
+#     session_id: str,
+# ) -> RunCounter:
+#     """Increment the session-wide and active-skill run counters."""
+#     counter = load_run_counter(data_root, session_id)
+#
+#     counter.total_run_count += 1
+#     counter.active_skill_run_count += 1
+#
+#     save_run_counter(data_root, session_id, counter)
+#
+#     return counter
+
+def register_run_result(
+    *,
     data_root: Path,
     session_id: str,
+    skill_id: str,
+    valid: bool,
+
+    skill_run_count: int,
+    skill_valid_run_count: int,
+    skill_invalid_run_count: int,
 ) -> RunCounter:
-    """Increment the session-wide and active-skill run counters."""
-    counter = load_run_counter(data_root, session_id)
+    """
+    Register one successfully stored acquisition run.
+
+    Session-wide counters are incremented.
+    Active-skill counters are synchronized with the skill logging file.
+    """
+
+    counter = load_run_counter(
+        data_root,
+        session_id,
+    )
 
     counter.total_run_count += 1
-    counter.active_skill_run_count += 1
 
-    save_run_counter(data_root, session_id, counter)
+    if valid:
+        counter.total_valid_run_count += 1
+    else:
+        counter.total_invalid_run_count += 1
+
+    counter.active_skill_id = (
+        skill_id
+    )
+
+    counter.active_skill_run_count = (
+        int(
+            skill_run_count
+        )
+    )
+
+    counter.active_skill_valid_run_count = (
+        int(
+            skill_valid_run_count
+        )
+    )
+
+    counter.active_skill_invalid_run_count = (
+        int(
+            skill_invalid_run_count
+        )
+    )
+
+    save_run_counter(
+        data_root,
+        session_id,
+        counter,
+    )
 
     return counter
 
@@ -236,6 +355,8 @@ def select_skill_context(
         counter.total_skill_count = next_index
         counter.active_skill_id = new_skill_id
         counter.active_skill_run_count = 0
+        counter.active_skill_valid_run_count = 0
+        counter.active_skill_invalid_run_count = 0
 
         save_run_counter(
             data_root,
@@ -361,4 +482,4 @@ def create_run_id(
         ZoneInfo("Europe/Berlin")
     ).strftime("%H-%M-%S")
 
-    return f"se-{session_number}_{current_time}"
+    return f"se-{session_number}_run_{current_time}"

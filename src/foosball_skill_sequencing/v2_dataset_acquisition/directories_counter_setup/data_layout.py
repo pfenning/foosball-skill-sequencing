@@ -78,6 +78,42 @@ class RunLayout:
         ):
             ensure_directory(path)
 
+    def create_raw_directories(
+            self,
+    ) -> None:
+        """Create only the RAW directories of a valid run."""
+
+        ensure_directory(
+            self.raw.run_dir
+        )
+
+        ensure_directory(
+            self.raw.raw_chunks_dir
+        )
+
+
+@dataclass(frozen=True)
+class InvalidRunLayout:
+    """Paths belonging to one invalid acquisition run."""
+
+    run_dir: Path
+    raw_chunks_dir: Path
+    frames_csv: Path
+    run_json: Path
+
+    def create_directories(
+        self,
+    ) -> None:
+        """Create directories required for an invalid run."""
+
+        ensure_directory(
+            self.run_dir
+        )
+
+        ensure_directory(
+            self.raw_chunks_dir
+        )
+
 
 def build_session_layout(
     data_root: Path,
@@ -111,7 +147,8 @@ def build_run_layout(
     raw = RawPaths(
         run_dir=run_dir,
         raw_chunks_dir=run_dir / "raw_chunks",
-        frames_csv=run_dir / "frames.csv",
+        # frames_csv=run_dir / "frames.csv",
+        frames_csv=run_dir /  f"{run_id}_frames.csv",
     )
 
     derived_run_dir = data_root / "derived" / session_id/ "trajectory" / skill_id / run_id
@@ -137,4 +174,45 @@ def build_run_layout(
         raw=raw,
         derived=derived,
         metadata=metadata,
+    )
+
+
+def build_invalid_run_layout(
+    *,
+    session_layout: SessionLayout,
+    skill_id: str,
+    run_id: str,
+    frames_filename: str,
+    metadata_filename: str,
+) -> InvalidRunLayout:
+    """
+    Construct the final location of an invalid run.
+
+    File names are taken from the regular run layout so that
+    valid and invalid runs use exactly the same naming convention.
+    """
+
+    run_dir = (
+        session_layout.invalid_skills_dir
+        / skill_id
+        / run_id
+    )
+
+    return InvalidRunLayout(
+        run_dir=run_dir,
+
+        raw_chunks_dir=(
+            run_dir
+            / "raw_chunks"
+        ),
+
+        frames_csv=(
+            run_dir
+            / frames_filename
+        ),
+
+        run_json=(
+            run_dir
+            / metadata_filename
+        ),
     )

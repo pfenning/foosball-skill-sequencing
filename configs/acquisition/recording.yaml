@@ -1,9 +1,9 @@
 schema_version: "1"
 
 # Software-side recording parameters
-duration_s: 30.0
+duration_s: 5.0
 chunk_size: 500
-stop_on_enter: true
+stop_on_enter: false
 
 # Additional pre-allocation margin above fps * duration_s
 max_frames_margin: 10

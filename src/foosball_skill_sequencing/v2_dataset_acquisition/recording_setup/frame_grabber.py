@@ -1,35 +1,63 @@
+"""
+Camera frame acquisition.
+
+Frames are acquired and buffered in memory.
+Persistence is deliberately performed only after manual run validation.
+"""
+
 import threading
 import time
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
 from src.foosball_skill_sequencing.v2_dataset_acquisition.basler_camera_setup.basler_device import (
     BaslerDevice,
 )
+
 from src.foosball_skill_sequencing.v2_dataset_acquisition.recording_setup.camera_config import (
     AcquisitionConfig,
 )
-from .frame_buffer import FrameBuffer
-from .raw_chunk_writer import write_raw_acquisition
 
+from .frame_buffer import (
+    FrameBuffer,
+)
+
+
+# =============================================================================
+# Acquisition result
+# =============================================================================
 
 @dataclass(frozen=True)
 class RawAcqStats:
-    """Summary of a completed raw acquisition."""
+    """Summary of one completed camera acquisition."""
 
     frames_buffered: int
     shape_hw: tuple[int, int]
     max_frames: int
 
 
+@dataclass(frozen=True)
+class AcquiredRun:
+    """
+    Camera acquisition held in memory until validation.
+
+    Nothing has been persisted yet.
+    """
+
+    buffer: FrameBuffer
+    stats: RawAcqStats
+
+
+# =============================================================================
+# Frame grabber
+# =============================================================================
+
 class FrameGrabber:
     """
-    Acquire camera frames, record timing, and buffer them in memory.
+    Acquire camera frames and timing information into memory.
 
-    Dataset paths are supplied by the caller. The grabber does not construct
-    dataset directories itself.
+    The class intentionally performs no file-system persistence.
     """
 
     def __init__(
@@ -41,18 +69,30 @@ class FrameGrabber:
         self.cfg = acq_cfg
         self._stop_flag = threading.Event()
 
-    def request_stop(self) -> None:
-        """Request termination of the active acquisition loop."""
+
+    def request_stop(
+        self,
+    ) -> None:
+        """Request an early acquisition stop."""
+
         self._stop_flag.set()
 
-    def _start_enter_stop_thread(self) -> None:
-        """Allow an interactive ENTER press to stop acquisition early."""
+
+    def _start_enter_stop_thread(
+        self,
+    ) -> None:
+        """Allow ENTER to stop an acquisition early."""
 
         def wait_for_enter() -> None:
+
             try:
-                input("Press ENTER to stop acquisition...\n")
+                input(
+                    "Press ENTER to stop acquisition...\n"
+                )
+
             except EOFError:
                 return
+
             self.request_stop()
 
         threading.Thread(
@@ -60,138 +100,286 @@ class FrameGrabber:
             daemon=True,
         ).start()
 
+
     def run(
         self,
-        *,
-        raw_chunks_dir: Path,
-        frames_csv: Path,
-    ) -> RawAcqStats:
+    ) -> AcquiredRun:
         """
-        Acquire one run and persist the completed raw buffer.
+        Acquire one run into RAM.
 
-        The required dataset directories must already have been created by
-        ``RunLayout.create_directories()``.
+        Returns
+        -------
+        AcquiredRun
+            Frame buffer and acquisition statistics.
+
+        Notes
+        -----
+        No RAW files are written here.
         """
-        raw_chunks_dir = Path(raw_chunks_dir)
-        frames_csv = Path(frames_csv)
-
-        if not raw_chunks_dir.is_dir():
-            raise FileNotFoundError(
-                f"RAW chunk directory does not exist: {raw_chunks_dir}"
-            )
-
-        if not frames_csv.parent.is_dir():
-            raise FileNotFoundError(
-                f"Run directory does not exist: {frames_csv.parent}"
-            )
 
         max_frames = (
-            int(np.ceil(self.cfg.fps * self.cfg.duration_s))
-            + int(self.cfg.max_frames_margin)
+            int(
+                np.ceil(
+                    self.cfg.fps
+                    * self.cfg.duration_s
+                )
+            )
+            + int(
+                self.cfg.max_frames_margin
+            )
         )
 
         if self.cfg.stop_on_enter:
             self._start_enter_stop_thread()
 
         self.device.start_grabbing()
-        frames_iter = self.device.iter_frames()
-        buffer: FrameBuffer | None = None
+
+        frames_iter = (
+            self.device.iter_frames()
+        )
+
+        buffer = None
 
         try:
-            acquisition_start = time.perf_counter()
 
-            # First frame and buffer allocation
-            grab_start = time.perf_counter()
-            first_image, first_ts_cam_ns = next(frames_iter)
-            grab_end = time.perf_counter()
+            acquisition_start = (
+                time.perf_counter()
+            )
 
-            height, width = first_image.shape[:2]
+            # =============================================================
+            # First frame
+            # =============================================================
+
+            grab_start = (
+                time.perf_counter()
+            )
+
+            first_image, first_ts_cam_ns = next(
+                frames_iter
+            )
+
+            grab_end = (
+                time.perf_counter()
+            )
+
+            height, width = (
+                first_image.shape[:2]
+            )
 
             buffer = FrameBuffer(
                 max_frames=max_frames,
-                img_shape_hw=(height, width),
+                img_shape_hw=(
+                    int(height),
+                    int(width),
+                ),
             )
+
             buffer.allocate()
 
-            process_start = time.perf_counter()
-            first_index = buffer.append(
-                first_image,
-                ts_cam_ns=int(first_ts_cam_ns),
-                ts_host_s=float(grab_end),
-                delta_cam_ns=0,
-                delta_host_s=0.0,
-                host_proc_s=0.0,
-                ts_host_grab_start_s=float(grab_start),
-                ts_host_grab_end_s=float(grab_end),
-                ts_host_process_start_s=float(process_start),
-                ts_host_process_end_s=float(process_start),
+            process_start = (
+                time.perf_counter()
             )
 
-            process_end = time.perf_counter()
-            buffer.ts_host_process_end_s[first_index] = process_end
-            buffer.host_proc_s[first_index] = process_end - process_start
+            index = buffer.append(
+                first_image,
 
-            last_ts_cam_ns = int(first_ts_cam_ns)
-            last_ts_host_s = float(grab_end)
+                ts_cam_ns=int(
+                    first_ts_cam_ns
+                ),
 
+                ts_host_s=float(
+                    grab_end
+                ),
+
+                delta_cam_ns=0,
+
+                delta_host_s=0.0,
+
+                host_proc_s=0.0,
+
+                ts_host_grab_start_s=float(
+                    grab_start
+                ),
+
+                ts_host_grab_end_s=float(
+                    grab_end
+                ),
+
+                ts_host_process_start_s=float(
+                    process_start
+                ),
+
+                ts_host_process_end_s=float(
+                    process_start
+                ),
+            )
+
+            process_end = (
+                time.perf_counter()
+            )
+
+            buffer.ts_host_process_end_s[
+                index
+            ] = process_end
+
+            buffer.host_proc_s[
+                index
+            ] = (
+                process_end
+                - process_start
+            )
+
+            last_ts_cam_ns = int(
+                first_ts_cam_ns
+            )
+
+            last_ts_host_s = float(
+                grab_end
+            )
+
+            # =============================================================
             # Acquisition loop
+            # =============================================================
+
             while (
                 self.device.cam.IsGrabbing()
                 and not self._stop_flag.is_set()
             ):
+
                 if (
-                    time.perf_counter() - acquisition_start
-                    >= float(self.cfg.duration_s)
+                    time.perf_counter()
+                    - acquisition_start
+                    >= float(
+                        self.cfg.duration_s
+                    )
                 ):
                     break
 
-                grab_start = time.perf_counter()
-                image, ts_cam_ns = next(frames_iter)
-                grab_end = time.perf_counter()
+                # ---------------------------------------------------------
+                # Blocking frame retrieval
+                # ---------------------------------------------------------
 
-                host_receive_s = float(grab_end)
-                delta_host_s = host_receive_s - last_ts_host_s
-                delta_cam_ns = int(ts_cam_ns) - last_ts_cam_ns
-
-                process_start = time.perf_counter()
-                index = buffer.append(
-                    image,
-                    ts_cam_ns=int(ts_cam_ns),
-                    ts_host_s=host_receive_s,
-                    delta_cam_ns=delta_cam_ns,
-                    delta_host_s=delta_host_s,
-                    host_proc_s=0.0,
-                    ts_host_grab_start_s=float(grab_start),
-                    ts_host_grab_end_s=float(grab_end),
-                    ts_host_process_start_s=float(process_start),
-                    ts_host_process_end_s=float(process_start),
+                grab_start = (
+                    time.perf_counter()
                 )
 
-                process_end = time.perf_counter()
-                buffer.ts_host_process_end_s[index] = process_end
-                buffer.host_proc_s[index] = process_end - process_start
+                image, ts_cam_ns = next(
+                    frames_iter
+                )
 
-                last_ts_cam_ns = int(ts_cam_ns)
-                last_ts_host_s = host_receive_s
+                grab_end = (
+                    time.perf_counter()
+                )
+
+                host_receive_s = float(
+                    grab_end
+                )
+
+                delta_host_s = (
+                    host_receive_s
+                    - last_ts_host_s
+                )
+
+                delta_cam_ns = (
+                    int(ts_cam_ns)
+                    - last_ts_cam_ns
+                )
+
+                # ---------------------------------------------------------
+                # Host-side buffer copy
+                # ---------------------------------------------------------
+
+                process_start = (
+                    time.perf_counter()
+                )
+
+                index = buffer.append(
+                    image,
+
+                    ts_cam_ns=int(
+                        ts_cam_ns
+                    ),
+
+                    ts_host_s=host_receive_s,
+
+                    delta_cam_ns=delta_cam_ns,
+
+                    delta_host_s=delta_host_s,
+
+                    host_proc_s=0.0,
+
+                    ts_host_grab_start_s=float(
+                        grab_start
+                    ),
+
+                    ts_host_grab_end_s=float(
+                        grab_end
+                    ),
+
+                    ts_host_process_start_s=float(
+                        process_start
+                    ),
+
+                    ts_host_process_end_s=float(
+                        process_start
+                    ),
+                )
+
+                process_end = (
+                    time.perf_counter()
+                )
+
+                buffer.ts_host_process_end_s[
+                    index
+                ] = process_end
+
+                buffer.host_proc_s[
+                    index
+                ] = (
+                    process_end
+                    - process_start
+                )
+
+                last_ts_cam_ns = int(
+                    ts_cam_ns
+                )
+
+                last_ts_host_s = (
+                    host_receive_s
+                )
 
         finally:
+
             self.device.stop_grabbing()
 
-        if buffer is None or buffer.count == 0:
-            raise RuntimeError("Acquisition produced no frames.")
+        if (
+            buffer is None
+            or buffer.count == 0
+        ):
+            raise RuntimeError(
+                "Acquisition produced no frames."
+            )
 
-        write_raw_acquisition(
-            raw_chunks_dir=raw_chunks_dir,
-            frames_csv=frames_csv,
-            buffer=buffer,
-            chunk_size=self.cfg.chunk_size,
+        stats = RawAcqStats(
+            frames_buffered=int(
+                buffer.count
+            ),
+
+            shape_hw=(
+                int(
+                    buffer.img_shape_hw[0]
+                ),
+                int(
+                    buffer.img_shape_hw[1]
+                ),
+            ),
+
+            max_frames=int(
+                max_frames
+            ),
         )
 
-        return RawAcqStats(
-            frames_buffered=int(buffer.count),
-            shape_hw=(
-                int(buffer.img_shape_hw[0]),
-                int(buffer.img_shape_hw[1]),
-            ),
-            max_frames=int(max_frames),
+        return AcquiredRun(
+            buffer=buffer,
+            stats=stats,
         )

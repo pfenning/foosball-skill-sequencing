@@ -14,6 +14,9 @@
       "allow_pickle": false
     },
     {
+      "chunk2": "fill as above...and so on"
+    },
+    {
       "name": "frames",
       "path": "../.. frames.csv",
       "file_format": "csv",
