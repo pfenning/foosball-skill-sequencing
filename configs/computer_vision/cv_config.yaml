@@ -5,17 +5,8 @@ line_width : 10  # breite über die gemittelt wird (zur bestimmung der pixelreih
 n_detected_rods : 5  # Anzahl Stangen mit Markern die im bild zu sehen sind
 
 # Parameter Graycode
-#o_m_list_mid : [230, 105 + 43.75, 94 + 43.75, 78 + 43.75, 106 + 43.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
-#o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker
-
-
-# STANGE 3 VERBESSERUNGS-VERSUCH!!!
-o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]
-# 148.75 -8 = 140.75
-# 148.75 -4 = 144.75
-# 148.75
-# 148.75 +4 = 152.75
-# 148.75 +8 = 154.75
+#o_m_list_mid : [230.0, 148.75, 140.75, 121.75, 151.75]  # y offset zwischen mittelpunkt translations- und Rotationsmarker  # alte Einstellung vor neuem Zylinder
+o_m_list_mid : [230.0, 150.75, 140.75, 121.75, 151.75]  # NEU mit neuem Zylinder
 
 
 

@@ -8,8 +8,8 @@ import matplotlib.pyplot as plt
 # ============================================================
 # 1) HARTE PFADE ANPASSEN
 # ============================================================
-INPUT_PATH = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration_base\2026-02-12_12-18-54_min_ballTopLeft\raw_chunks\chunk_0000.npy"   # <- hier deinen Chunk eintragen
-OUTPUT_DIR = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\calibration_base\2026-02-12_12-18-54_min_ballTopLeft\chunk_test_output"
+INPUT_PATH = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\TEST_DATASET\demonstration\session-06_2026-08-17\skill_003\se-06_run_09-37-01\raw_chunks\chunk_0000.npy"   # <- hier deinen Chunk eintragen
+OUTPUT_DIR = r"C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\bayerRG_test\random_file"
 FRAME_INDEX = 0   # welches Frame aus dem Chunk visualisiert werden soll
 
 
