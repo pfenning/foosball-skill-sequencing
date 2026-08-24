@@ -152,26 +152,64 @@ class YoloBallDetector:
             self.device,
         )
 
-    @staticmethod
+    # @staticmethod
+    # def _prepare_frame(
+    #         frame_gray: np.ndarray,
+    # ) -> np.ndarray:
+    #     """
+    #     Validate the grayscale input frame.
+    #
+    #     The detector expects a two-dimensional uint8 grayscale image.
+    #     No color conversion is performed in this module.
+    #     """
+    #
+    #     image = np.asarray(
+    #         frame_gray
+    #     )
+    #
+    #     if image.ndim != 2:
+    #         raise ValueError(
+    #             "YoloBallDetector expects a grayscale image "
+    #             f"with shape (H, W), got {image.shape}."
+    #         )
+    #
+    #     if image.dtype != np.uint8:
+    #         raise ValueError(
+    #             "YoloBallDetector expects dtype uint8, "
+    #             f"got {image.dtype}."
+    #         )
+    #
+    #     return np.ascontiguousarray(
+    #         image
+    #     )
+
     @staticmethod
     def _prepare_frame(
-            frame_gray: np.ndarray,
+            frame_bgr: np.ndarray,
     ) -> np.ndarray:
         """
-        Validate the grayscale input frame.
+        Validate one geometrically calibrated BGR color frame.
 
-        The detector expects a two-dimensional uint8 grayscale image.
-        No color conversion is performed in this module.
+        Expected input
+        --------------
+        shape:
+            (H, W, 3)
+
+        dtype:
+            uint8
         """
 
         image = np.asarray(
-            frame_gray
+            frame_bgr
         )
 
-        if image.ndim != 2:
+        if (
+                image.ndim != 3
+                or image.shape[2] != 3
+        ):
             raise ValueError(
-                "YoloBallDetector expects a grayscale image "
-                f"with shape (H, W), got {image.shape}."
+                "YoloBallDetector expects a BGR color image "
+                f"with shape (H, W, 3), got {image.shape}."
             )
 
         if image.dtype != np.uint8:
@@ -186,7 +224,8 @@ class YoloBallDetector:
 
     def detect(
         self,
-        frame_gray: np.ndarray,
+        frame_bgr: np.ndarray,
+        # frame_gray: np.ndarray,
     ) -> FrameDetections:
         """
         Run YOLO on one grayscale frame.
@@ -199,7 +238,8 @@ class YoloBallDetector:
         """
 
         image = self._prepare_frame(
-            frame_gray
+            frame_bgr
+            # frame_gray
         )
 
         observation = (

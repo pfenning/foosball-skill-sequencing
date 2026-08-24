@@ -12,9 +12,9 @@ def load_data_root_paths(config_path):
     # local dataset-root
     local_root = Path(config['local_dataset_path']['local_root']).resolve()
     # TODO -- network dataset-root (where the final dataset will be pushed onto?)
-    network_root = Path(config['network_dataset_path']['network_root']).resolve()
+    # network_root = Path(config['network_dataset_path']['network_root']).resolve()
 
-    return local_root, network_root
+    return local_root #,  network_root
 
 
 # creates new folder-directories  # (old: _ensure_dir() )

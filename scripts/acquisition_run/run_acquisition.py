@@ -19,15 +19,14 @@
 # python .\scripts\run_acquisition.py  --record --session session_2026-02-12 --show-plots --open-pdf
 
 # """
-
+import shutil
+import json
+import os
 import argparse
 from pathlib import Path
-import matplotlib
+
 from datetime import datetime
 from zoneinfo import ZoneInfo
-
-# Verhindert externe Fenster in allen Fällen
-matplotlib.use("Agg", force=True)
 
 
 # ---------------------------
@@ -77,6 +76,18 @@ from src.foosball_skill_sequencing.v2_dataset_acquisition.recording_setup.raw_ch
 # ---------------------------
 from src.foosball_skill_sequencing.v2_meta_templates.metadata_writers.raw_meta import write_raw_run_metadata
 
+# ---------------------------
+# -- In-session-QC
+# ---------------------------
+from src.foosball_skill_sequencing.v2_in_session_qc import (
+    log_rod_start_state,
+    run_in_session_qc,
+    should_run_in_session_qc,
+)
+
+from src.foosball_skill_sequencing.v2_in_session_qc.qc_utils import (
+    verify_raw_chunks,
+)
 
 
 DATASET_ID = "foosball_skill_dataset"
@@ -131,7 +142,7 @@ def main() -> int:
         ap.error("--session and --new-session cannot be used together.")  # TODO
 
     # loading local and network paths for the recording or reading
-    local_root, network_root = load_data_root_paths(Path(args.paths))
+    local_root = load_data_root_paths(Path(args.paths))  # network_root
     data_root = Path(local_root).resolve()
 
     # show = bool(args.show_plots)
@@ -173,6 +184,83 @@ def main() -> int:
             new_skill=bool(args.new_skill),
             explicit_skill_id=args.skill_id,
         )
+
+        # =========================================================================
+        # Mark previous skill as closed and ready for safe backup
+        # =========================================================================
+
+        if (
+                args.new_skill
+                and created_new_skill
+        ):
+            new_skill_index = int(
+                skill_id.split("_")[1]
+            )
+
+            if new_skill_index > 1:
+                previous_skill_id = (
+                    f"skill_{new_skill_index - 1:03d}"
+                )
+
+                transfer_ready_dir = (
+                        data_root
+                        / "demonstration"
+                        / session_id
+                        / ".transfer_ready"
+                )
+
+                transfer_ready_dir.mkdir(
+                    parents=True,
+                    exist_ok=True,
+                )
+
+                marker_path = (
+                        transfer_ready_dir
+                        / f"{previous_skill_id}.ready"
+                )
+
+                marker_data = {
+                    "session_id": session_id,
+                    "skill_id": previous_skill_id,
+                    "closed_at": (
+                        datetime.now()
+                        .astimezone()
+                        .isoformat(
+                            timespec="seconds"
+                        )
+                    ),
+                }
+
+                temp_marker = (
+                    marker_path.with_suffix(
+                        ".ready.tmp"
+                    )
+                )
+
+                with temp_marker.open(
+                        "w",
+                        encoding="utf-8",
+                ) as file:
+                    json.dump(
+                        marker_data,
+                        file,
+                        indent=2,
+                    )
+
+                    file.flush()
+                    os.fsync(
+                        file.fileno()
+                    )
+
+                os.replace(
+                    temp_marker,
+                    marker_path,
+                )
+
+                print(
+                    "[TRANSFER] Previous skill marked ready: "
+                    f"{previous_skill_id}"
+                )
 
         skill_logging_path = (
                 session_layout.in_session_logging_dir
@@ -337,56 +425,223 @@ def main() -> int:
 
         print()
         print("[ACQ] camera acquisition finished")
-        # print(
-        #     f"  frames_buffered="
-        #     f"{stats.frames_buffered}"
-        # )
-        # print(
-        #     f"  shape_hw="
-        #     f"{stats.shape_hw}"
-        # )
 
         # =========================================================================
-        # 6. Temporary in-session QC
+        # 6. Persist RAW before QC
         # =========================================================================
 
-        # The QC must operate on the in-memory acquisition BEFORE the
-        # final RAW storage location is selected.
+        session_dir = (
+            session_layout
+            .in_session_logging_dir
+            .parent
+        )
+
+        pre_validation_run_dir = (
+                session_dir
+                / ".pre_validation"
+                / skill_id
+                / run_id
+        )
+
+        pre_validation_raw_chunks_dir = (
+                pre_validation_run_dir
+                / "raw_chunks"
+        )
+
+        pre_validation_frames_csv = (
+                pre_validation_run_dir
+                / run_layout.raw.frames_csv.name
+        )
+
+        if pre_validation_run_dir.exists():
+            raise FileExistsError(
+                "Pre-validation run already exists: "
+                f"{pre_validation_run_dir}"
+            )
+
+        ensure_directory(
+            pre_validation_raw_chunks_dir
+        )
+
+        write_raw_acquisition(
+            raw_chunks_dir=(
+                pre_validation_raw_chunks_dir
+            ),
+
+            frames_csv=(
+                pre_validation_frames_csv
+            ),
+
+            buffer=buffer,
+
+            chunk_size=(
+                acq_cfg.chunk_size
+            ),
+        )
+
+        # =========================================================================
+        # 7. Verify written RAW
+        # =========================================================================
+
+        raw_integrity = verify_raw_chunks(
+            pre_validation_raw_chunks_dir
+        )
+
+        print()
+        print("[RAW] stored and verified")
+
+        print(
+            f"  chunks="
+            f"{raw_integrity['chunk_count']}"
+        )
+
+        print(
+            f"  frames="
+            f"{raw_integrity['frame_count']}"
+        )
+
+        # =========================================================================
+        # 8. Rod start-state logging
         #
-        # The QC output belongs temporarily to:
-        #
-        #   run_layout.derived.qc_dir
-        #
-        # If the run is valid:
-        #   -> temporary QC is deleted.
-        #
-        # If the run is invalid:
-        #   -> QC is moved into the invalid RAW run directory.
-        #
-        #
-        # -------------------------------------------------------------------------
-        # TODO: CONNECT NEW BUFFER-BASED IN-SESSION QC HERE
-        # -------------------------------------------------------------------------
-        #
-        # Example target structure:
-        #
-        # ensure_directory(
-        #     run_layout.derived.qc_dir
-        # )
-        #
-        # qc_result = run_in_session_qc(
-        #     buffer=buffer,
-        #     output_dir=run_layout.derived.qc_dir,
-        # )
-        #
-        # -------------------------------------------------------------------------
+        # Executed for EVERY run, independently of the full in-session QC schedule.
+        # =========================================================================
+
+        try:
+
+            log_rod_start_state(
+                repo_root=repo_root,
+
+                raw_chunks_dir=(
+                    pre_validation_raw_chunks_dir
+                ),
+
+                in_session_logging_dir=(
+                    session_layout
+                    .in_session_logging_dir
+                ),
+
+                skill_id=skill_id,
+
+                run_id=run_id,
+            )
+
+
+        except Exception as exc:
+
+            # RAW is already safely stored.
+            # Missing start-state values must not destroy the acquisition.
+
+            print()
+            print(
+                "[ROD START STATE] ERROR"
+            )
+
+            print(
+                f"  {type(exc).__name__}: "
+                f"{exc}"
+            )
+
+        # =========================================================================
+        # 8. Automated in-session QC
+        # =========================================================================
 
         qc_result = None
 
+        if should_run_in_session_qc(
+                run_index
+        ):
+
+            print()
+            print(
+                f"[QC] automatic QC "
+                f"for skill run {run_index}"
+            )
+
+            try:
+
+                qc_result = run_in_session_qc(
+                    repo_root=repo_root,
+
+                    raw_chunks_dir=(
+                        pre_validation_raw_chunks_dir
+                    ),
+
+                    frames_csv=(
+                        pre_validation_frames_csv
+                    ),
+
+                    output_dir=(
+                        run_layout
+                        .derived
+                        .qc_dir
+                    ),
+
+                    in_session_logging_dir=(
+                        session_layout
+                        .in_session_logging_dir
+                    ),
+
+                    skill_id=
+                    skill_id,
+
+                    run_id=
+                    run_id,
+
+                    run_index=
+                    run_index,
+
+                    fps=float(
+                        acq_cfg.fps
+                    ),
+
+                    device=
+                    "cuda:0",
+
+                    show_rod_plots=
+                    True,
+                )
+
+
+            except Exception as exc:
+
+                # RAW is already safely stored.
+                # A failed QC must not destroy the acquisition.
+
+                print()
+                print(
+                    "[QC] ERROR"
+                )
+
+                print(
+                    f"  {type(exc).__name__}: "
+                    f"{exc}"
+                )
+
+                qc_result = {
+                    "performed":
+                        True,
+
+                    "status":
+                        "error",
+
+                    "error":
+                        (
+                            f"{type(exc).__name__}: "
+                            f"{exc}"
+                        ),
+                }
+
+
+        else:
+
+            print()
+            print(
+                f"[QC] skipped for "
+                f"skill run {run_index}"
+            )
+
         # =========================================================================
-        # 8. Manual run validation
-        #
-        # The QC result is displayed by ask_run_validation() if available.
+        # 9. Manual validation
         # =========================================================================
 
         validation = ask_run_validation(
@@ -395,14 +650,10 @@ def main() -> int:
         )
 
         # =========================================================================
-        # 9. Select final storage location
+        # 10. Select final RAW location
         # =========================================================================
 
         if validation.valid:
-
-            # ---------------------------------------------------------------------
-            # Valid run
-            # ---------------------------------------------------------------------
 
             target_run_dir = (
                 run_layout.raw.run_dir
@@ -429,10 +680,6 @@ def main() -> int:
 
         else:
 
-            # ---------------------------------------------------------------------
-            # Invalid run
-            # ---------------------------------------------------------------------
-
             target_run_dir = (
                 invalid_layout.run_dir
             )
@@ -450,36 +697,207 @@ def main() -> int:
             )
 
         # =========================================================================
-        # 10. Create ONLY the selected final RAW destination
+        # 11. Move already written run to final location
         # =========================================================================
+
+        if target_run_dir.exists():
+            raise FileExistsError(
+                "Final run destination "
+                "already exists: "
+                f"{target_run_dir}"
+            )
 
         ensure_directory(
-            target_run_dir
+            target_run_dir.parent
         )
 
-        ensure_directory(
-            target_raw_chunks_dir
+        shutil.move(
+            str(
+                pre_validation_run_dir
+            ),
+
+            str(
+                target_run_dir
+            ),
         )
 
         # =========================================================================
-        # 11. Persist RAW acquisition
+        # 12. Clean empty staging folders
         # =========================================================================
 
-        write_raw_acquisition(
-            raw_chunks_dir=(
-                target_raw_chunks_dir
-            ),
-
-            frames_csv=(
-                target_frames_csv
-            ),
-
-            buffer=buffer,
-
-            chunk_size=(
-                acq_cfg.chunk_size
-            ),
+        pre_skill_dir = (
+                session_dir
+                / ".pre_validation"
+                / skill_id
         )
+
+        pre_root_dir = (
+                session_dir
+                / ".pre_validation"
+        )
+
+        if (
+                pre_skill_dir.exists()
+                and not any(
+            pre_skill_dir.iterdir()
+        )
+        ):
+            pre_skill_dir.rmdir()
+
+        if (
+                pre_root_dir.exists()
+                and not any(
+            pre_root_dir.iterdir()
+        )
+        ):
+            pre_root_dir.rmdir()
+
+
+
+
+        # print(
+        #     f"  frames_buffered="
+        #     f"{stats.frames_buffered}"
+        # )
+        # print(
+        #     f"  shape_hw="
+        #     f"{stats.shape_hw}"
+        # )
+        #
+        # # =========================================================================
+        # # 6. Temporary in-session QC
+        # # =========================================================================
+        #
+        # # The QC must operate on the in-memory acquisition BEFORE the
+        # # final RAW storage location is selected.
+        # #
+        # # The QC output belongs temporarily to:
+        # #
+        # #   run_layout.derived.qc_dir
+        # #
+        # # If the run is valid:
+        # #   -> temporary QC is deleted.
+        # #
+        # # If the run is invalid:
+        # #   -> QC is moved into the invalid RAW run directory.
+        # #
+        # #
+        # # -------------------------------------------------------------------------
+        # # TODO: CONNECT NEW BUFFER-BASED IN-SESSION QC HERE
+        # # -------------------------------------------------------------------------
+        # #
+        # # Example target structure:
+        # #
+        # # ensure_directory(
+        # #     run_layout.derived.qc_dir
+        # # )
+        # #
+        # # qc_result = run_in_session_qc(
+        # #     buffer=buffer,
+        # #     output_dir=run_layout.derived.qc_dir,
+        # # )
+        # #
+        # # -------------------------------------------------------------------------
+        #
+        # # qc_result = None
+        #
+        # # =========================================================================
+        # # 8. Manual run validation
+        # #
+        # # The QC result is displayed by ask_run_validation() if available.
+        # # =========================================================================
+        #
+        # validation = ask_run_validation(
+        #     run_id=run_id,
+        #     qc_result=qc_result,
+        # )
+        #
+        # # =========================================================================
+        # # 9. Select final storage location
+        # # =========================================================================
+        #
+        # if validation.valid:
+        #
+        #     # ---------------------------------------------------------------------
+        #     # Valid run
+        #     # ---------------------------------------------------------------------
+        #
+        #     target_run_dir = (
+        #         run_layout.raw.run_dir
+        #     )
+        #
+        #     target_raw_chunks_dir = (
+        #         run_layout
+        #         .raw
+        #         .raw_chunks_dir
+        #     )
+        #
+        #     target_frames_csv = (
+        #         run_layout
+        #         .raw
+        #         .frames_csv
+        #     )
+        #
+        #     target_metadata_json = (
+        #         run_layout
+        #         .metadata
+        #         .run_json
+        #     )
+        #
+        #
+        # else:
+        #
+        #     # ---------------------------------------------------------------------
+        #     # Invalid run
+        #     # ---------------------------------------------------------------------
+        #
+        #     target_run_dir = (
+        #         invalid_layout.run_dir
+        #     )
+        #
+        #     target_raw_chunks_dir = (
+        #         invalid_layout.raw_chunks_dir
+        #     )
+        #
+        #     target_frames_csv = (
+        #         invalid_layout.frames_csv
+        #     )
+        #
+        #     target_metadata_json = (
+        #         invalid_layout.run_json
+        #     )
+        #
+        # # =========================================================================
+        # # 10. Create ONLY the selected final RAW destination
+        # # =========================================================================
+        #
+        # ensure_directory(
+        #     target_run_dir
+        # )
+        #
+        # ensure_directory(
+        #     target_raw_chunks_dir
+        # )
+        #
+        # # =========================================================================
+        # # 11. Persist RAW acquisition
+        # # =========================================================================
+        #
+        # write_raw_acquisition(
+        #     raw_chunks_dir=(
+        #         target_raw_chunks_dir
+        #     ),
+        #
+        #     frames_csv=(
+        #         target_frames_csv
+        #     ),
+        #
+        #     buffer=buffer,
+        #
+        #     chunk_size=(
+        #         acq_cfg.chunk_size
+        #     ),
+        # )
 
         # =========================================================================
         # 12. RAW metadata
