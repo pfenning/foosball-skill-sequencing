@@ -1,52 +1,54 @@
 """
-Safe parallel transfer daemon for completed foosball skills.
+Safe transfer daemon for completed foosball skills.
 
-Safety principle
-----------------
-A completed skill is NEVER moved directly.
+Transfer modes
+--------------
+USE_HDD_2 = False:
 
-Instead:
+    SSD
+     |
+     | read once + SHA-256
+     v
+    HDD 1
+     |
+     | independent SHA-256 read-back
+     v
+    VERIFIED
+     |
+     | final SSD verification
+     v
+    delete heavy completed-skill data from SSD
 
-    SSD source
-        |
-        | ONE source read
-        | + SHA-256 calculation
-        |
-        +--------------------+
-        |                    |
-        v                    v
-      HDD 1                HDD 2
-    .partial              .partial
-        |                    |
-        | independent         | independent
-        | SHA-256 read-back   | SHA-256 read-back
-        |                    |
-        +---------+----------+
-                  |
-                  v
-          BOTH VERIFIED
-                  |
-                  v
-       final SSD verification
-                  |
-                  v
-       delete completed skill
-           data from SSD
 
-Important
----------
-The SSD source is deleted ONLY if:
+USE_HDD_2 = True:
 
-    1. HDD 1 is complete and bit-identical.
-    2. HDD 2 is complete and bit-identical.
-    3. The SSD source still matches the original manifest
-       immediately before deletion.
+              +--> HDD 1 --> SHA-256 read-back
+              |
+    SSD ------+
+              |
+              +--> HDD 2 --> SHA-256 read-back
 
-If ANY step fails:
-    - transfer aborts
-    - SSD data remains untouched
+              both verified
+                    |
+                    v
+            final SSD verification
+                    |
+                    v
+            delete heavy data
 
-Skill logging files remain on the SSD.
+
+CRITICAL SAFETY RULE
+--------------------
+SSD skill data is NEVER deleted unless:
+
+    1. Every enabled HDD copy has been successfully written.
+    2. Every enabled HDD copy has been independently SHA-256 verified.
+    3. The SSD source is independently SHA-256 verified again immediately
+       before deletion.
+
+Any exception before deletion leaves the SSD skill data untouched.
+
+Skill logging files and .run_counter.json remain on SSD.
 
 The daemon reacts only to explicit marker files:
 
@@ -72,9 +74,24 @@ from typing import Any
 import yaml
 
 
+# =============================================================================
+# Transfer configuration
+# =============================================================================
+
 HASH_ALGORITHM = "sha256"
 
-# Large sequential files benefit from a larger buffer.
+# ---------------------------------------------------------------------------
+# TODAY:
+# Only HDD 1 is used.
+#
+# Later:
+# Change ONLY this line to True if HDD 2 should also be used.
+# ---------------------------------------------------------------------------
+
+# USE_HDD_2 = False
+USE_HDD_2 = True
+
+# 32 MiB buffer for large sequential RAW files.
 COPY_BUFFER_SIZE = (
     32
     * 1024
@@ -88,6 +105,7 @@ COPY_BUFFER_SIZE = (
 
 
 def now_iso() -> str:
+
     return (
         datetime.now()
         .astimezone()
@@ -105,7 +123,7 @@ def atomic_write_json(
     Write JSON atomically.
 
     The final file only appears after the temporary
-    file has been written and flushed successfully.
+    file has been fully written and flushed.
     """
 
     path.parent.mkdir(
@@ -113,11 +131,9 @@ def atomic_write_json(
         exist_ok=True,
     )
 
-    temp_path = (
-        path.with_name(
-            path.name
-            + ".tmp"
-        )
+    temp_path = path.with_name(
+        path.name
+        + ".tmp"
     )
 
     with temp_path.open(
@@ -162,13 +178,11 @@ def sha256_file(
     path: Path,
 ) -> str:
     """
-    Calculate SHA-256 without loading
-    the complete file into RAM.
+    Calculate SHA-256 without loading the entire
+    file into RAM.
     """
 
-    digest = (
-        hashlib.sha256()
-    )
+    digest = hashlib.sha256()
 
     with path.open(
         "rb"
@@ -187,9 +201,7 @@ def sha256_file(
                 block
             )
 
-    return (
-        digest.hexdigest()
-    )
+    return digest.hexdigest()
 
 
 def _write_block(
@@ -207,6 +219,7 @@ def _write_block(
     if written != len(
         block
     ):
+
         raise IOError(
             "Incomplete block write."
         )
@@ -220,7 +233,7 @@ def _flush_and_sync(
     file_obj,
 ) -> None:
     """
-    Flush Python and OS buffers.
+    Flush Python and operating-system buffers.
     """
 
     file_obj.flush()
@@ -244,31 +257,32 @@ def load_transfer_config(
         encoding="utf-8",
     ) as file:
 
-        config = (
-            yaml.safe_load(
-                file
-            )
+        config = yaml.safe_load(
+            file
         )
 
-    transfer = (
-        config.get(
-            "transfer"
-        )
+    transfer = config.get(
+        "transfer"
     )
 
     if not isinstance(
         transfer,
         dict,
     ):
+
         raise KeyError(
             "Missing 'transfer:' block "
             "in paths_local.yaml."
         )
 
+    # -------------------------------------------------------------------------
+    # HDD 1 is always required.
+    # HDD 2 is required only if USE_HDD_2 == True.
+    # -------------------------------------------------------------------------
+
     required = (
         "source_root",
         "hdd_root_1",
-        "hdd_root_2",
     )
 
     for key in required:
@@ -276,6 +290,7 @@ def load_transfer_config(
         if not transfer.get(
             key
         ):
+
             raise KeyError(
                 f"Missing transfer.{key} "
                 "in paths config."
@@ -293,13 +308,93 @@ def load_transfer_config(
         ]
     )
 
-    hdd_root_2 = Path(
-        transfer[
-            "hdd_root_2"
-        ]
+    hdd_root_2_value = transfer.get(
+        "hdd_root_2"
     )
 
-    result = {
+    hdd_root_2: Path | None = None
+
+    if hdd_root_2_value:
+
+        hdd_root_2 = Path(
+            hdd_root_2_value
+        )
+
+    if (
+        USE_HDD_2
+        and hdd_root_2 is None
+    ):
+
+        raise KeyError(
+            "USE_HDD_2=True, but "
+            "transfer.hdd_root_2 is missing."
+        )
+
+    # -------------------------------------------------------------------------
+    # Prevent catastrophic path mistakes.
+    # -------------------------------------------------------------------------
+
+    source_absolute = str(
+        source_root.absolute()
+    ).lower()
+
+    hdd_1_absolute = str(
+        hdd_root_1.absolute()
+    ).lower()
+
+    if (
+        source_absolute
+        == hdd_1_absolute
+    ):
+
+        raise ValueError(
+            "Source and HDD 1 must be "
+            "different locations."
+        )
+
+    if (
+        USE_HDD_2
+        and hdd_root_2 is not None
+    ):
+
+        hdd_2_absolute = str(
+            hdd_root_2.absolute()
+        ).lower()
+
+        if (
+            source_absolute
+            == hdd_2_absolute
+        ):
+
+            raise ValueError(
+                "Source and HDD 2 must be "
+                "different locations."
+            )
+
+        if (
+            hdd_1_absolute
+            == hdd_2_absolute
+        ):
+
+            raise ValueError(
+                "HDD 1 and HDD 2 must be "
+                "different locations."
+            )
+
+        # On Windows, require two different drives.
+        if (
+            hdd_root_1.drive
+            and hdd_root_2.drive
+            and hdd_root_1.drive.lower()
+            == hdd_root_2.drive.lower()
+        ):
+
+            raise ValueError(
+                "HDD 1 and HDD 2 use the same "
+                "drive letter."
+            )
+
+    return {
         "source_root":
             source_root,
 
@@ -317,44 +412,6 @@ def load_transfer_config(
                 )
             ),
     }
-
-    roots = [
-        str(
-            root.absolute()
-        ).lower()
-
-        for root in (
-            source_root,
-            hdd_root_1,
-            hdd_root_2,
-        )
-    ]
-
-    if len(
-        set(
-            roots
-        )
-    ) != 3:
-        raise ValueError(
-            "Source, HDD 1 and HDD 2 "
-            "must be different locations."
-        )
-
-    # On Windows, require different drive letters
-    # for the two HDD targets.
-    if (
-        hdd_root_1.drive
-        and hdd_root_2.drive
-        and hdd_root_1.drive.lower()
-        == hdd_root_2.drive.lower()
-    ):
-        raise ValueError(
-            "HDD 1 and HDD 2 use the same "
-            "drive letter. Two physically separate "
-            "backup drives are required."
-        )
-
-    return result
 
 
 # =============================================================================
@@ -392,22 +449,18 @@ def configure_logging(
         "%(message)s"
     )
 
-    console_handler = (
-        logging.StreamHandler(
-            sys.stdout
-        )
+    console_handler = logging.StreamHandler(
+        sys.stdout
     )
 
     console_handler.setFormatter(
         formatter
     )
 
-    file_handler = (
-        logging.FileHandler(
-            state_dir
-            / "transfer_daemon.log",
-            encoding="utf-8",
-        )
+    file_handler = logging.FileHandler(
+        state_dir
+        / "transfer_daemon.log",
+        encoding="utf-8",
     )
 
     file_handler.setFormatter(
@@ -426,7 +479,7 @@ def configure_logging(
 
 
 # =============================================================================
-# Transfer marker
+# Transfer markers
 # =============================================================================
 
 
@@ -440,6 +493,7 @@ def find_ready_markers(
     )
 
     if not demonstration_root.exists():
+
         return []
 
     return sorted(
@@ -486,16 +540,15 @@ def find_skill_directories(
     list[Path],
 ]:
     """
-    Find all heavy directories belonging
-    to one completed skill.
+    Find all heavy directories belonging to
+    one completed skill.
 
     Includes:
         - valid demonstration runs
         - invalid demonstration runs
         - derived data
 
-    These directories may be deleted from SSD
-    after BOTH HDD copies were verified.
+    These directories may later be deleted from SSD.
     """
 
     demonstration_session = (
@@ -554,18 +607,16 @@ def find_skill_directories(
 
     if derived_root.exists():
 
-        for candidate in (
-            derived_root.rglob(
-                skill_id
-            )
+        for candidate in derived_root.rglob(
+            skill_id
         ):
 
             if not candidate.is_dir():
+
                 continue
 
-            if session_id not in (
-                candidate.parts
-            ):
+            if session_id not in candidate.parts:
+
                 continue
 
             derived_dirs.append(
@@ -595,7 +646,7 @@ def find_skill_logging_files(
 ) -> list[Path]:
     """
     Skill logging files are backed up,
-    but intentionally remain on SSD.
+    but NEVER deleted from SSD.
     """
 
     logging_dir = (
@@ -606,6 +657,7 @@ def find_skill_logging_files(
     )
 
     if not logging_dir.exists():
+
         return []
 
     return sorted(
@@ -626,8 +678,8 @@ def assert_no_prevalidation_data(
     skill_id: str,
 ) -> None:
     """
-    Refuse to transfer a skill if unfinished
-    pre-validation data still exists.
+    Safety stop if unfinished acquisition data
+    still exists.
     """
 
     candidate = (
@@ -646,6 +698,7 @@ def assert_no_prevalidation_data(
             )
         )
     ):
+
         raise RuntimeError(
             "Unfinished .pre_validation data "
             "exists for "
@@ -663,10 +716,10 @@ def collect_skill_files(
     list[Path],
 ]:
     """
-    Return:
+    Returns:
         1. all files that must be backed up
         2. heavy directories that may later
-           be deleted from SSD
+           be deleted
     """
 
     (
@@ -682,9 +735,7 @@ def collect_skill_files(
         Path
     ] = []
 
-    for directory in (
-        deletable_dirs
-    ):
+    for directory in deletable_dirs:
 
         files.extend(
             path
@@ -697,8 +748,8 @@ def collect_skill_files(
             if path.is_file()
         )
 
-    # Skill logging is backed up
-    # but remains on SSD.
+    # Skill logging must also be backed up,
+    # but remains permanently on SSD.
     files.extend(
         find_skill_logging_files(
             source_root,
@@ -788,11 +839,11 @@ def update_raw_metadata_from_entries(
     ],
 ) -> None:
     """
-    Add SHA-256 information to existing
-    *_raw.meta.json using hashes that were
-    already calculated DURING the HDD transfer.
+    Add SHA-256 integrity information to
+    *_raw.meta.json.
 
-    No RAW chunk is read again here.
+    The hashes are reused from the transfer stream.
+    RAW chunks are NOT read again here.
     """
 
     metadata = load_json(
@@ -801,10 +852,8 @@ def update_raw_metadata_from_entries(
 
     integrity_entries = []
 
-    raw_files = (
-        raw_files_for_metadata(
-            raw_meta_path
-        )
+    raw_files = raw_files_for_metadata(
+        raw_meta_path
     )
 
     for raw_file in raw_files:
@@ -817,10 +866,8 @@ def update_raw_metadata_from_entries(
             .as_posix()
         )
 
-        transfer_entry = (
-            entry_map.get(
-                relative_to_dataset
-            )
+        transfer_entry = entry_map.get(
+            relative_to_dataset
         )
 
         if transfer_entry is None:
@@ -948,7 +995,7 @@ def save_state(
 
 
 # =============================================================================
-# Parallel two-HDD copy
+# Finalize verified target
 # =============================================================================
 
 
@@ -962,9 +1009,9 @@ def _finalize_verified_temp(
     logger: logging.Logger,
 ) -> None:
     """
-    Give a verified .partial file its final name.
+    Give a VERIFIED .partial file its final name.
 
-    Existing target files are NEVER silently destroyed.
+    Existing target data is NEVER silently overwritten.
     """
 
     if destination.exists():
@@ -976,10 +1023,8 @@ def _finalize_verified_temp(
             == expected_size
         ):
 
-            existing_hash = (
-                sha256_file(
-                    destination
-                )
+            existing_hash = sha256_file(
+                destination
             )
 
             existing_identical = (
@@ -1043,6 +1088,248 @@ def _finalize_verified_temp(
     )
 
 
+# =============================================================================
+# Single-HDD fast copy
+# =============================================================================
+
+
+def copy_source_to_one_target_and_hash(
+    *,
+    source: Path,
+    destination: Path,
+    logger: logging.Logger,
+) -> dict[str, Any]:
+    """
+    SINGLE-HDD MODE.
+
+    SSD source is read exactly once while:
+        - calculating SHA-256
+        - writing the file to HDD 1
+
+    Afterwards HDD 1 is independently read back
+    and SHA-256 verified.
+
+    SSD source is NEVER deleted here.
+    """
+
+    if not source.is_file():
+
+        raise FileNotFoundError(
+            f"Source file does not exist: "
+            f"{source}"
+        )
+
+    destination.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    temp_path = destination.with_name(
+        destination.name
+        + ".partial"
+    )
+
+    # Old incomplete transfer files are not trusted.
+    if temp_path.exists():
+
+        temp_path.unlink()
+
+    source_stat_before = (
+        source.stat()
+    )
+
+    expected_size = int(
+        source_stat_before.st_size
+    )
+
+    source_digest = hashlib.sha256()
+
+    bytes_written = 0
+
+    logger.info(
+        "SINGLE COPY+HASH: %s",
+        source,
+    )
+
+    logger.info(
+        "  -> HDD 1: %s",
+        destination,
+    )
+
+    # -------------------------------------------------------------------------
+    # ONE SSD READ
+    # -------------------------------------------------------------------------
+
+    with (
+        source.open(
+            "rb"
+        ) as src,
+
+        temp_path.open(
+            "wb"
+        ) as dst,
+    ):
+
+        while True:
+
+            block = src.read(
+                COPY_BUFFER_SIZE
+            )
+
+            if not block:
+
+                break
+
+            # Hash exactly the bytes obtained
+            # from the SSD read.
+            source_digest.update(
+                block
+            )
+
+            written = dst.write(
+                block
+            )
+
+            if written != len(
+                block
+            ):
+
+                raise IOError(
+                    "Incomplete HDD write: "
+                    f"{temp_path}"
+                )
+
+            bytes_written += written
+
+        dst.flush()
+
+        os.fsync(
+            dst.fileno()
+        )
+
+    # -------------------------------------------------------------------------
+    # Check source stability
+    # -------------------------------------------------------------------------
+
+    source_stat_after = (
+        source.stat()
+    )
+
+    if (
+        source_stat_before.st_size
+        != source_stat_after.st_size
+        or
+        source_stat_before.st_mtime_ns
+        != source_stat_after.st_mtime_ns
+    ):
+
+        raise RuntimeError(
+            "SOURCE CHANGED DURING TRANSFER. "
+            "SSD SOURCE RETAINED: "
+            f"{source}"
+        )
+
+    # -------------------------------------------------------------------------
+    # Size verification
+    # -------------------------------------------------------------------------
+
+    if (
+        bytes_written
+        != expected_size
+    ):
+
+        raise RuntimeError(
+            "Copied byte count differs "
+            "from source size."
+        )
+
+    if (
+        temp_path.stat().st_size
+        != expected_size
+    ):
+
+        raise RuntimeError(
+            "HDD 1 size mismatch: "
+            f"{temp_path}"
+        )
+
+    source_sha256 = (
+        source_digest.hexdigest()
+    )
+
+    # -------------------------------------------------------------------------
+    # Independent HDD read-back
+    # -------------------------------------------------------------------------
+
+    logger.info(
+        "HDD 1 SHA-256 "
+        "read-back verification..."
+    )
+
+    hdd_sha256 = sha256_file(
+        temp_path
+    )
+
+    if (
+        hdd_sha256
+        != source_sha256
+    ):
+
+        raise RuntimeError(
+            "HDD 1 SHA-256 mismatch. "
+            "SSD SOURCE RETAINED. "
+            f"File: {temp_path}"
+        )
+
+    # -------------------------------------------------------------------------
+    # Finalize ONLY verified file
+    # -------------------------------------------------------------------------
+
+    _finalize_verified_temp(
+        source=
+            source,
+
+        temp_path=
+            temp_path,
+
+        destination=
+            destination,
+
+        expected_sha256=
+            source_sha256,
+
+        expected_size=
+            expected_size,
+
+        logger=
+            logger,
+    )
+
+    logger.info(
+        "SINGLE HDD VERIFIED: %s",
+        source.name,
+    )
+
+    return {
+        "size_bytes":
+            expected_size,
+
+        "sha256":
+            source_sha256,
+
+        "hdd_1_verified":
+            True,
+
+        "hdd_2_verified":
+            False,
+    }
+
+
+# =============================================================================
+# Dual-HDD fast copy
+# =============================================================================
+
+
 def copy_source_to_two_targets_and_hash(
     *,
     source: Path,
@@ -1051,18 +1338,16 @@ def copy_source_to_two_targets_and_hash(
     logger: logging.Logger,
 ) -> dict[str, Any]:
     """
-    Read the SSD source exactly ONCE while:
+    DUAL-HDD MODE.
 
+    SSD source is read exactly once while:
         - calculating SHA-256
-        - writing the same blocks to HDD 1
-        - writing the same blocks to HDD 2
+        - writing each block concurrently to HDD 1 and HDD 2
 
-    HDD writes happen concurrently.
+    Both HDDs are then independently read back
+    and SHA-256 verified in parallel.
 
-    Afterwards both HDD copies are read back
-    concurrently and independently SHA-256 checked.
-
-    Nothing is deleted from SSD here.
+    SSD source is NEVER deleted here.
     """
 
     if not source.is_file():
@@ -1082,22 +1367,16 @@ def copy_source_to_two_targets_and_hash(
         exist_ok=True,
     )
 
-    temp_1 = (
-        destination_1.with_name(
-            destination_1.name
-            + ".partial"
-        )
+    temp_1 = destination_1.with_name(
+        destination_1.name
+        + ".partial"
     )
 
-    temp_2 = (
-        destination_2.with_name(
-            destination_2.name
-            + ".partial"
-        )
+    temp_2 = destination_2.with_name(
+        destination_2.name
+        + ".partial"
     )
 
-    # Old .partial files have never been
-    # fully verified and are therefore discarded.
     if temp_1.exists():
 
         temp_1.unlink()
@@ -1114,9 +1393,7 @@ def copy_source_to_two_targets_and_hash(
         source_stat_before.st_size
     )
 
-    source_digest = (
-        hashlib.sha256()
-    )
+    source_digest = hashlib.sha256()
 
     bytes_written_1 = 0
     bytes_written_2 = 0
@@ -1136,9 +1413,9 @@ def copy_source_to_two_targets_and_hash(
         destination_2,
     )
 
-    # =========================================================================
+    # -------------------------------------------------------------------------
     # ONE SSD READ
-    # =========================================================================
+    # -------------------------------------------------------------------------
 
     with (
         source.open(
@@ -1165,28 +1442,23 @@ def copy_source_to_two_targets_and_hash(
             )
 
             if not block:
+
                 break
 
-            # Hash exactly the bytes
-            # that came from the SSD.
             source_digest.update(
                 block
             )
 
-            future_1 = (
-                executor.submit(
-                    _write_block,
-                    dst_1,
-                    block,
-                )
+            future_1 = executor.submit(
+                _write_block,
+                dst_1,
+                block,
             )
 
-            future_2 = (
-                executor.submit(
-                    _write_block,
-                    dst_2,
-                    block,
-                )
+            future_2 = executor.submit(
+                _write_block,
+                dst_2,
+                block,
             )
 
             bytes_written_1 += (
@@ -1197,8 +1469,6 @@ def copy_source_to_two_targets_and_hash(
                 future_2.result()
             )
 
-        # Persist both target files
-        # concurrently.
         sync_1 = executor.submit(
             _flush_and_sync,
             dst_1,
@@ -1212,9 +1482,9 @@ def copy_source_to_two_targets_and_hash(
         sync_1.result()
         sync_2.result()
 
-    # =========================================================================
-    # Source stability check
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # Source stability
+    # -------------------------------------------------------------------------
 
     source_stat_after = (
         source.stat()
@@ -1227,20 +1497,22 @@ def copy_source_to_two_targets_and_hash(
         source_stat_before.st_mtime_ns
         != source_stat_after.st_mtime_ns
     ):
+
         raise RuntimeError(
             "SOURCE CHANGED DURING TRANSFER. "
-            "SSD source retained: "
+            "SSD SOURCE RETAINED: "
             f"{source}"
         )
 
-    # =========================================================================
-    # Size verification
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # Size checks
+    # -------------------------------------------------------------------------
 
     if (
         bytes_written_1
         != expected_size
     ):
+
         raise RuntimeError(
             "HDD 1 copied byte count "
             "does not match source."
@@ -1250,6 +1522,7 @@ def copy_source_to_two_targets_and_hash(
         bytes_written_2
         != expected_size
     ):
+
         raise RuntimeError(
             "HDD 2 copied byte count "
             "does not match source."
@@ -1259,6 +1532,7 @@ def copy_source_to_two_targets_and_hash(
         temp_1.stat().st_size
         != expected_size
     ):
+
         raise RuntimeError(
             f"HDD 1 size mismatch: "
             f"{temp_1}"
@@ -1268,6 +1542,7 @@ def copy_source_to_two_targets_and_hash(
         temp_2.stat().st_size
         != expected_size
     ):
+
         raise RuntimeError(
             f"HDD 2 size mismatch: "
             f"{temp_2}"
@@ -1277,9 +1552,9 @@ def copy_source_to_two_targets_and_hash(
         source_digest.hexdigest()
     )
 
-    # =========================================================================
-    # Parallel independent HDD read-back verification
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # Parallel independent HDD read-back
+    # -------------------------------------------------------------------------
 
     logger.info(
         "Parallel HDD SHA-256 "
@@ -1290,18 +1565,14 @@ def copy_source_to_two_targets_and_hash(
         max_workers=2
     ) as executor:
 
-        hash_future_1 = (
-            executor.submit(
-                sha256_file,
-                temp_1,
-            )
+        hash_future_1 = executor.submit(
+            sha256_file,
+            temp_1,
         )
 
-        hash_future_2 = (
-            executor.submit(
-                sha256_file,
-                temp_2,
-            )
+        hash_future_2 = executor.submit(
+            sha256_file,
+            temp_2,
         )
 
         hdd_1_sha256 = (
@@ -1316,6 +1587,7 @@ def copy_source_to_two_targets_and_hash(
         hdd_1_sha256
         != source_sha256
     ):
+
         raise RuntimeError(
             "HDD 1 SHA-256 mismatch. "
             "SSD SOURCE RETAINED. "
@@ -1326,15 +1598,12 @@ def copy_source_to_two_targets_and_hash(
         hdd_2_sha256
         != source_sha256
     ):
+
         raise RuntimeError(
             "HDD 2 SHA-256 mismatch. "
             "SSD SOURCE RETAINED. "
             f"File: {temp_2}"
         )
-
-    # =========================================================================
-    # Only VERIFIED temporary files become final files
-    # =========================================================================
 
     _finalize_verified_temp(
         source=
@@ -1377,7 +1646,7 @@ def copy_source_to_two_targets_and_hash(
     )
 
     logger.info(
-        "DUAL VERIFIED: %s",
+        "DUAL HDD VERIFIED: %s",
         source.name,
     )
 
@@ -1397,29 +1666,80 @@ def copy_source_to_two_targets_and_hash(
 
 
 # =============================================================================
-# Fast manifest creation while copying to both HDDs
+# Transfer dispatcher
 # =============================================================================
 
 
-def create_manifest_and_copy_to_hdds(
+def copy_source_to_backup_targets_and_hash(
+    *,
+    source: Path,
+    destination_1: Path,
+    destination_2: Path | None,
+    logger: logging.Logger,
+) -> dict[str, Any]:
+    """
+    Select transfer mode according to USE_HDD_2.
+    """
+
+    if USE_HDD_2:
+
+        if destination_2 is None:
+
+            raise RuntimeError(
+                "HDD 2 is enabled but no "
+                "destination_2 was provided."
+            )
+
+        return (
+            copy_source_to_two_targets_and_hash(
+                source=
+                    source,
+
+                destination_1=
+                    destination_1,
+
+                destination_2=
+                    destination_2,
+
+                logger=
+                    logger,
+            )
+        )
+
+    return (
+        copy_source_to_one_target_and_hash(
+            source=
+                source,
+
+            destination=
+                destination_1,
+
+            logger=
+                logger,
+        )
+    )
+
+
+# =============================================================================
+# Fast manifest creation while copying
+# =============================================================================
+
+
+def create_manifest_and_copy_to_backups(
     *,
     source_root: Path,
     hdd_root_1: Path,
-    hdd_root_2: Path,
+    hdd_root_2: Path | None,
     session_id: str,
     skill_id: str,
     logger: logging.Logger,
 ) -> dict[str, Any]:
     """
-    Build the manifest while copying the skill.
+    Build the transfer manifest while copying data.
 
-    Normal path:
-        SSD file is read only once.
-
-    The RAW metadata files are copied last because
-    their integrity section is generated from hashes
-    obtained while the RAW files were already being
-    copied.
+    RAW metadata files are handled last because their
+    integrity blocks are generated from hashes obtained
+    during the actual RAW transfer.
     """
 
     assert_no_prevalidation_data(
@@ -1444,9 +1764,9 @@ def create_manifest_and_copy_to_hdds(
             f"{session_id}/{skill_id}."
         )
 
-    # =========================================================================
-    # RAW metadata must be processed after the corresponding RAW files.
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # RAW metadata is copied last.
+    # -------------------------------------------------------------------------
 
     raw_meta_files = sorted(
         path
@@ -1480,9 +1800,9 @@ def create_manifest_and_copy_to_hdds(
         len(payload_files),
     )
 
-    # =========================================================================
-    # 1. Payload files
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # Payload files
+    # -------------------------------------------------------------------------
 
     for index, source_path in enumerate(
         payload_files,
@@ -1501,20 +1821,27 @@ def create_manifest_and_copy_to_hdds(
             / relative_path
         )
 
-        destination_2 = (
-            hdd_root_2
-            / relative_path
-        )
+        destination_2 = None
+
+        if (
+            USE_HDD_2
+            and hdd_root_2 is not None
+        ):
+
+            destination_2 = (
+                hdd_root_2
+                / relative_path
+            )
 
         logger.info(
-            "DUAL HDD [%d/%d]: %s",
+            "TRANSFER [%d/%d]: %s",
             index,
             len(payload_files),
             relative_path,
         )
 
         result = (
-            copy_source_to_two_targets_and_hash(
+            copy_source_to_backup_targets_and_hash(
                 source=
                     source_path,
 
@@ -1532,8 +1859,7 @@ def create_manifest_and_copy_to_hdds(
         entries.append(
             {
                 "relative_path":
-                    relative_path
-                    .as_posix(),
+                    relative_path.as_posix(),
 
                 "size_bytes":
                     int(
@@ -1551,9 +1877,9 @@ def create_manifest_and_copy_to_hdds(
             }
         )
 
-    # =========================================================================
-    # 2. Hash lookup generated from actual copy stream
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # Hash lookup from actual transfer
+    # -------------------------------------------------------------------------
 
     entry_map = {
         entry[
@@ -1565,13 +1891,11 @@ def create_manifest_and_copy_to_hdds(
         in entries
     }
 
-    # =========================================================================
-    # 3. Enrich RAW metadata without rereading RAW chunks
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # Add RAW integrity metadata WITHOUT rereading chunks.
+    # -------------------------------------------------------------------------
 
-    for raw_meta_path in (
-        raw_meta_files
-    ):
+    for raw_meta_path in raw_meta_files:
 
         update_raw_metadata_from_entries(
             source_root=
@@ -1584,9 +1908,9 @@ def create_manifest_and_copy_to_hdds(
                 entry_map,
         )
 
-    # =========================================================================
-    # 4. Copy the UPDATED raw.meta.json files
-    # =========================================================================
+    # -------------------------------------------------------------------------
+    # Transfer updated RAW metadata.
+    # -------------------------------------------------------------------------
 
     for index, source_path in enumerate(
         raw_meta_files,
@@ -1605,20 +1929,27 @@ def create_manifest_and_copy_to_hdds(
             / relative_path
         )
 
-        destination_2 = (
-            hdd_root_2
-            / relative_path
-        )
+        destination_2 = None
+
+        if (
+            USE_HDD_2
+            and hdd_root_2 is not None
+        ):
+
+            destination_2 = (
+                hdd_root_2
+                / relative_path
+            )
 
         logger.info(
-            "DUAL RAW META [%d/%d]: %s",
+            "RAW META [%d/%d]: %s",
             index,
             len(raw_meta_files),
             relative_path,
         )
 
         result = (
-            copy_source_to_two_targets_and_hash(
+            copy_source_to_backup_targets_and_hash(
                 source=
                     source_path,
 
@@ -1636,8 +1967,7 @@ def create_manifest_and_copy_to_hdds(
         entries.append(
             {
                 "relative_path":
-                    relative_path
-                    .as_posix(),
+                    relative_path.as_posix(),
 
                 "size_bytes":
                     int(
@@ -1679,7 +2009,20 @@ def create_manifest_and_copy_to_hdds(
             HASH_ALGORITHM,
 
         "hashing_strategy":
-            "source_hash_during_parallel_dual_copy",
+            (
+                "source_hash_during_parallel_dual_copy"
+                if USE_HDD_2
+                else
+                "source_hash_during_single_hdd_copy"
+            ),
+
+        "backup_configuration": {
+            "hdd_1_enabled":
+                True,
+
+            "hdd_2_enabled":
+                USE_HDD_2,
+        },
 
         "files":
             entries,
@@ -1689,7 +2032,7 @@ def create_manifest_and_copy_to_hdds(
                 True,
 
             "delete_only_after_hdd_2_verified":
-                True,
+                USE_HDD_2,
 
             "verify_source_again_before_delete":
                 True,
@@ -1742,32 +2085,27 @@ def create_manifest_and_copy_to_hdds(
 
 
 # =============================================================================
-# Resume path when a manifest already exists
+# Resume/recovery path
 # =============================================================================
 
 
-def copy_dataset_from_manifest_to_two_hdds(
+def copy_dataset_from_manifest_to_backups(
     *,
     manifest: dict[str, Any],
     source_dataset_root: Path,
     hdd_root_1: Path,
-    hdd_root_2: Path,
+    hdd_root_2: Path | None,
     logger: logging.Logger,
 ) -> None:
     """
-    Resume/recovery path.
+    Recovery path for an existing manifest.
 
-    An existing manifest is authoritative.
-    The source is copied to both HDDs and the
-    source hash generated during copying must
-    still match the existing manifest.
+    Existing manifest SHA-256 values are authoritative.
     """
 
-    entries = (
-        manifest[
-            "files"
-        ]
-    )
+    entries = manifest[
+        "files"
+    ]
 
     for index, entry in enumerate(
         entries,
@@ -1790,10 +2128,17 @@ def copy_dataset_from_manifest_to_two_hdds(
             / relative_path
         )
 
-        destination_2 = (
-            hdd_root_2
-            / relative_path
-        )
+        destination_2 = None
+
+        if (
+            USE_HDD_2
+            and hdd_root_2 is not None
+        ):
+
+            destination_2 = (
+                hdd_root_2
+                / relative_path
+            )
 
         if not source.is_file():
 
@@ -1804,14 +2149,14 @@ def copy_dataset_from_manifest_to_two_hdds(
             )
 
         logger.info(
-            "DUAL RESUME [%d/%d] %s",
+            "RESUME [%d/%d]: %s",
             index,
             len(entries),
             relative_path,
         )
 
         result = (
-            copy_source_to_two_targets_and_hash(
+            copy_source_to_backup_targets_and_hash(
                 source=
                     source,
 
@@ -1838,6 +2183,7 @@ def copy_dataset_from_manifest_to_two_hdds(
                 ]
             )
         ):
+
             raise RuntimeError(
                 "Source size differs from "
                 "existing manifest. "
@@ -1853,6 +2199,7 @@ def copy_dataset_from_manifest_to_two_hdds(
                 "sha256"
             ]
         ):
+
             raise RuntimeError(
                 "Source SHA-256 differs from "
                 "existing manifest. "
@@ -1862,7 +2209,7 @@ def copy_dataset_from_manifest_to_two_hdds(
 
 
 # =============================================================================
-# Independent manifest verification
+# Independent verification against manifest
 # =============================================================================
 
 
@@ -1873,17 +2220,15 @@ def verify_dataset_against_manifest(
     label: str,
 ) -> None:
     """
-    Full independent verification.
+    Full independent SHA-256 verification.
 
-    Used primarily for the final SSD check
-    immediately before deletion.
+    This is used for the CRITICAL final SSD
+    verification immediately before deletion.
     """
 
-    entries = (
-        manifest[
-            "files"
-        ]
-    )
+    entries = manifest[
+        "files"
+    ]
 
     logger.info(
         "Full %s verification started.",
@@ -1917,15 +2262,14 @@ def verify_dataset_against_manifest(
                 ]
             )
         ):
+
             raise RuntimeError(
                 f"{label}: "
                 f"size mismatch: {path}"
             )
 
-        digest = (
-            sha256_file(
-                path
-            )
+        digest = sha256_file(
+            path
         )
 
         if (
@@ -1934,6 +2278,7 @@ def verify_dataset_against_manifest(
                 "sha256"
             ]
         ):
+
             raise RuntimeError(
                 f"{label}: "
                 f"SHA-256 mismatch: {path}"
@@ -1953,7 +2298,7 @@ def verify_dataset_against_manifest(
 
 
 # =============================================================================
-# Manifest + completion markers on backup HDDs
+# Manifest copies and target completion markers
 # =============================================================================
 
 
@@ -1964,12 +2309,10 @@ def copy_manifest_to_target(
     skill_id: str,
 ) -> str:
 
-    source = (
-        manifest_path(
-            source_root,
-            session_id,
-            skill_id,
-        )
+    source = manifest_path(
+        source_root,
+        session_id,
+        skill_id,
     )
 
     destination = (
@@ -1984,31 +2327,42 @@ def copy_manifest_to_target(
         exist_ok=True,
     )
 
+    temp_path = destination.with_name(
+        destination.name
+        + ".partial"
+    )
+
+    if temp_path.exists():
+
+        temp_path.unlink()
+
     shutil.copy2(
         source,
-        destination,
+        temp_path,
     )
 
-    source_hash = (
-        sha256_file(
-            source
-        )
+    source_hash = sha256_file(
+        source
     )
 
-    destination_hash = (
-        sha256_file(
-            destination
-        )
+    destination_hash = sha256_file(
+        temp_path
     )
 
     if (
         source_hash
         != destination_hash
     ):
+
         raise RuntimeError(
             "Manifest verification failed: "
             f"{destination}"
         )
+
+    os.replace(
+        temp_path,
+        destination,
+    )
 
     return source_hash
 
@@ -2053,18 +2407,14 @@ def write_target_complete_marker(
 def sync_session_counter_snapshot(
     source_root: Path,
     hdd_root_1: Path,
-    hdd_root_2: Path,
+    hdd_root_2: Path | None,
     session_id: str,
     logger: logging.Logger,
 ) -> None:
     """
-    Back up .run_counter.json to both HDDs.
+    Backup the current .run_counter.json.
 
-    The original counter always remains on SSD.
-
-    The counter may still change during acquisition,
-    therefore a stable snapshot is attempted up to
-    three times.
+    The original ALWAYS remains on SSD.
     """
 
     source = (
@@ -2075,6 +2425,7 @@ def sync_session_counter_snapshot(
     )
 
     if not source.exists():
+
         return
 
     relative_path = (
@@ -2088,10 +2439,17 @@ def sync_session_counter_snapshot(
         / relative_path
     )
 
-    destination_2 = (
-        hdd_root_2
-        / relative_path
-    )
+    destination_2 = None
+
+    if (
+        USE_HDD_2
+        and hdd_root_2 is not None
+    ):
+
+        destination_2 = (
+            hdd_root_2
+            / relative_path
+        )
 
     for attempt in range(
         1,
@@ -2106,7 +2464,7 @@ def sync_session_counter_snapshot(
                 attempt,
             )
 
-            copy_source_to_two_targets_and_hash(
+            copy_source_to_backup_targets_and_hash(
                 source=
                     source,
 
@@ -2122,7 +2480,7 @@ def sync_session_counter_snapshot(
 
             return
 
-        except RuntimeError as exc:
+        except Exception as exc:
 
             logger.warning(
                 "Could not create stable "
@@ -2134,10 +2492,12 @@ def sync_session_counter_snapshot(
                 0.1
             )
 
+    # Counter remains on SSD.
+    # This is deliberately NOT a reason to delete it.
     logger.warning(
-        "Run-counter snapshot skipped "
-        "after three failed attempts. "
-        "SSD counter remains untouched."
+        "Run-counter snapshot skipped after "
+        "three failed attempts. "
+        "Original SSD counter remains untouched."
     )
 
 
@@ -2152,11 +2512,10 @@ def delete_verified_source_data(
     logger: logging.Logger,
 ) -> None:
     """
-    Delete ONLY directories explicitly
-    declared deletable in the manifest.
+    Delete ONLY directories explicitly listed as
+    deletable in the verified transfer manifest.
 
-    Skill logging files are deliberately
-    not listed here.
+    Skill logging files are NOT included here.
     """
 
     directories = [
@@ -2181,6 +2540,7 @@ def delete_verified_source_data(
     for directory in directories:
 
         if not directory.exists():
+
             continue
 
         logger.info(
@@ -2203,7 +2563,7 @@ def process_skill(
     *,
     source_root: Path,
     hdd_root_1: Path,
-    hdd_root_2: Path,
+    hdd_root_2: Path | None,
     marker: Path,
     logger: logging.Logger,
     no_delete: bool,
@@ -2231,30 +2591,25 @@ def process_skill(
         "=" * 72
     )
 
-    state_file = (
-        state_path(
-            source_root,
-            session_id,
-            skill_id,
-        )
+    state_file = state_path(
+        source_root,
+        session_id,
+        skill_id,
     )
-
-    existing_state = None
 
     if state_file.exists():
 
-        existing_state = (
-            load_json(
-                state_file
-            )
-        ).get(
-            "state"
+        existing_state = load_json(
+            state_file
         )
 
         if (
-            existing_state
+            existing_state.get(
+                "state"
+            )
             == "COMPLETE"
         ):
+
             logger.info(
                 "Skill already completed. "
                 "Skipping."
@@ -2262,48 +2617,40 @@ def process_skill(
 
             return
 
-        if (
-            no_delete
-            and existing_state
-            == "BOTH_HDDS_VERIFIED_SOURCE_RETAINED"
-        ):
-            logger.info(
-                "Skill already completed "
-                "in NO-DELETE rehearsal mode. "
-                "Skipping."
-            )
-
-            return
-
     # =========================================================================
-    # Build manifest while transferring to BOTH HDDs
+    # Transfer to enabled backup targets
     # =========================================================================
 
-    m_path = (
-        manifest_path(
-            source_root,
-            session_id,
-            skill_id,
-        )
+    m_path = manifest_path(
+        source_root,
+        session_id,
+        skill_id,
     )
 
     save_state(
         source_root,
         session_id,
         skill_id,
-        "COPYING_TWO_HDDS",
+        (
+            "COPYING_TWO_HDDS"
+            if USE_HDD_2
+            else
+            "COPYING_HDD_1"
+        ),
     )
 
     transfer_start = (
         time.perf_counter()
     )
 
+    # -------------------------------------------------------------------------
+    # Resume/recovery path
+    # -------------------------------------------------------------------------
+
     if m_path.exists():
 
-        manifest = (
-            load_json(
-                m_path
-            )
+        manifest = load_json(
+            m_path
         )
 
         logger.info(
@@ -2311,7 +2658,7 @@ def process_skill(
             "Running recovery/resume transfer."
         )
 
-        copy_dataset_from_manifest_to_two_hdds(
+        copy_dataset_from_manifest_to_backups(
             manifest=
                 manifest,
 
@@ -2328,10 +2675,14 @@ def process_skill(
                 logger,
         )
 
+    # -------------------------------------------------------------------------
+    # Normal fast path
+    # -------------------------------------------------------------------------
+
     else:
 
         manifest = (
-            create_manifest_and_copy_to_hdds(
+            create_manifest_and_copy_to_backups(
                 source_root=
                     source_root,
 
@@ -2375,18 +2726,30 @@ def process_skill(
         / 1_000_000_000.0
     )
 
-    logger.info(
-        "TWO-HDD COPY+VERIFY COMPLETE: "
-        "%.2f GB in %.1f s "
-        "(%.2f min)",
-        total_gb,
-        transfer_elapsed_s,
-        transfer_elapsed_s
-        / 60.0,
-    )
+    if USE_HDD_2:
+
+        logger.info(
+            "TWO-HDD COPY+VERIFY COMPLETE: "
+            "%.2f GB in %.1f s "
+            "(%.2f min)",
+            total_gb,
+            transfer_elapsed_s,
+            transfer_elapsed_s / 60.0,
+        )
+
+    else:
+
+        logger.info(
+            "HDD 1 COPY+VERIFY COMPLETE: "
+            "%.2f GB in %.1f s "
+            "(%.2f min)",
+            total_gb,
+            transfer_elapsed_s,
+            transfer_elapsed_s / 60.0,
+        )
 
     # =========================================================================
-    # Copy and verify manifest itself on HDD 1
+    # Manifest on HDD 1
     # =========================================================================
 
     hdd_1_manifest_hash = (
@@ -2406,37 +2769,56 @@ def process_skill(
     )
 
     # =========================================================================
-    # Copy and verify manifest itself on HDD 2
+    # Manifest on HDD 2, only if enabled
     # =========================================================================
 
-    hdd_2_manifest_hash = (
-        copy_manifest_to_target(
-            source_root,
+    if USE_HDD_2:
+
+        if hdd_root_2 is None:
+
+            raise RuntimeError(
+                "HDD 2 unexpectedly unavailable."
+            )
+
+        hdd_2_manifest_hash = (
+            copy_manifest_to_target(
+                source_root,
+                hdd_root_2,
+                session_id,
+                skill_id,
+            )
+        )
+
+        write_target_complete_marker(
             hdd_root_2,
             session_id,
             skill_id,
+            hdd_2_manifest_hash,
         )
-    )
 
-    write_target_complete_marker(
-        hdd_root_2,
-        session_id,
-        skill_id,
-        hdd_2_manifest_hash,
-    )
+        save_state(
+            source_root,
+            session_id,
+            skill_id,
+            "BOTH_HDDS_VERIFIED",
+        )
 
-    save_state(
-        source_root,
-        session_id,
-        skill_id,
-        "BOTH_HDDS_VERIFIED",
-    )
+    else:
+
+        save_state(
+            source_root,
+            session_id,
+            skill_id,
+            "HDD_1_VERIFIED_HDD_2_DISABLED",
+        )
 
     # =========================================================================
-    # CRITICAL FINAL SOURCE VERIFICATION
+    # CRITICAL final SSD verification
     #
-    # Immediately before deletion, every SSD file is
-    # independently checked against the manifest.
+    # SSD is read independently again.
+    # If ANY file differs:
+    #     exception
+    #     NO deletion
     # =========================================================================
 
     final_source_start = (
@@ -2459,57 +2841,100 @@ def process_skill(
         "FINAL SSD VERIFY COMPLETE: "
         "%.1f s (%.2f min)",
         final_source_elapsed,
-        final_source_elapsed
-        / 60.0,
+        final_source_elapsed / 60.0,
     )
+
+    if USE_HDD_2:
+
+        verified_state = (
+            "BOTH_HDDS_AND_SOURCE_VERIFIED"
+        )
+
+    else:
+
+        verified_state = (
+            "HDD_1_AND_SOURCE_VERIFIED"
+        )
 
     save_state(
         source_root,
         session_id,
         skill_id,
-        "BOTH_HDDS_AND_SOURCE_VERIFIED",
+        verified_state,
     )
 
     # =========================================================================
-    # Safe rehearsal mode
+    # NO-DELETE rehearsal
     # =========================================================================
 
     if no_delete:
 
-        logger.warning(
-            "NO-DELETE mode active. "
-            "Both HDD backups verified. "
-            "SSD source retained."
-        )
+        if USE_HDD_2:
+
+            logger.warning(
+                "NO-DELETE mode active. "
+                "Both HDD backups verified. "
+                "SSD source retained."
+            )
+
+        else:
+
+            logger.warning(
+                "NO-DELETE mode active. "
+                "HDD 1 backup verified. "
+                "SSD source retained."
+            )
 
         save_state(
             source_root,
             session_id,
             skill_id,
-            "BOTH_HDDS_VERIFIED_SOURCE_RETAINED",
+            (
+                "BOTH_HDDS_VERIFIED_SOURCE_RETAINED"
+                if USE_HDD_2
+                else
+                "HDD_1_VERIFIED_SOURCE_RETAINED"
+            ),
         )
 
         return
 
     # =========================================================================
-    # Delete ONLY heavy completed-skill data
+    # Backup current run counter BEFORE heavy source deletion.
+    #
+    # Counter itself remains on SSD regardless.
+    # =========================================================================
+
+    sync_session_counter_snapshot(
+        source_root=
+            source_root,
+
+        hdd_root_1=
+            hdd_root_1,
+
+        hdd_root_2=
+            hdd_root_2,
+
+        session_id=
+            session_id,
+
+        logger=
+            logger,
+    )
+
+    # =========================================================================
+    # Delete ONLY heavy completed-skill source data
+    #
+    # Reaching this point means:
+    #
+    #   HDD 1 verified
+    #   HDD 2 verified if enabled
+    #   SSD final verification successful
     # =========================================================================
 
     delete_verified_source_data(
         source_root,
         manifest,
-        logger,
-    )
-
-    # =========================================================================
-    # Keep current run-counter snapshot on both HDDs
-    # =========================================================================
-
-    sync_session_counter_snapshot(
-        source_root,
-        hdd_root_1,
-        hdd_root_2,
-        session_id,
         logger,
     )
 
@@ -2540,8 +2965,11 @@ def process_skill(
             "hdd_1_verified":
                 True,
 
+            "hdd_2_enabled":
+                USE_HDD_2,
+
             "hdd_2_verified":
-                True,
+                USE_HDD_2,
 
             "source_final_verified":
                 True,
@@ -2552,7 +2980,7 @@ def process_skill(
     )
 
     # Ready marker is consumed only
-    # after complete safe deletion.
+    # after complete successful transaction.
     if marker.exists():
 
         marker.unlink()
@@ -2568,12 +2996,23 @@ def process_skill(
         "=" * 72
     )
 
-    logger.info(
-        "SAFE DUAL-HDD TRANSFER COMPLETE: "
-        "%s / %s",
-        session_id,
-        skill_id,
-    )
+    if USE_HDD_2:
+
+        logger.info(
+            "SAFE DUAL-HDD TRANSFER COMPLETE: "
+            "%s / %s",
+            session_id,
+            skill_id,
+        )
+
+    else:
+
+        logger.info(
+            "SAFE SINGLE-HDD TRANSFER COMPLETE: "
+            "%s / %s",
+            session_id,
+            skill_id,
+        )
 
     logger.info(
         "=" * 72
@@ -2592,29 +3031,25 @@ def run_daemon(
     no_delete: bool,
 ) -> None:
 
-    source_root = (
-        config[
-            "source_root"
-        ]
-    )
+    source_root = config[
+        "source_root"
+    ]
 
-    hdd_root_1 = (
-        config[
-            "hdd_root_1"
-        ]
-    )
+    hdd_root_1 = config[
+        "hdd_root_1"
+    ]
 
-    hdd_root_2 = (
-        config[
-            "hdd_root_2"
-        ]
-    )
+    hdd_root_2 = config[
+        "hdd_root_2"
+    ]
 
-    poll_interval_s = (
-        config[
-            "poll_interval_s"
-        ]
-    )
+    poll_interval_s = config[
+        "poll_interval_s"
+    ]
+
+    # -------------------------------------------------------------------------
+    # Source check
+    # -------------------------------------------------------------------------
 
     if not source_root.exists():
 
@@ -2623,8 +3058,10 @@ def run_daemon(
             f"{source_root}"
         )
 
-    # Both physical backup media must
-    # already be mounted and accessible.
+    # -------------------------------------------------------------------------
+    # HDD 1 is always required.
+    # -------------------------------------------------------------------------
+
     if (
         hdd_root_1.drive
         and not Path(
@@ -2632,21 +3069,10 @@ def run_daemon(
             + "\\"
         ).exists()
     ):
+
         raise FileNotFoundError(
             "HDD 1 is not mounted: "
             f"{hdd_root_1.drive}"
-        )
-
-    if (
-        hdd_root_2.drive
-        and not Path(
-            hdd_root_2.drive
-            + "\\"
-        ).exists()
-    ):
-        raise FileNotFoundError(
-            "HDD 2 is not mounted: "
-            f"{hdd_root_2.drive}"
         )
 
     hdd_root_1.mkdir(
@@ -2654,20 +3080,47 @@ def run_daemon(
         exist_ok=True,
     )
 
-    hdd_root_2.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    # -------------------------------------------------------------------------
+    # HDD 2 only if enabled.
+    # -------------------------------------------------------------------------
 
-    logger = (
-        configure_logging(
-            source_root
+    if USE_HDD_2:
+
+        if hdd_root_2 is None:
+
+            raise RuntimeError(
+                "USE_HDD_2=True, but "
+                "HDD 2 path is unavailable."
+            )
+
+        if (
+            hdd_root_2.drive
+            and not Path(
+                hdd_root_2.drive
+                + "\\"
+            ).exists()
+        ):
+
+            raise FileNotFoundError(
+                "HDD 2 is not mounted: "
+                f"{hdd_root_2.drive}"
+            )
+
+        hdd_root_2.mkdir(
+            parents=True,
+            exist_ok=True,
         )
+
+    # -------------------------------------------------------------------------
+    # Logging
+    # -------------------------------------------------------------------------
+
+    logger = configure_logging(
+        source_root
     )
 
     logger.info(
-        "Safe dual-HDD transfer "
-        "daemon started."
+        "Safe transfer daemon started."
     )
 
     logger.info(
@@ -2680,10 +3133,18 @@ def run_daemon(
         hdd_root_1,
     )
 
-    logger.info(
-        "HDD 2 : %s",
-        hdd_root_2,
-    )
+    if USE_HDD_2:
+
+        logger.info(
+            "HDD 2 : %s",
+            hdd_root_2,
+        )
+
+    else:
+
+        logger.warning(
+            "HDD 2 : DISABLED"
+        )
 
     if no_delete:
 
@@ -2692,12 +3153,14 @@ def run_daemon(
             "rehearsal mode."
         )
 
+    # -------------------------------------------------------------------------
+    # Main daemon loop
+    # -------------------------------------------------------------------------
+
     while True:
 
-        markers = (
-            find_ready_markers(
-                source_root
-            )
+        markers = find_ready_markers(
+            source_root
         )
 
         if not markers:
@@ -2741,18 +3204,21 @@ def run_daemon(
                 )
 
             except KeyboardInterrupt:
+
                 raise
 
             except Exception:
 
                 # CRITICAL:
-                # Any error keeps the SSD source.
+                # Any error before deletion means
+                # SSD heavy source data remains.
                 logger.exception(
                     "TRANSFER FAILED. "
                     "SSD SOURCE HAS BEEN RETAINED."
                 )
 
         if once:
+
             return
 
         time.sleep(
@@ -2769,9 +3235,8 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(
         description=(
-            "Safely transfer completed "
-            "foosball skills from SSD "
-            "to two physical HDDs in parallel."
+            "Safely transfer completed foosball "
+            "skills from SSD to one or two HDDs."
         )
     )
 
@@ -2796,22 +3261,16 @@ def main() -> int:
         "--no-delete",
         action="store_true",
         help=(
-            "Copy and SHA-256 verify "
-            "both HDD backups, but never "
-            "delete SSD data. "
-            "Strongly recommended for "
-            "the first test."
+            "Copy and SHA-256 verify enabled "
+            "backup targets, but never delete "
+            "SSD skill data."
         ),
     )
 
-    args = (
-        parser.parse_args()
-    )
+    args = parser.parse_args()
 
-    config = (
-        load_transfer_config(
-            args.paths
-        )
+    config = load_transfer_config(
+        args.paths
     )
 
     run_daemon(
@@ -2832,8 +3291,9 @@ if __name__ == "__main__":
         main()
     )
 
+
 # """
-# Safe transfer daemon for completed foosball skills.
+# Safe parallel transfer daemon for completed foosball skills.
 #
 # Safety principle
 # ----------------
@@ -2842,29 +3302,47 @@ if __name__ == "__main__":
 # Instead:
 #
 #     SSD source
-#         ↓
-#     create SHA-256 manifest
-#         ↓
-#     HDD copy
-#         ↓
-#     SHA-256 verification
-#         ↓
-#     Network copy
-#         ↓
-#     SHA-256 verification
-#         ↓
-#     final SSD verification
-#         ↓
-#     delete heavy skill data from SSD
+#         |
+#         | ONE source read
+#         | + SHA-256 calculation
+#         |
+#         +--------------------+
+#         |                    |
+#         v                    v
+#       HDD 1                HDD 2
+#     .partial              .partial
+#         |                    |
+#         | independent         | independent
+#         | SHA-256 read-back   | SHA-256 read-back
+#         |                    |
+#         +---------+----------+
+#                   |
+#                   v
+#           BOTH VERIFIED
+#                   |
+#                   v
+#        final SSD verification
+#                   |
+#                   v
+#        delete completed skill
+#            data from SSD
 #
-# The source is deleted ONLY if:
-#     1. HDD copy is complete and bit-identical
-#     2. Network copy is complete and bit-identical
-#     3. SSD source still matches the original manifest
+# Important
+# ---------
+# The SSD source is deleted ONLY if:
+#
+#     1. HDD 1 is complete and bit-identical.
+#     2. HDD 2 is complete and bit-identical.
+#     3. The SSD source still matches the original manifest
+#        immediately before deletion.
+#
+# If ANY step fails:
+#     - transfer aborts
+#     - SSD data remains untouched
 #
 # Skill logging files remain on the SSD.
 #
-# The daemon reacts ONLY to explicit marker files:
+# The daemon reacts only to explicit marker files:
 #
 #     demonstration/<session_id>/.transfer_ready/<skill_id>.ready
 # """
@@ -2880,6 +3358,7 @@ if __name__ == "__main__":
 # import sys
 # import time
 #
+# from concurrent.futures import ThreadPoolExecutor
 # from datetime import datetime
 # from pathlib import Path
 # from typing import Any
@@ -2888,7 +3367,18 @@ if __name__ == "__main__":
 #
 #
 # HASH_ALGORITHM = "sha256"
-# COPY_BUFFER_SIZE = 8 * 1024 * 1024
+#
+# USE_HDD_2 = True  # False
+#
+#
+# # Large sequential files benefit from a larger buffer.
+# COPY_BUFFER_SIZE = (
+#     32
+#     * 1024
+#     * 1024
+# )
+#
+#
 #
 #
 # # =============================================================================
@@ -2897,8 +3387,12 @@ if __name__ == "__main__":
 #
 #
 # def now_iso() -> str:
-#     return datetime.now().astimezone().isoformat(
-#         timespec="seconds"
+#     return (
+#         datetime.now()
+#         .astimezone()
+#         .isoformat(
+#             timespec="seconds"
+#         )
 #     )
 #
 #
@@ -2909,8 +3403,8 @@ if __name__ == "__main__":
 #     """
 #     Write JSON atomically.
 #
-#     The final file only becomes visible after the temporary
-#     file was written successfully.
+#     The final file only appears after the temporary
+#     file has been written and flushed successfully.
 #     """
 #
 #     path.parent.mkdir(
@@ -2918,14 +3412,18 @@ if __name__ == "__main__":
 #         exist_ok=True,
 #     )
 #
-#     temp_path = path.with_name(
-#         path.name + ".tmp"
+#     temp_path = (
+#         path.with_name(
+#             path.name
+#             + ".tmp"
+#         )
 #     )
 #
 #     with temp_path.open(
 #         "w",
 #         encoding="utf-8",
 #     ) as file:
+#
 #         json.dump(
 #             data,
 #             file,
@@ -2934,6 +3432,7 @@ if __name__ == "__main__":
 #         )
 #
 #         file.flush()
+#
 #         os.fsync(
 #             file.fileno()
 #         )
@@ -2944,19 +3443,38 @@ if __name__ == "__main__":
 #     )
 #
 #
+# def load_json(
+#     path: Path,
+# ) -> dict[str, Any]:
+#
+#     with path.open(
+#         "r",
+#         encoding="utf-8",
+#     ) as file:
+#
+#         return json.load(
+#             file
+#         )
+#
+#
 # def sha256_file(
 #     path: Path,
 # ) -> str:
 #     """
-#     Calculate SHA-256 without loading the complete file into RAM.
+#     Calculate SHA-256 without loading
+#     the complete file into RAM.
 #     """
 #
-#     digest = hashlib.sha256()
+#     digest = (
+#         hashlib.sha256()
+#     )
 #
 #     with path.open(
 #         "rb"
 #     ) as file:
+#
 #         while True:
+#
 #             block = file.read(
 #                 COPY_BUFFER_SIZE
 #             )
@@ -2968,20 +3486,47 @@ if __name__ == "__main__":
 #                 block
 #             )
 #
-#     return digest.hexdigest()
+#     return (
+#         digest.hexdigest()
+#     )
 #
 #
-# def load_json(
-#     path: Path,
-# ) -> dict[str, Any]:
+# def _write_block(
+#     file_obj,
+#     block: bytes,
+# ) -> int:
+#     """
+#     Write one complete block.
+#     """
 #
-#     with path.open(
-#         "r",
-#         encoding="utf-8",
-#     ) as file:
-#         return json.load(
-#             file
+#     written = file_obj.write(
+#         block
+#     )
+#
+#     if written != len(
+#         block
+#     ):
+#         raise IOError(
+#             "Incomplete block write."
 #         )
+#
+#     return int(
+#         written
+#     )
+#
+#
+# def _flush_and_sync(
+#     file_obj,
+# ) -> None:
+#     """
+#     Flush Python and OS buffers.
+#     """
+#
+#     file_obj.flush()
+#
+#     os.fsync(
+#         file_obj.fileno()
+#     )
 #
 #
 # # =============================================================================
@@ -2997,12 +3542,17 @@ if __name__ == "__main__":
 #         "r",
 #         encoding="utf-8",
 #     ) as file:
-#         config = yaml.safe_load(
-#             file
+#
+#         config = (
+#             yaml.safe_load(
+#                 file
+#             )
 #         )
 #
-#     transfer = config.get(
-#         "transfer"
+#     transfer = (
+#         config.get(
+#             "transfer"
+#         )
 #     )
 #
 #     if not isinstance(
@@ -3010,57 +3560,74 @@ if __name__ == "__main__":
 #         dict,
 #     ):
 #         raise KeyError(
-#             "Missing 'transfer:' block in paths_local.yaml."
+#             "Missing 'transfer:' block "
+#             "in paths_local.yaml."
 #         )
 #
 #     required = (
 #         "source_root",
-#         "hdd_root",
-#         "network_root",
+#         "hdd_root_1",
+#         "hdd_root_2",
 #     )
 #
 #     for key in required:
+#
 #         if not transfer.get(
 #             key
 #         ):
 #             raise KeyError(
-#                 f"Missing transfer.{key} in paths config."
+#                 f"Missing transfer.{key} "
+#                 "in paths config."
 #             )
 #
-#     result = {
-#         "source_root": Path(
-#             transfer["source_root"]
-#         ),
+#     source_root = Path(
+#         transfer[
+#             "source_root"
+#         ]
+#     )
 #
-#         "hdd_root": Path(
-#             transfer["hdd_root"]
-#         ),
+#     hdd_root_1 = Path(
+#         transfer[
+#             "hdd_root_1"
+#         ]
+#     )
 #
-#         "network_root": Path(
-#             transfer["network_root"]
-#         ),
+#     hdd_root_2 = Path(
+#         transfer[
+#             "hdd_root_2"
+#         ]
+#     )
 #
-#         "poll_interval_s": float(
-#             transfer.get(
-#                 "poll_interval_s",
-#                 2.0,
-#             )
-#         ),
-#     }
+#     # result = {
+#     #     "source_root":
+#     #         source_root,
+#     #
+#     #     "hdd_root_1":
+#     #         hdd_root_1,
+#     #
+#     #     "hdd_root_2":
+#     #         hdd_root_2,
+#     #
+#     #     "poll_interval_s":
+#     #         float(
+#     #             transfer.get(
+#     #                 "poll_interval_s",
+#     #                 2.0,
+#     #             )
+#     #         ),
+#     # }
 #
-#     # Prevent catastrophic configuration mistakes.
+#
 #     roots = [
 #         str(
-#             result["source_root"].absolute()
-#         ).lower(),
+#             root.absolute()
+#         ).lower()
 #
-#         str(
-#             result["hdd_root"].absolute()
-#         ).lower(),
-#
-#         str(
-#             result["network_root"].absolute()
-#         ).lower(),
+#         for root in (
+#             source_root,
+#             hdd_root_1,
+#             hdd_root_2,
+#         )
 #     ]
 #
 #     if len(
@@ -3069,8 +3636,22 @@ if __name__ == "__main__":
 #         )
 #     ) != 3:
 #         raise ValueError(
-#             "Source, HDD and network root must be three "
-#             "different locations."
+#             "Source, HDD 1 and HDD 2 "
+#             "must be different locations."
+#         )
+#
+#     # On Windows, require different drive letters
+#     # for the two HDD targets.
+#     if (
+#         hdd_root_1.drive
+#         and hdd_root_2.drive
+#         and hdd_root_1.drive.lower()
+#         == hdd_root_2.drive.lower()
+#     ):
+#         raise ValueError(
+#             "HDD 1 and HDD 2 use the same "
+#             "drive letter. Two physically separate "
+#             "backup drives are required."
 #         )
 #
 #     return result
@@ -3106,21 +3687,27 @@ if __name__ == "__main__":
 #     logger.handlers.clear()
 #
 #     formatter = logging.Formatter(
-#         "%(asctime)s | %(levelname)s | %(message)s"
+#         "%(asctime)s | "
+#         "%(levelname)s | "
+#         "%(message)s"
 #     )
 #
-#     console_handler = logging.StreamHandler(
-#         sys.stdout
+#     console_handler = (
+#         logging.StreamHandler(
+#             sys.stdout
+#         )
 #     )
 #
 #     console_handler.setFormatter(
 #         formatter
 #     )
 #
-#     file_handler = logging.FileHandler(
-#         state_dir
-#         / "transfer_daemon.log",
-#         encoding="utf-8",
+#     file_handler = (
+#         logging.FileHandler(
+#             state_dir
+#             / "transfer_daemon.log",
+#             encoding="utf-8",
+#         )
 #     )
 #
 #     file_handler.setFormatter(
@@ -3157,7 +3744,9 @@ if __name__ == "__main__":
 #
 #     return sorted(
 #         demonstration_root.glob(
-#             "session-*/.transfer_ready/skill_*.ready"
+#             "session-*/"
+#             ".transfer_ready/"
+#             "skill_*.ready"
 #         )
 #     )
 #
@@ -3184,128 +3773,7 @@ if __name__ == "__main__":
 #
 #
 # # =============================================================================
-# # RAW metadata integrity
-# # =============================================================================
-#
-#
-# def raw_files_for_metadata(
-#     raw_meta_path: Path,
-# ) -> list[Path]:
-#     """
-#     Determine RAW acquisition files belonging to one run.
-#
-#     Expected run structure:
-#
-#         <run>/
-#         ├── raw_chunks/
-#         │   ├── chunk_0000.npy
-#         │   └── ...
-#         ├── <run>_frames.csv
-#         └── <run>_raw.meta.json
-#     """
-#
-#     run_dir = raw_meta_path.parent
-#
-#     result: list[Path] = []
-#
-#     raw_chunks_dir = (
-#         run_dir
-#         / "raw_chunks"
-#     )
-#
-#     if raw_chunks_dir.exists():
-#         result.extend(
-#             sorted(
-#                 path
-#                 for path
-#                 in raw_chunks_dir.rglob("*")
-#                 if path.is_file()
-#             )
-#         )
-#
-#     result.extend(
-#         sorted(
-#             path
-#             for path
-#             in run_dir.glob("*_frames.csv")
-#             if path.is_file()
-#         )
-#     )
-#
-#     return result
-#
-#
-# def add_integrity_to_raw_metadata(
-#     raw_meta_path: Path,
-#     logger: logging.Logger,
-# ) -> None:
-#     """
-#     Add SHA-256 information to an existing RAW metadata file.
-#
-#     Existing metadata fields are left untouched.
-#     """
-#
-#     metadata = load_json(
-#         raw_meta_path
-#     )
-#
-#     raw_files = raw_files_for_metadata(
-#         raw_meta_path
-#     )
-#
-#     if not raw_files:
-#         raise RuntimeError(
-#             "No RAW files found for metadata: "
-#             f"{raw_meta_path}"
-#         )
-#
-#     entries = []
-#
-#     logger.info(
-#         "Generating RAW checksums: %s",
-#         raw_meta_path,
-#     )
-#
-#     for path in raw_files:
-#
-#         digest = sha256_file(
-#             path
-#         )
-#
-#         entries.append(
-#             {
-#                 "path": str(
-#                     path.relative_to(
-#                         raw_meta_path.parent
-#                     )
-#                 ).replace(
-#                     "\\",
-#                     "/",
-#                 ),
-#
-#                 "size_bytes": (
-#                     path.stat().st_size
-#                 ),
-#
-#                 "sha256": digest,
-#             }
-#         )
-#
-#     metadata["integrity"] = {
-#         "algorithm": HASH_ALGORITHM,
-#         "generated_at": now_iso(),
-#         "scope": "raw_acquisition_files",
-#         "files": entries,
-#     }
-#
-#     atomic_write_json(
-#         raw_meta_path,
-#         metadata,
-#     )
-#
-#
-# # =============================================================================
-# # Determine all data belonging to one completed skill
+# # Dataset discovery
 # # =============================================================================
 #
 #
@@ -3313,13 +3781,21 @@ if __name__ == "__main__":
 #     source_root: Path,
 #     session_id: str,
 #     skill_id: str,
-# ) -> tuple[list[Path], list[Path]]:
+# ) -> tuple[
+#     list[Path],
+#     list[Path],
+# ]:
 #     """
-#     Returns:
-#         copy/delete directories,
-#         derived directories
+#     Find all heavy directories belonging
+#     to one completed skill.
 #
-#     Skill logging is handled separately because it must remain on the SSD.
+#     Includes:
+#         - valid demonstration runs
+#         - invalid demonstration runs
+#         - derived data
+#
+#     These directories may be deleted from SSD
+#     after BOTH HDD copies were verified.
 #     """
 #
 #     demonstration_session = (
@@ -3328,7 +3804,9 @@ if __name__ == "__main__":
 #         / session_id
 #     )
 #
-#     deletable_dirs: list[Path] = []
+#     deletable_dirs: list[
+#         Path
+#     ] = []
 #
 #     # -------------------------------------------------------------------------
 #     # Valid runs
@@ -3340,6 +3818,7 @@ if __name__ == "__main__":
 #     )
 #
 #     if valid_skill_dir.exists():
+#
 #         deletable_dirs.append(
 #             valid_skill_dir
 #         )
@@ -3355,18 +3834,13 @@ if __name__ == "__main__":
 #     )
 #
 #     if invalid_skill_dir.exists():
+#
 #         deletable_dirs.append(
 #             invalid_skill_dir
 #         )
 #
 #     # -------------------------------------------------------------------------
 #     # Derived data
-#     #
-#     # Supports structures such as:
-#     #
-#     # derived/trajectory/<session>/<skill>/
-#     # derived/filtered/<session>/<skill>/
-#     # derived/representation/<session>/<skill>/
 #     # -------------------------------------------------------------------------
 #
 #     derived_root = (
@@ -3374,25 +3848,30 @@ if __name__ == "__main__":
 #         / "derived"
 #     )
 #
-#     derived_dirs: list[Path] = []
+#     derived_dirs: list[
+#         Path
+#     ] = []
 #
 #     if derived_root.exists():
 #
-#         for candidate in derived_root.rglob(
-#             skill_id
+#         for candidate in (
+#             derived_root.rglob(
+#                 skill_id
+#             )
 #         ):
 #
 #             if not candidate.is_dir():
 #                 continue
 #
-#             if session_id not in candidate.parts:
+#             if session_id not in (
+#                 candidate.parts
+#             ):
 #                 continue
 #
 #             derived_dirs.append(
 #                 candidate
 #             )
 #
-#     # Remove duplicates while preserving order.
 #     derived_dirs = list(
 #         dict.fromkeys(
 #             derived_dirs
@@ -3415,7 +3894,8 @@ if __name__ == "__main__":
 #     skill_id: str,
 # ) -> list[Path]:
 #     """
-#     Skill logging is copied and verified, but NEVER deleted.
+#     Skill logging files are backed up,
+#     but intentionally remain on SSD.
 #     """
 #
 #     logging_dir = (
@@ -3430,10 +3910,12 @@ if __name__ == "__main__":
 #
 #     return sorted(
 #         path
+#
 #         for path
 #         in logging_dir.glob(
 #             f"{skill_id}*"
 #         )
+#
 #         if path.is_file()
 #     )
 #
@@ -3444,7 +3926,8 @@ if __name__ == "__main__":
 #     skill_id: str,
 # ) -> None:
 #     """
-#     Safety stop if unfinished acquisition data still exists.
+#     Refuse to transfer a skill if unfinished
+#     pre-validation data still exists.
 #     """
 #
 #     candidate = (
@@ -3458,11 +3941,14 @@ if __name__ == "__main__":
 #     if (
 #         candidate.exists()
 #         and any(
-#             candidate.rglob("*")
+#             candidate.rglob(
+#                 "*"
+#             )
 #         )
 #     ):
 #         raise RuntimeError(
-#             "Unfinished .pre_validation data exists for "
+#             "Unfinished .pre_validation data "
+#             "exists for "
 #             f"{session_id}/{skill_id}. "
 #             "Transfer aborted."
 #         )
@@ -3472,34 +3958,47 @@ if __name__ == "__main__":
 #     source_root: Path,
 #     session_id: str,
 #     skill_id: str,
-# ) -> tuple[list[Path], list[Path]]:
+# ) -> tuple[
+#     list[Path],
+#     list[Path],
+# ]:
 #     """
-#     Returns:
-#         all files that must be backed up,
-#         directories that may later be deleted.
+#     Return:
+#         1. all files that must be backed up
+#         2. heavy directories that may later
+#            be deleted from SSD
 #     """
 #
-#     deletable_dirs, _ = (
-#         find_skill_directories(
-#             source_root,
-#             session_id,
-#             skill_id,
-#         )
+#     (
+#         deletable_dirs,
+#         _,
+#     ) = find_skill_directories(
+#         source_root,
+#         session_id,
+#         skill_id,
 #     )
 #
-#     files: list[Path] = []
+#     files: list[
+#         Path
+#     ] = []
 #
-#     for directory in deletable_dirs:
+#     for directory in (
+#         deletable_dirs
+#     ):
 #
 #         files.extend(
 #             path
+#
 #             for path
-#             in directory.rglob("*")
+#             in directory.rglob(
+#                 "*"
+#             )
+#
 #             if path.is_file()
 #         )
 #
-#     # Logging must also be backed up,
-#     # but remains on the SSD.
+#     # Skill logging is backed up
+#     # but remains on SSD.
 #     files.extend(
 #         find_skill_logging_files(
 #             source_root,
@@ -3521,7 +4020,166 @@ if __name__ == "__main__":
 #
 #
 # # =============================================================================
-# # Manifest
+# # RAW metadata
+# # =============================================================================
+#
+#
+# def raw_files_for_metadata(
+#     raw_meta_path: Path,
+# ) -> list[Path]:
+#     """
+#     Return RAW files belonging to one run:
+#
+#         raw_chunks/*
+#         *_frames.csv
+#     """
+#
+#     run_dir = (
+#         raw_meta_path.parent
+#     )
+#
+#     result: list[
+#         Path
+#     ] = []
+#
+#     raw_chunks_dir = (
+#         run_dir
+#         / "raw_chunks"
+#     )
+#
+#     if raw_chunks_dir.exists():
+#
+#         result.extend(
+#             sorted(
+#                 path
+#
+#                 for path
+#                 in raw_chunks_dir.rglob(
+#                     "*"
+#                 )
+#
+#                 if path.is_file()
+#             )
+#         )
+#
+#     result.extend(
+#         sorted(
+#             path
+#
+#             for path
+#             in run_dir.glob(
+#                 "*_frames.csv"
+#             )
+#
+#             if path.is_file()
+#         )
+#     )
+#
+#     return result
+#
+#
+# def update_raw_metadata_from_entries(
+#     *,
+#     source_root: Path,
+#     raw_meta_path: Path,
+#     entry_map: dict[
+#         str,
+#         dict[str, Any],
+#     ],
+# ) -> None:
+#     """
+#     Add SHA-256 information to existing
+#     *_raw.meta.json using hashes that were
+#     already calculated DURING the HDD transfer.
+#
+#     No RAW chunk is read again here.
+#     """
+#
+#     metadata = load_json(
+#         raw_meta_path
+#     )
+#
+#     integrity_entries = []
+#
+#     raw_files = (
+#         raw_files_for_metadata(
+#             raw_meta_path
+#         )
+#     )
+#
+#     for raw_file in raw_files:
+#
+#         relative_to_dataset = (
+#             raw_file
+#             .relative_to(
+#                 source_root
+#             )
+#             .as_posix()
+#         )
+#
+#         transfer_entry = (
+#             entry_map.get(
+#                 relative_to_dataset
+#             )
+#         )
+#
+#         if transfer_entry is None:
+#
+#             raise RuntimeError(
+#                 "No transfer hash available "
+#                 "for RAW file: "
+#                 f"{raw_file}"
+#             )
+#
+#         integrity_entries.append(
+#             {
+#                 "path":
+#                     raw_file
+#                     .relative_to(
+#                         raw_meta_path.parent
+#                     )
+#                     .as_posix(),
+#
+#                 "size_bytes":
+#                     int(
+#                         transfer_entry[
+#                             "size_bytes"
+#                         ]
+#                     ),
+#
+#                 "sha256":
+#                     str(
+#                         transfer_entry[
+#                             "sha256"
+#                         ]
+#                     ),
+#             }
+#         )
+#
+#     metadata[
+#         "integrity"
+#     ] = {
+#         "algorithm":
+#             HASH_ALGORITHM,
+#
+#         "generated_at":
+#             now_iso(),
+#
+#         "scope":
+#             "raw_acquisition_files",
+#
+#         "files":
+#             integrity_entries,
+#     }
+#
+#     atomic_write_json(
+#         raw_meta_path,
+#         metadata,
+#     )
+#
+#
+# # =============================================================================
+# # Manifest / transfer state
 # # =============================================================================
 #
 #
@@ -3564,10 +4222,18 @@ if __name__ == "__main__":
 # ) -> None:
 #
 #     data = {
-#         "session_id": session_id,
-#         "skill_id": skill_id,
-#         "state": state,
-#         "updated_at": now_iso(),
+#         "session_id":
+#             session_id,
+#
+#         "skill_id":
+#             skill_id,
+#
+#         "state":
+#             state,
+#
+#         "updated_at":
+#             now_iso(),
+#
 #         **extra,
 #     }
 #
@@ -3581,134 +4247,751 @@ if __name__ == "__main__":
 #     )
 #
 #
-# def prepare_raw_metadata(
-#     source_root: Path,
-#     session_id: str,
-#     skill_id: str,
+# # =============================================================================
+# # Parallel two-HDD copy
+# # =============================================================================
+#
+#
+# def _finalize_verified_temp(
+#     *,
+#     source: Path,
+#     temp_path: Path,
+#     destination: Path,
+#     expected_sha256: str,
+#     expected_size: int,
 #     logger: logging.Logger,
 # ) -> None:
 #     """
-#     Find all RAW metadata files in valid and invalid runs
-#     and add SHA-256 information to them.
+#     Give a verified .partial file its final name.
+#
+#     Existing target files are NEVER silently destroyed.
 #     """
 #
-#     dirs, _ = find_skill_directories(
-#         source_root,
-#         session_id,
-#         skill_id,
-#     )
+#     if destination.exists():
 #
-#     raw_meta_files: list[Path] = []
-#
-#     for directory in dirs:
+#         existing_identical = False
 #
 #         if (
-#             "demonstration"
-#             not in directory.parts
+#             destination.stat().st_size
+#             == expected_size
 #         ):
-#             continue
 #
-#         raw_meta_files.extend(
-#             directory.rglob(
-#                 "*_raw.meta.json"
+#             existing_hash = (
+#                 sha256_file(
+#                     destination
+#                 )
+#             )
+#
+#             existing_identical = (
+#                 existing_hash
+#                 == expected_sha256
+#             )
+#
+#         if existing_identical:
+#
+#             logger.info(
+#                 "Existing destination "
+#                 "already identical: %s",
+#                 destination,
+#             )
+#
+#             if temp_path.exists():
+#
+#                 temp_path.unlink()
+#
+#             return
+#
+#         conflict_path = (
+#             destination.with_name(
+#                 destination.name
+#                 + ".conflict_"
+#                 + datetime.now().strftime(
+#                     "%Y%m%d_%H%M%S"
+#                 )
 #             )
 #         )
 #
-#     for meta_path in sorted(
-#         set(
-#             raw_meta_files
+#         logger.warning(
+#             "Existing destination differs. "
+#             "Preserving it as: %s",
+#             conflict_path,
 #         )
+#
+#         destination.replace(
+#             conflict_path
+#         )
+#
+#     try:
+#
+#         shutil.copystat(
+#             source,
+#             temp_path,
+#         )
+#
+#     except OSError as exc:
+#
+#         logger.warning(
+#             "Could not copy file metadata "
+#             "for %s: %s",
+#             source,
+#             exc,
+#         )
+#
+#     os.replace(
+#         temp_path,
+#         destination,
+#     )
+#
+#
+# def copy_source_to_two_targets_and_hash(
+#     *,
+#     source: Path,
+#     destination_1: Path,
+#     destination_2: Path,
+#     logger: logging.Logger,
+# ) -> dict[str, Any]:
+#     """
+#     Read the SSD source exactly ONCE while:
+#
+#         - calculating SHA-256
+#         - writing the same blocks to HDD 1
+#         - writing the same blocks to HDD 2
+#
+#     HDD writes happen concurrently.
+#
+#     Afterwards both HDD copies are read back
+#     concurrently and independently SHA-256 checked.
+#
+#     Nothing is deleted from SSD here.
+#     """
+#
+#     if not source.is_file():
+#
+#         raise FileNotFoundError(
+#             f"Source file does not exist: "
+#             f"{source}"
+#         )
+#
+#     destination_1.parent.mkdir(
+#         parents=True,
+#         exist_ok=True,
+#     )
+#
+#     destination_2.parent.mkdir(
+#         parents=True,
+#         exist_ok=True,
+#     )
+#
+#     temp_1 = (
+#         destination_1.with_name(
+#             destination_1.name
+#             + ".partial"
+#         )
+#     )
+#
+#     temp_2 = (
+#         destination_2.with_name(
+#             destination_2.name
+#             + ".partial"
+#         )
+#     )
+#
+#     # Old .partial files have never been
+#     # fully verified and are therefore discarded.
+#     if temp_1.exists():
+#
+#         temp_1.unlink()
+#
+#     if temp_2.exists():
+#
+#         temp_2.unlink()
+#
+#     source_stat_before = (
+#         source.stat()
+#     )
+#
+#     expected_size = int(
+#         source_stat_before.st_size
+#     )
+#
+#     source_digest = (
+#         hashlib.sha256()
+#     )
+#
+#     bytes_written_1 = 0
+#     bytes_written_2 = 0
+#
+#     logger.info(
+#         "DUAL COPY+HASH: %s",
+#         source,
+#     )
+#
+#     logger.info(
+#         "  -> HDD 1: %s",
+#         destination_1,
+#     )
+#
+#     logger.info(
+#         "  -> HDD 2: %s",
+#         destination_2,
+#     )
+#
+#     # =========================================================================
+#     # ONE SSD READ
+#     # =========================================================================
+#
+#     with (
+#         source.open(
+#             "rb"
+#         ) as src,
+#
+#         temp_1.open(
+#             "wb"
+#         ) as dst_1,
+#
+#         temp_2.open(
+#             "wb"
+#         ) as dst_2,
+#
+#         ThreadPoolExecutor(
+#             max_workers=2
+#         ) as executor,
 #     ):
-#         add_integrity_to_raw_metadata(
-#             meta_path,
-#             logger,
+#
+#         while True:
+#
+#             block = src.read(
+#                 COPY_BUFFER_SIZE
+#             )
+#
+#             if not block:
+#                 break
+#
+#             # Hash exactly the bytes
+#             # that came from the SSD.
+#             source_digest.update(
+#                 block
+#             )
+#
+#             future_1 = (
+#                 executor.submit(
+#                     _write_block,
+#                     dst_1,
+#                     block,
+#                 )
+#             )
+#
+#             future_2 = (
+#                 executor.submit(
+#                     _write_block,
+#                     dst_2,
+#                     block,
+#                 )
+#             )
+#
+#             bytes_written_1 += (
+#                 future_1.result()
+#             )
+#
+#             bytes_written_2 += (
+#                 future_2.result()
+#             )
+#
+#         # Persist both target files
+#         # concurrently.
+#         sync_1 = executor.submit(
+#             _flush_and_sync,
+#             dst_1,
 #         )
 #
+#         sync_2 = executor.submit(
+#             _flush_and_sync,
+#             dst_2,
+#         )
 #
+#         sync_1.result()
+#         sync_2.result()
 #
-# def collect_existing_raw_hashes(
-#     source_root: Path,
-#     session_id: str,
-#     skill_id: str,
-# ) -> dict[Path, dict[str, Any]]:
+#     # =========================================================================
+#     # Source stability check
+#     # =========================================================================
+#
+#     source_stat_after = (
+#         source.stat()
+#     )
+#
+#     if (
+#         source_stat_before.st_size
+#         != source_stat_after.st_size
+#         or
+#         source_stat_before.st_mtime_ns
+#         != source_stat_after.st_mtime_ns
+#     ):
+#         raise RuntimeError(
+#             "SOURCE CHANGED DURING TRANSFER. "
+#             "SSD source retained: "
+#             f"{source}"
+#         )
+#
+#     # =========================================================================
+#     # Size verification
+#     # =========================================================================
+#
+#     if (
+#         bytes_written_1
+#         != expected_size
+#     ):
+#         raise RuntimeError(
+#             "HDD 1 copied byte count "
+#             "does not match source."
+#         )
+#
+#     if (
+#         bytes_written_2
+#         != expected_size
+#     ):
+#         raise RuntimeError(
+#             "HDD 2 copied byte count "
+#             "does not match source."
+#         )
+#
+#     if (
+#         temp_1.stat().st_size
+#         != expected_size
+#     ):
+#         raise RuntimeError(
+#             f"HDD 1 size mismatch: "
+#             f"{temp_1}"
+#         )
+#
+#     if (
+#         temp_2.stat().st_size
+#         != expected_size
+#     ):
+#         raise RuntimeError(
+#             f"HDD 2 size mismatch: "
+#             f"{temp_2}"
+#         )
+#
+#     source_sha256 = (
+#         source_digest.hexdigest()
+#     )
+#
+#     # =========================================================================
+#     # Parallel independent HDD read-back verification
+#     # =========================================================================
+#
+#     logger.info(
+#         "Parallel HDD SHA-256 "
+#         "read-back verification..."
+#     )
+#
+#     with ThreadPoolExecutor(
+#         max_workers=2
+#     ) as executor:
+#
+#         hash_future_1 = (
+#             executor.submit(
+#                 sha256_file,
+#                 temp_1,
+#             )
+#         )
+#
+#         hash_future_2 = (
+#             executor.submit(
+#                 sha256_file,
+#                 temp_2,
+#             )
+#         )
+#
+#         hdd_1_sha256 = (
+#             hash_future_1.result()
+#         )
+#
+#         hdd_2_sha256 = (
+#             hash_future_2.result()
+#         )
+#
+#     if (
+#         hdd_1_sha256
+#         != source_sha256
+#     ):
+#         raise RuntimeError(
+#             "HDD 1 SHA-256 mismatch. "
+#             "SSD SOURCE RETAINED. "
+#             f"File: {temp_1}"
+#         )
+#
+#     if (
+#         hdd_2_sha256
+#         != source_sha256
+#     ):
+#         raise RuntimeError(
+#             "HDD 2 SHA-256 mismatch. "
+#             "SSD SOURCE RETAINED. "
+#             f"File: {temp_2}"
+#         )
+#
+#     # =========================================================================
+#     # Only VERIFIED temporary files become final files
+#     # =========================================================================
+#
+#     _finalize_verified_temp(
+#         source=
+#             source,
+#
+#         temp_path=
+#             temp_1,
+#
+#         destination=
+#             destination_1,
+#
+#         expected_sha256=
+#             source_sha256,
+#
+#         expected_size=
+#             expected_size,
+#
+#         logger=
+#             logger,
+#     )
+#
+#     _finalize_verified_temp(
+#         source=
+#             source,
+#
+#         temp_path=
+#             temp_2,
+#
+#         destination=
+#             destination_2,
+#
+#         expected_sha256=
+#             source_sha256,
+#
+#         expected_size=
+#             expected_size,
+#
+#         logger=
+#             logger,
+#     )
+#
+#     logger.info(
+#         "DUAL VERIFIED: %s",
+#         source.name,
+#     )
+#
+#     return {
+#         "size_bytes":
+#             expected_size,
+#
+#         "sha256":
+#             source_sha256,
+#
+#         "hdd_1_verified":
+#             True,
+#
+#         "hdd_2_verified":
+#             True,
+#     }
+#
+# def copy_source_to_one_target_and_hash(
+#     *,
+#     source: Path,
+#     destination: Path,
+#     logger: logging.Logger,
+# ) -> dict[str, Any]:
 #     """
-#     Collect SHA-256 values already stored in *_raw.meta.json.
+#     Single-HDD fallback.
 #
-#     This avoids hashing large RAW chunks a second time when
-#     the skill-wide transfer manifest is created.
+#     The SSD source is read exactly once while:
+#         - calculating SHA-256
+#         - writing to HDD
+#
+#     Afterwards the HDD copy is independently
+#     read back and SHA-256 verified.
+#
+#     The SSD source is NEVER deleted here.
 #     """
 #
-#     hash_cache: dict[
-#         Path,
-#         dict[str, Any],
-#     ] = {}
+#     if not source.is_file():
+#         raise FileNotFoundError(
+#             f"Source file does not exist: {source}"
+#         )
 #
-#     directories, _ = (
-#         find_skill_directories(
-#             source_root,
-#             session_id,
-#             skill_id,
+#     destination.parent.mkdir(
+#         parents=True,
+#         exist_ok=True,
+#     )
+#
+#     temp_path = destination.with_name(
+#         destination.name
+#         + ".partial"
+#     )
+#
+#     if temp_path.exists():
+#         temp_path.unlink()
+#
+#     source_stat_before = (
+#         source.stat()
+#     )
+#
+#     expected_size = int(
+#         source_stat_before.st_size
+#     )
+#
+#     source_digest = (
+#         hashlib.sha256()
+#     )
+#
+#     bytes_written = 0
+#
+#     logger.info(
+#         "SINGLE COPY+HASH: %s",
+#         source,
+#     )
+#
+#     logger.info(
+#         "  -> HDD 1: %s",
+#         destination,
+#     )
+#
+#     # =========================================================================
+#     # ONE SSD READ
+#     # =========================================================================
+#
+#     with (
+#         source.open(
+#             "rb"
+#         ) as src,
+#
+#         temp_path.open(
+#             "wb"
+#         ) as dst,
+#     ):
+#
+#         while True:
+#
+#             block = src.read(
+#                 COPY_BUFFER_SIZE
+#             )
+#
+#             if not block:
+#                 break
+#
+#             # Hash exactly the bytes read from SSD.
+#             source_digest.update(
+#                 block
+#             )
+#
+#             written = dst.write(
+#                 block
+#             )
+#
+#             if written != len(
+#                 block
+#             ):
+#                 raise IOError(
+#                     "Incomplete HDD write: "
+#                     f"{temp_path}"
+#                 )
+#
+#             bytes_written += (
+#                 written
+#             )
+#
+#         dst.flush()
+#
+#         os.fsync(
+#             dst.fileno()
+#         )
+#
+#     # =========================================================================
+#     # Source stability
+#     # =========================================================================
+#
+#     source_stat_after = (
+#         source.stat()
+#     )
+#
+#     if (
+#         source_stat_before.st_size
+#         != source_stat_after.st_size
+#         or
+#         source_stat_before.st_mtime_ns
+#         != source_stat_after.st_mtime_ns
+#     ):
+#         raise RuntimeError(
+#             "SOURCE CHANGED DURING TRANSFER. "
+#             "SSD SOURCE RETAINED: "
+#             f"{source}"
+#         )
+#
+#     # =========================================================================
+#     # Size verification
+#     # =========================================================================
+#
+#     if bytes_written != expected_size:
+#         raise RuntimeError(
+#             "Copied byte count differs "
+#             "from source size."
+#         )
+#
+#     if (
+#         temp_path.stat().st_size
+#         != expected_size
+#     ):
+#         raise RuntimeError(
+#             "HDD size mismatch: "
+#             f"{temp_path}"
+#         )
+#
+#     source_sha256 = (
+#         source_digest.hexdigest()
+#     )
+#
+#     # =========================================================================
+#     # Independent HDD read-back
+#     # =========================================================================
+#
+#     logger.info(
+#         "HDD 1 SHA-256 read-back verification..."
+#     )
+#
+#     hdd_sha256 = (
+#         sha256_file(
+#             temp_path
 #         )
 #     )
 #
-#     for directory in directories:
+#     if (
+#         hdd_sha256
+#         != source_sha256
+#     ):
+#         raise RuntimeError(
+#             "HDD 1 SHA-256 mismatch. "
+#             "SSD SOURCE RETAINED. "
+#             f"File: {temp_path}"
+#         )
 #
-#         if (
-#             "demonstration"
-#             not in directory.parts
-#         ):
-#             continue
+#     # =========================================================================
+#     # Finalize only verified copy
+#     # =========================================================================
 #
-#         for meta_path in directory.rglob(
-#             "*_raw.meta.json"
-#         ):
+#     _finalize_verified_temp(
+#         source=
+#             source,
 #
-#             metadata = load_json(
-#                 meta_path
+#         temp_path=
+#             temp_path,
+#
+#         destination=
+#             destination,
+#
+#         expected_sha256=
+#             source_sha256,
+#
+#         expected_size=
+#             expected_size,
+#
+#         logger=
+#             logger,
+#     )
+#
+#     logger.info(
+#         "SINGLE HDD VERIFIED: %s",
+#         source.name,
+#     )
+#
+#     return {
+#         "size_bytes":
+#             expected_size,
+#
+#         "sha256":
+#             source_sha256,
+#
+#         "hdd_1_verified":
+#             True,
+#
+#         "hdd_2_verified":
+#             False,
+#     }
+#
+#
+# def copy_source_to_backup_targets_and_hash(
+#     *,
+#     source: Path,
+#     destination_1: Path,
+#     destination_2: Path,
+#     logger: logging.Logger,
+# ) -> dict[str, Any]:
+#     """
+#     Dispatch transfer according to USE_HDD_2.
+#
+#     USE_HDD_2 = True:
+#         SSD -> HDD 1 + HDD 2 in parallel
+#
+#     USE_HDD_2 = False:
+#         SSD -> HDD 1 only
+#     """
+#
+#     if USE_HDD_2:
+#
+#         return (
+#             copy_source_to_two_targets_and_hash(
+#                 source=
+#                     source,
+#
+#                 destination_1=
+#                     destination_1,
+#
+#                 destination_2=
+#                     destination_2,
+#
+#                 logger=
+#                     logger,
 #             )
+#         )
 #
-#             integrity = metadata.get(
-#                 "integrity",
-#                 {}
-#             )
+#     return (
+#         copy_source_to_one_target_and_hash(
+#             source=
+#                 source,
 #
-#             for entry in integrity.get(
-#                 "files",
-#                 []
-#             ):
+#             destination=
+#                 destination_1,
 #
-#                 file_path = (
-#                     meta_path.parent
-#                     / entry["path"]
-#                 ).resolve()
-#
-#                 hash_cache[
-#                     file_path
-#                 ] = {
-#                     "size_bytes":
-#                         int(
-#                             entry[
-#                                 "size_bytes"
-#                             ]
-#                         ),
-#
-#                     "sha256":
-#                         str(
-#                             entry[
-#                                 "sha256"
-#                             ]
-#                         ),
-#                 }
-#
-#     return hash_cache
+#             logger=
+#                 logger,
+#         )
+#     )
 #
 #
-# def create_manifest(
+# # =============================================================================
+# # Fast manifest creation while copying to both HDDs
+# # =============================================================================
+#
+#
+# def create_manifest_and_copy_to_hdds(
+#     *,
 #     source_root: Path,
+#     hdd_root_1: Path,
+#     hdd_root_2: Path,
 #     session_id: str,
 #     skill_id: str,
 #     logger: logging.Logger,
 # ) -> dict[str, Any]:
+#     """
+#     Build the manifest while copying the skill.
+#
+#     Normal path:
+#         SSD file is read only once.
+#
+#     The RAW metadata files are copied last because
+#     their integrity section is generated from hashes
+#     obtained while the RAW files were already being
+#     copied.
+#     """
 #
 #     assert_no_prevalidation_data(
 #         source_root,
@@ -3716,158 +4999,307 @@ if __name__ == "__main__":
 #         skill_id,
 #     )
 #
-#     # Add per-run RAW hashes BEFORE the metadata itself
-#     # becomes part of the skill-wide manifest.
-#     prepare_raw_metadata(
+#     (
+#         files,
+#         deletable_dirs,
+#     ) = collect_skill_files(
 #         source_root,
 #         session_id,
 #         skill_id,
-#         logger,
-#     )
-#
-#     existing_raw_hashes = (
-#         collect_existing_raw_hashes(
-#             source_root,
-#             session_id,
-#             skill_id,
-#         )
-#     )
-#
-#     files, deletable_dirs = (
-#         collect_skill_files(
-#             source_root,
-#             session_id,
-#             skill_id,
-#         )
 #     )
 #
 #     if not files:
+#
 #         raise RuntimeError(
 #             "No files found for completed skill "
 #             f"{session_id}/{skill_id}."
 #         )
 #
-#     entries = []
+#     # =========================================================================
+#     # RAW metadata must be processed after the corresponding RAW files.
+#     # =========================================================================
 #
-#     logger.info(
-#         "Creating skill manifest for %s/%s (%d files)",
-#         session_id,
-#         skill_id,
-#         len(files),
+#     raw_meta_files = sorted(
+#         path
+#
+#         for path
+#         in files
+#
+#         if path.name.endswith(
+#             "_raw.meta.json"
+#         )
 #     )
 #
-#     for index, path in enumerate(
-#         files,
+#     payload_files = sorted(
+#         path
+#
+#         for path
+#         in files
+#
+#         if path not in raw_meta_files
+#     )
+#
+#     entries: list[
+#         dict[str, Any]
+#     ] = []
+#
+#     logger.info(
+#         "COPY+HASH %s/%s: "
+#         "%d payload files",
+#         session_id,
+#         skill_id,
+#         len(payload_files),
+#     )
+#
+#     # =========================================================================
+#     # 1. Payload files
+#     # =========================================================================
+#
+#     for index, source_path in enumerate(
+#         payload_files,
 #         start=1,
 #     ):
 #
 #         relative_path = (
-#             path.relative_to(
+#             source_path
+#             .relative_to(
 #                 source_root
 #             )
 #         )
 #
+#         destination_1 = (
+#             hdd_root_1
+#             / relative_path
+#         )
+#
+#         destination_2 = (
+#             hdd_root_2
+#             / relative_path
+#         )
+#
 #         logger.info(
-#             "Hash source [%d/%d]: %s",
+#             "DUAL HDD [%d/%d]: %s",
 #             index,
-#             len(files),
+#             len(payload_files),
 #             relative_path,
 #         )
 #
-#         # entries.append(
-#         #     {
-#         #         "relative_path": str(
-#         #             relative_path
-#         #         ).replace(
-#         #             "\\",
-#         #             "/",
-#         #         ),
+#         # result = (
+#         #     copy_source_to_two_targets_and_hash(
+#         #         source=
+#         #             source_path,
 #         #
-#         #         "size_bytes": (
-#         #             path.stat().st_size
-#         #         ),
+#         #         destination_1=
+#         #             destination_1,
 #         #
-#         #         "sha256": sha256_file(
-#         #             path
-#         #         ),
-#         #     }
+#         #         destination_2=
+#         #             destination_2,
+#         #
+#         #         logger=
+#         #             logger,
+#         #     )
 #         # )
 #
-#         resolved_path = path.resolve()
+#         result = (
+#             copy_source_to_backup_targets_and_hash(
+#                 source=
+#                 source_path,
 #
-#         cached = existing_raw_hashes.get(
-#             resolved_path
+#                 destination_1=
+#                 destination_1,
+#
+#                 destination_2=
+#                 destination_2,
+#
+#                 logger=
+#                 logger,
+#             )
 #         )
-#
-#         current_size = (
-#             path.stat().st_size
-#         )
-#
-#         if (
-#                 cached is not None
-#                 and cached["size_bytes"]
-#                 == current_size
-#         ):
-#
-#             file_sha256 = (
-#                 cached["sha256"]
-#             )
-#
-#             logger.info(
-#                 "Reusing RAW checksum: %s",
-#                 relative_path,
-#             )
-#
-#         else:
-#
-#             file_sha256 = sha256_file(
-#                 path
-#             )
 #
 #         entries.append(
 #             {
-#                 "relative_path": str(
+#                 "relative_path":
 #                     relative_path
-#                 ).replace(
-#                     "\\",
-#                     "/",
-#                 ),
+#                     .as_posix(),
 #
 #                 "size_bytes":
-#                     current_size,
+#                     int(
+#                         result[
+#                             "size_bytes"
+#                         ]
+#                     ),
 #
 #                 "sha256":
-#                     file_sha256,
+#                     str(
+#                         result[
+#                             "sha256"
+#                         ]
+#                     ),
 #             }
 #         )
 #
+#     # =========================================================================
+#     # 2. Hash lookup generated from actual copy stream
+#     # =========================================================================
+#
+#     entry_map = {
+#         entry[
+#             "relative_path"
+#         ]:
+#             entry
+#
+#         for entry
+#         in entries
+#     }
+#
+#     # =========================================================================
+#     # 3. Enrich RAW metadata without rereading RAW chunks
+#     # =========================================================================
+#
+#     for raw_meta_path in (
+#         raw_meta_files
+#     ):
+#
+#         update_raw_metadata_from_entries(
+#             source_root=
+#                 source_root,
+#
+#             raw_meta_path=
+#                 raw_meta_path,
+#
+#             entry_map=
+#                 entry_map,
+#         )
+#
+#     # =========================================================================
+#     # 4. Copy the UPDATED raw.meta.json files
+#     # =========================================================================
+#
+#     for index, source_path in enumerate(
+#         raw_meta_files,
+#         start=1,
+#     ):
+#
+#         relative_path = (
+#             source_path
+#             .relative_to(
+#                 source_root
+#             )
+#         )
+#
+#         destination_1 = (
+#             hdd_root_1
+#             / relative_path
+#         )
+#
+#         destination_2 = (
+#             hdd_root_2
+#             / relative_path
+#         )
+#
+#         logger.info(
+#             "DUAL RAW META [%d/%d]: %s",
+#             index,
+#             len(raw_meta_files),
+#             relative_path,
+#         )
+#
+#         result = (
+#             copy_source_to_two_targets_and_hash(
+#                 source=
+#                     source_path,
+#
+#                 destination_1=
+#                     destination_1,
+#
+#                 destination_2=
+#                     destination_2,
+#
+#                 logger=
+#                     logger,
+#             )
+#         )
+#
+#         entries.append(
+#             {
+#                 "relative_path":
+#                     relative_path
+#                     .as_posix(),
+#
+#                 "size_bytes":
+#                     int(
+#                         result[
+#                             "size_bytes"
+#                         ]
+#                     ),
+#
+#                 "sha256":
+#                     str(
+#                         result[
+#                             "sha256"
+#                         ]
+#                     ),
+#             }
+#         )
+#
+#     entries.sort(
+#         key=lambda entry:
+#             entry[
+#                 "relative_path"
+#             ]
+#     )
+#
 #     manifest = {
-#         "manifest_version": 1,
+#         "manifest_version":
+#             2,
 #
-#         "session_id": session_id,
-#         "skill_id": skill_id,
+#         "session_id":
+#             session_id,
 #
-#         "created_at": now_iso(),
+#         "skill_id":
+#             skill_id,
 #
-#         "hash_algorithm": HASH_ALGORITHM,
+#         "created_at":
+#             now_iso(),
 #
-#         "files": entries,
+#         "hash_algorithm":
+#             HASH_ALGORITHM,
+#
+#         "hashing_strategy":
+#             "source_hash_during_parallel_dual_copy",
+#
+#         "files":
+#             entries,
+#
+#         # "source_deletion_policy": {
+#         #     "delete_only_after_hdd_1_verified":
+#         #         True,
+#         #
+#         #     "delete_only_after_hdd_2_verified":
+#         #         True,
+#         #
+#         #     "verify_source_again_before_delete":
+#         #         True,
+#         # },
 #
 #         "source_deletion_policy": {
-#             "delete_only_after_hdd_verified": True,
-#             "delete_only_after_network_verified": True,
-#             "verify_source_again_before_delete": True,
+#             "delete_only_after_hdd_1_verified":
+#                 True,
+#
+#             "delete_only_after_hdd_2_verified":
+#                 USE_HDD_2,
+#
+#             "verify_source_again_before_delete":
+#                 True,
 #         },
 #
 #         "retained_on_source": [
-#             str(
-#                 path.relative_to(
-#                     source_root
-#                 )
-#             ).replace(
-#                 "\\",
-#                 "/",
+#             path
+#             .relative_to(
+#                 source_root
 #             )
+#             .as_posix()
+#
 #             for path
 #             in find_skill_logging_files(
 #                 source_root,
@@ -3877,14 +5309,12 @@ if __name__ == "__main__":
 #         ],
 #
 #         "deletable_directories": [
-#             str(
-#                 path.relative_to(
-#                     source_root
-#                 )
-#             ).replace(
-#                 "\\",
-#                 "/",
+#             path
+#             .relative_to(
+#                 source_root
 #             )
+#             .as_posix()
+#
 #             for path
 #             in deletable_dirs
 #         ],
@@ -3910,145 +5340,32 @@ if __name__ == "__main__":
 #
 #
 # # =============================================================================
-# # Verified copying
+# # Resume path when a manifest already exists
 # # =============================================================================
 #
 #
-# def expected_entry_map(
-#     manifest: dict[str, Any],
-# ) -> dict[str, dict[str, Any]]:
-#
-#     return {
-#         entry["relative_path"]:
-#             entry
-#
-#         for entry
-#         in manifest["files"]
-#     }
-#
-#
-# def safely_copy_one_file(
-#     source: Path,
-#     destination: Path,
-#     expected_sha256: str,
-#     expected_size: int,
-#     logger: logging.Logger,
-# ) -> None:
-#     """
-#     Copy one file to a temporary target.
-#
-#     Only after SHA-256 verification is the temporary file renamed
-#     to its final destination.
-#     """
-#
-#     destination.parent.mkdir(
-#         parents=True,
-#         exist_ok=True,
-#     )
-#
-#     # Existing correct destination:
-#     # no need to copy again.
-#     if destination.exists():
-#
-#         if (
-#             destination.stat().st_size
-#             == expected_size
-#         ):
-#
-#             existing_hash = sha256_file(
-#                 destination
-#             )
-#
-#             if (
-#                 existing_hash
-#                 == expected_sha256
-#             ):
-#                 logger.info(
-#                     "Already verified: %s",
-#                     destination,
-#                 )
-#                 return
-#
-#         # Never silently overwrite conflicting data.
-#         conflict_path = (
-#             destination.with_name(
-#                 destination.name
-#                 + ".conflict_"
-#                 + datetime.now().strftime(
-#                     "%Y%m%d_%H%M%S"
-#                 )
-#             )
-#         )
-#
-#         logger.warning(
-#             "Existing target differs. Preserving as: %s",
-#             conflict_path,
-#         )
-#
-#         destination.replace(
-#             conflict_path
-#         )
-#
-#     temp_path = destination.with_name(
-#         destination.name
-#         + ".partial"
-#     )
-#
-#     if temp_path.exists():
-#         temp_path.unlink()
-#
-#     logger.info(
-#         "Copying: %s -> %s",
-#         source,
-#         destination,
-#     )
-#
-#     shutil.copy2(
-#         source,
-#         temp_path,
-#     )
-#
-#     if (
-#         temp_path.stat().st_size
-#         != expected_size
-#     ):
-#         raise RuntimeError(
-#             "Size mismatch after copy: "
-#             f"{temp_path}"
-#         )
-#
-#     copied_hash = sha256_file(
-#         temp_path
-#     )
-#
-#     if (
-#         copied_hash
-#         != expected_sha256
-#     ):
-#         raise RuntimeError(
-#             "SHA-256 mismatch after copy: "
-#             f"{temp_path}"
-#         )
-#
-#     os.replace(
-#         temp_path,
-#         destination,
-#     )
-#
-#     logger.info(
-#         "VERIFIED: %s",
-#         destination,
-#     )
-#
-#
-# def copy_dataset_from_manifest(
+# def copy_dataset_from_manifest_to_two_hdds(
+#     *,
 #     manifest: dict[str, Any],
 #     source_dataset_root: Path,
-#     destination_dataset_root: Path,
+#     hdd_root_1: Path,
+#     hdd_root_2: Path,
 #     logger: logging.Logger,
 # ) -> None:
+#     """
+#     Resume/recovery path.
 #
-#     entries = manifest["files"]
+#     An existing manifest is authoritative.
+#     The source is copied to both HDDs and the
+#     source hash generated during copying must
+#     still match the existing manifest.
+#     """
+#
+#     entries = (
+#         manifest[
+#             "files"
+#         ]
+#     )
 #
 #     for index, entry in enumerate(
 #         entries,
@@ -4056,7 +5373,9 @@ if __name__ == "__main__":
 #     ):
 #
 #         relative_path = Path(
-#             entry["relative_path"]
+#             entry[
+#                 "relative_path"
+#             ]
 #         )
 #
 #         source = (
@@ -4064,33 +5383,85 @@ if __name__ == "__main__":
 #             / relative_path
 #         )
 #
-#         destination = (
-#             destination_dataset_root
+#         destination_1 = (
+#             hdd_root_1
 #             / relative_path
 #         )
 #
-#         if not source.exists():
+#         destination_2 = (
+#             hdd_root_2
+#             / relative_path
+#         )
+#
+#         if not source.is_file():
+#
 #             raise FileNotFoundError(
-#                 "Source file disappeared during transfer: "
+#                 "Source file missing during "
+#                 "resume transfer: "
 #                 f"{source}"
 #             )
 #
 #         logger.info(
-#             "Transfer [%d/%d] %s",
+#             "DUAL RESUME [%d/%d] %s",
 #             index,
 #             len(entries),
 #             relative_path,
 #         )
 #
-#         safely_copy_one_file(
-#             source=source,
-#             destination=destination,
-#             expected_sha256=entry["sha256"],
-#             expected_size=int(
-#                 entry["size_bytes"]
-#             ),
-#             logger=logger,
+#         result = (
+#             copy_source_to_two_targets_and_hash(
+#                 source=
+#                     source,
+#
+#                 destination_1=
+#                     destination_1,
+#
+#                 destination_2=
+#                     destination_2,
+#
+#                 logger=
+#                     logger,
+#             )
 #         )
+#
+#         if (
+#             int(
+#                 result[
+#                     "size_bytes"
+#                 ]
+#             )
+#             != int(
+#                 entry[
+#                     "size_bytes"
+#                 ]
+#             )
+#         ):
+#             raise RuntimeError(
+#                 "Source size differs from "
+#                 "existing manifest. "
+#                 "SSD SOURCE RETAINED: "
+#                 f"{source}"
+#             )
+#
+#         if (
+#             result[
+#                 "sha256"
+#             ]
+#             != entry[
+#                 "sha256"
+#             ]
+#         ):
+#             raise RuntimeError(
+#                 "Source SHA-256 differs from "
+#                 "existing manifest. "
+#                 "SSD SOURCE RETAINED: "
+#                 f"{source}"
+#             )
+#
+#
+# # =============================================================================
+# # Independent manifest verification
+# # =============================================================================
 #
 #
 # def verify_dataset_against_manifest(
@@ -4102,10 +5473,15 @@ if __name__ == "__main__":
 #     """
 #     Full independent verification.
 #
-#     Every file is read again from the target medium.
+#     Used primarily for the final SSD check
+#     immediately before deletion.
 #     """
 #
-#     entries = manifest["files"]
+#     entries = (
+#         manifest[
+#             "files"
+#         ]
+#     )
 #
 #     logger.info(
 #         "Full %s verification started.",
@@ -4119,34 +5495,46 @@ if __name__ == "__main__":
 #
 #         path = (
 #             root
-#             / entry["relative_path"]
+#             / entry[
+#                 "relative_path"
+#             ]
 #         )
 #
 #         if not path.is_file():
+#
 #             raise RuntimeError(
-#                 f"{label}: missing file: {path}"
+#                 f"{label}: "
+#                 f"missing file: {path}"
 #             )
 #
 #         if (
 #             path.stat().st_size
 #             != int(
-#                 entry["size_bytes"]
+#                 entry[
+#                     "size_bytes"
+#                 ]
 #             )
 #         ):
 #             raise RuntimeError(
-#                 f"{label}: size mismatch: {path}"
+#                 f"{label}: "
+#                 f"size mismatch: {path}"
 #             )
 #
-#         digest = sha256_file(
-#             path
+#         digest = (
+#             sha256_file(
+#                 path
+#             )
 #         )
 #
 #         if (
 #             digest
-#             != entry["sha256"]
+#             != entry[
+#                 "sha256"
+#             ]
 #         ):
 #             raise RuntimeError(
-#                 f"{label}: SHA-256 mismatch: {path}"
+#                 f"{label}: "
+#                 f"SHA-256 mismatch: {path}"
 #             )
 #
 #         logger.info(
@@ -4163,7 +5551,7 @@ if __name__ == "__main__":
 #
 #
 # # =============================================================================
-# # Manifest + completion markers on backup media
+# # Manifest + completion markers on backup HDDs
 # # =============================================================================
 #
 #
@@ -4174,10 +5562,12 @@ if __name__ == "__main__":
 #     skill_id: str,
 # ) -> str:
 #
-#     source = manifest_path(
-#         source_root,
-#         session_id,
-#         skill_id,
+#     source = (
+#         manifest_path(
+#             source_root,
+#             session_id,
+#             skill_id,
+#         )
 #     )
 #
 #     destination = (
@@ -4197,12 +5587,16 @@ if __name__ == "__main__":
 #         destination,
 #     )
 #
-#     source_hash = sha256_file(
-#         source
+#     source_hash = (
+#         sha256_file(
+#             source
+#         )
 #     )
 #
-#     destination_hash = sha256_file(
-#         destination
+#     destination_hash = (
+#         sha256_file(
+#             destination
+#         )
 #     )
 #
 #     if (
@@ -4234,12 +5628,17 @@ if __name__ == "__main__":
 #     atomic_write_json(
 #         marker,
 #         {
-#             "session_id": session_id,
-#             "skill_id": skill_id,
-#             "verified_at": now_iso(),
-#             "manifest_sha256": (
-#                 manifest_sha256
-#             ),
+#             "session_id":
+#                 session_id,
+#
+#             "skill_id":
+#                 skill_id,
+#
+#             "verified_at":
+#                 now_iso(),
+#
+#             "manifest_sha256":
+#                 manifest_sha256,
 #         },
 #     )
 #
@@ -4251,15 +5650,19 @@ if __name__ == "__main__":
 #
 # def sync_session_counter_snapshot(
 #     source_root: Path,
-#     hdd_root: Path,
-#     network_root: Path,
+#     hdd_root_1: Path,
+#     hdd_root_2: Path,
 #     session_id: str,
 #     logger: logging.Logger,
 # ) -> None:
 #     """
-#     Backup the current .run_counter.json snapshot.
+#     Back up .run_counter.json to both HDDs.
 #
-#     It is NEVER deleted from SSD and is not part of the deletion gate.
+#     The original counter always remains on SSD.
+#
+#     The counter may still change during acquisition,
+#     therefore a stable snapshot is attempted up to
+#     three times.
 #     """
 #
 #     source = (
@@ -4272,69 +5675,67 @@ if __name__ == "__main__":
 #     if not source.exists():
 #         return
 #
-#     # Because the counter can still change during acquisition,
-#     # make a consistent snapshot:
-#     #
-#     # hash before copy -> copy -> hash source again.
-#     # Retry if it changed while copying.
+#     relative_path = (
+#         source.relative_to(
+#             source_root
+#         )
+#     )
+#
+#     destination_1 = (
+#         hdd_root_1
+#         / relative_path
+#     )
+#
+#     destination_2 = (
+#         hdd_root_2
+#         / relative_path
+#     )
 #
 #     for attempt in range(
-#         3
+#         1,
+#         4,
 #     ):
 #
-#         hash_before = sha256_file(
-#             source
-#         )
+#         try:
 #
-#         size_before = (
-#             source.stat().st_size
-#         )
-#
-#         destinations = (
-#             hdd_root
-#             / source.relative_to(
-#                 source_root
-#             ),
-#
-#             network_root
-#             / source.relative_to(
-#                 source_root
-#             ),
-#         )
-#
-#         changed = False
-#
-#         for destination in destinations:
-#
-#             safely_copy_one_file(
-#                 source=source,
-#                 destination=destination,
-#                 expected_sha256=hash_before,
-#                 expected_size=size_before,
-#                 logger=logger,
+#             logger.info(
+#                 "Backing up run counter "
+#                 "(attempt %d/3).",
+#                 attempt,
 #             )
 #
-#             hash_after = sha256_file(
-#                 source
+#             copy_source_to_two_targets_and_hash(
+#                 source=
+#                     source,
+#
+#                 destination_1=
+#                     destination_1,
+#
+#                 destination_2=
+#                     destination_2,
+#
+#                 logger=
+#                     logger,
 #             )
 #
-#             if (
-#                 hash_after
-#                 != hash_before
-#             ):
-#                 changed = True
-#                 break
-#
-#         if not changed:
 #             return
 #
-#         logger.warning(
-#             ".run_counter changed during snapshot. Retrying."
-#         )
+#         except RuntimeError as exc:
+#
+#             logger.warning(
+#                 "Could not create stable "
+#                 "run-counter snapshot: %s",
+#                 exc,
+#             )
+#
+#             time.sleep(
+#                 0.1
+#             )
 #
 #     logger.warning(
-#         "Could not create stable .run_counter snapshot. "
-#         "Source remains untouched."
+#         "Run-counter snapshot skipped "
+#         "after three failed attempts. "
+#         "SSD counter remains untouched."
 #     )
 #
 #
@@ -4349,9 +5750,11 @@ if __name__ == "__main__":
 #     logger: logging.Logger,
 # ) -> None:
 #     """
-#     Delete ONLY directories explicitly marked as deletable.
+#     Delete ONLY directories explicitly
+#     declared deletable in the manifest.
 #
-#     Skill logging files are deliberately not listed here.
+#     Skill logging files are deliberately
+#     not listed here.
 #     """
 #
 #     directories = [
@@ -4365,11 +5768,11 @@ if __name__ == "__main__":
 #         )
 #     ]
 #
-#     # Remove deepest paths first.
 #     directories.sort(
-#         key=lambda path: len(
-#             path.parts
-#         ),
+#         key=lambda path:
+#             len(
+#                 path.parts
+#             ),
 #         reverse=True,
 #     )
 #
@@ -4379,7 +5782,8 @@ if __name__ == "__main__":
 #             continue
 #
 #         logger.info(
-#             "Deleting VERIFIED source directory: %s",
+#             "Deleting VERIFIED "
+#             "source directory: %s",
 #             directory,
 #         )
 #
@@ -4394,75 +5798,247 @@ if __name__ == "__main__":
 #
 #
 # def process_skill(
+#     *,
 #     source_root: Path,
-#     hdd_root: Path,
-#     network_root: Path,
+#     hdd_root_1: Path,
+#     hdd_root_2: Path,
 #     marker: Path,
 #     logger: logging.Logger,
 #     no_delete: bool,
 # ) -> None:
 #
-#     session_id, skill_id = (
-#         parse_marker(
-#             marker
+#     (
+#         session_id,
+#         skill_id,
+#     ) = parse_marker(
+#         marker
+#     )
+#
+#     logger.info(
+#         "=" * 72
+#     )
+#
+#     logger.info(
+#         "Processing completed skill: "
+#         "%s / %s",
+#         session_id,
+#         skill_id,
+#     )
+#
+#     logger.info(
+#         "=" * 72
+#     )
+#
+#     state_file = (
+#         state_path(
+#             source_root,
+#             session_id,
+#             skill_id,
 #         )
 #     )
 #
-#     logger.info(
-#         "=" * 72
-#     )
-#
-#     logger.info(
-#         "Processing completed skill: %s / %s",
-#         session_id,
-#         skill_id,
-#     )
-#
-#     logger.info(
-#         "=" * 72
-#     )
-#
-#     state_file = state_path(
-#         source_root,
-#         session_id,
-#         skill_id,
-#     )
+#     existing_state = None
 #
 #     if state_file.exists():
 #
-#         existing_state = load_json(
-#             state_file
+#         existing_state = (
+#             load_json(
+#                 state_file
+#             )
+#         ).get(
+#             "state"
 #         )
 #
 #         if (
-#             existing_state.get(
-#                 "state"
-#             )
+#             existing_state
 #             == "COMPLETE"
 #         ):
 #             logger.info(
-#                 "Skill already completed. Skipping."
+#                 "Skill already completed. "
+#                 "Skipping."
 #             )
+#
 #             return
 #
-#     # -------------------------------------------------------------------------
-#     # 1. Create/load manifest
-#     # -------------------------------------------------------------------------
+#         if (
+#             no_delete
+#             and existing_state
+#             == "BOTH_HDDS_VERIFIED_SOURCE_RETAINED"
+#         ):
+#             logger.info(
+#                 "Skill already completed "
+#                 "in NO-DELETE rehearsal mode. "
+#                 "Skipping."
+#             )
 #
-#     m_path = manifest_path(
+#             return
+#
+#     # =========================================================================
+#     # Build manifest while transferring to BOTH HDDs
+#     # =========================================================================
+#
+#     m_path = (
+#         manifest_path(
+#             source_root,
+#             session_id,
+#             skill_id,
+#         )
+#     )
+#
+#     save_state(
 #         source_root,
 #         session_id,
 #         skill_id,
+#         "COPYING_TWO_HDDS",
+#     )
+#
+#     transfer_start = (
+#         time.perf_counter()
 #     )
 #
 #     if m_path.exists():
 #
-#         manifest = load_json(
-#             m_path
+#         manifest = (
+#             load_json(
+#                 m_path
+#             )
 #         )
 #
 #         logger.info(
-#             "Existing manifest loaded."
+#             "Existing manifest loaded. "
+#             "Running recovery/resume transfer."
+#         )
+#
+#         copy_dataset_from_manifest_to_two_hdds(
+#             manifest=
+#                 manifest,
+#
+#             source_dataset_root=
+#                 source_root,
+#
+#             hdd_root_1=
+#                 hdd_root_1,
+#
+#             hdd_root_2=
+#                 hdd_root_2,
+#
+#             logger=
+#                 logger,
+#         )
+#
+#     else:
+#
+#         manifest = (
+#             create_manifest_and_copy_to_hdds(
+#                 source_root=
+#                     source_root,
+#
+#                 hdd_root_1=
+#                     hdd_root_1,
+#
+#                 hdd_root_2=
+#                     hdd_root_2,
+#
+#                 session_id=
+#                     session_id,
+#
+#                 skill_id=
+#                     skill_id,
+#
+#                 logger=
+#                     logger,
+#             )
+#         )
+#
+#     transfer_elapsed_s = (
+#         time.perf_counter()
+#         - transfer_start
+#     )
+#
+#     total_bytes = sum(
+#         int(
+#             entry[
+#                 "size_bytes"
+#             ]
+#         )
+#
+#         for entry
+#         in manifest[
+#             "files"
+#         ]
+#     )
+#
+#     total_gb = (
+#         total_bytes
+#         / 1_000_000_000.0
+#     )
+#
+#     logger.info(
+#         "TWO-HDD COPY+VERIFY COMPLETE: "
+#         "%.2f GB in %.1f s "
+#         "(%.2f min)",
+#         total_gb,
+#         transfer_elapsed_s,
+#         transfer_elapsed_s
+#         / 60.0,
+#     )
+#
+#     # =========================================================================
+#     # Copy and verify manifest itself on HDD 1
+#     # =========================================================================
+#
+#     hdd_1_manifest_hash = (
+#         copy_manifest_to_target(
+#             source_root,
+#             hdd_root_1,
+#             session_id,
+#             skill_id,
+#         )
+#     )
+#
+#     write_target_complete_marker(
+#         hdd_root_1,
+#         session_id,
+#         skill_id,
+#         hdd_1_manifest_hash,
+#     )
+#
+#     # =========================================================================
+#     # Copy and verify manifest itself on HDD 2
+#     # =========================================================================
+#
+#     if USE_HDD_2:
+#
+#         hdd_2_manifest_hash = (
+#             copy_manifest_to_target(
+#                 source_root,
+#                 hdd_root_2,
+#                 session_id,
+#                 skill_id,
+#             )
+#         )
+#
+#         write_target_complete_marker(
+#             hdd_root_2,
+#             session_id,
+#             skill_id,
+#             hdd_2_manifest_hash,
+#         )
+#
+#     # save_state(
+#     #     source_root,
+#     #     session_id,
+#     #     skill_id,
+#     #     "BOTH_HDDS_VERIFIED",
+#     # )
+#
+#     if USE_HDD_2:
+#
+#         save_state(
+#             source_root,
+#             session_id,
+#             skill_id,
+#             "BOTH_HDDS_VERIFIED",
 #         )
 #
 #     else:
@@ -4471,140 +6047,19 @@ if __name__ == "__main__":
 #             source_root,
 #             session_id,
 #             skill_id,
-#             "PREPARING_MANIFEST",
+#             "HDD_1_VERIFIED_HDD_2_DISABLED",
 #         )
 #
-#         manifest = create_manifest(
-#             source_root,
-#             session_id,
-#             skill_id,
-#             logger,
-#         )
-#
-#     # # -------------------------------------------------------------------------
-#     # # 2. Verify source before starting transfer
-#     # # -------------------------------------------------------------------------
+#     # =========================================================================
+#     # CRITICAL FINAL SOURCE VERIFICATION
 #     #
-#     # save_state(
-#     #     source_root,
-#     #     session_id,
-#     #     skill_id,
-#     #     "VERIFYING_SOURCE",
-#     # )
-#     #
-#     # verify_dataset_against_manifest(
-#     #     source_root,
-#     #     manifest,
-#     #     logger,
-#     #     "SOURCE",
-#     # )
+#     # Immediately before deletion, every SSD file is
+#     # independently checked against the manifest.
+#     # =========================================================================
 #
-#     # -------------------------------------------------------------------------
-#     # 3. HDD
-#     # -------------------------------------------------------------------------
-#
-#     save_state(
-#         source_root,
-#         session_id,
-#         skill_id,
-#         "COPYING_HDD",
+#     final_source_start = (
+#         time.perf_counter()
 #     )
-#
-#     copy_dataset_from_manifest(
-#         manifest=manifest,
-#         source_dataset_root=source_root,
-#         destination_dataset_root=hdd_root,
-#         logger=logger,
-#     )
-#
-#     # # Completely independent second read from HDD.
-#     # verify_dataset_against_manifest(
-#     #     hdd_root,
-#     #     manifest,
-#     #     logger,
-#     #     "HDD",
-#     # )
-#
-#     hdd_manifest_hash = (
-#         copy_manifest_to_target(
-#             source_root,
-#             hdd_root,
-#             session_id,
-#             skill_id,
-#         )
-#     )
-#
-#     write_target_complete_marker(
-#         hdd_root,
-#         session_id,
-#         skill_id,
-#         hdd_manifest_hash,
-#     )
-#
-#     save_state(
-#         source_root,
-#         session_id,
-#         skill_id,
-#         "HDD_VERIFIED",
-#     )
-#
-#     # -------------------------------------------------------------------------
-#     # 4. Network
-#     #
-#     # Network is copied FROM THE VERIFIED HDD.
-#     # SSD remains untouched during this complete phase.
-#     # -------------------------------------------------------------------------
-#
-#     save_state(
-#         source_root,
-#         session_id,
-#         skill_id,
-#         "COPYING_NETWORK",
-#     )
-#
-#     copy_dataset_from_manifest(
-#         manifest=manifest,
-#         source_dataset_root=hdd_root,
-#         destination_dataset_root=network_root,
-#         logger=logger,
-#     )
-#
-#     # verify_dataset_against_manifest(
-#     #     network_root,
-#     #     manifest,
-#     #     logger,
-#     #     "NETWORK",
-#     # )
-#
-#     network_manifest_hash = (
-#         copy_manifest_to_target(
-#             source_root,
-#             network_root,
-#             session_id,
-#             skill_id,
-#         )
-#     )
-#
-#     write_target_complete_marker(
-#         network_root,
-#         session_id,
-#         skill_id,
-#         network_manifest_hash,
-#     )
-#
-#     save_state(
-#         source_root,
-#         session_id,
-#         skill_id,
-#         "NETWORK_VERIFIED",
-#     )
-#
-#     # -------------------------------------------------------------------------
-#     # 5. CRITICAL final source verification
-#     #
-#     # Do not trust the original source hash blindly.
-#     # Read every SSD file again immediately before deleting anything.
-#     # -------------------------------------------------------------------------
 #
 #     verify_dataset_against_manifest(
 #         source_root,
@@ -4613,37 +6068,50 @@ if __name__ == "__main__":
 #         "SOURCE_FINAL",
 #     )
 #
+#     final_source_elapsed = (
+#         time.perf_counter()
+#         - final_source_start
+#     )
+#
+#     logger.info(
+#         "FINAL SSD VERIFY COMPLETE: "
+#         "%.1f s (%.2f min)",
+#         final_source_elapsed,
+#         final_source_elapsed
+#         / 60.0,
+#     )
+#
 #     save_state(
 #         source_root,
 #         session_id,
 #         skill_id,
-#         "ALL_THREE_VERIFIED",
+#         "BOTH_HDDS_AND_SOURCE_VERIFIED",
 #     )
 #
-#     # -------------------------------------------------------------------------
-#     # Optional safe rehearsal:
-#     # keep SSD source despite successful transfer.
-#     # -------------------------------------------------------------------------
+#     # =========================================================================
+#     # Safe rehearsal mode
+#     # =========================================================================
 #
 #     if no_delete:
 #
 #         logger.warning(
 #             "NO-DELETE mode active. "
-#             "Both backups verified, SSD source retained."
+#             "Both HDD backups verified. "
+#             "SSD source retained."
 #         )
 #
 #         save_state(
 #             source_root,
 #             session_id,
 #             skill_id,
-#             "BOTH_BACKUPS_VERIFIED_SOURCE_RETAINED",
+#             "BOTH_HDDS_VERIFIED_SOURCE_RETAINED",
 #         )
 #
 #         return
 #
-#     # -------------------------------------------------------------------------
-#     # 6. Delete ONLY heavy completed-skill data
-#     # -------------------------------------------------------------------------
+#     # =========================================================================
+#     # Delete ONLY heavy completed-skill data
+#     # =========================================================================
 #
 #     delete_verified_source_data(
 #         source_root,
@@ -4651,23 +6119,21 @@ if __name__ == "__main__":
 #         logger,
 #     )
 #
-#     # -------------------------------------------------------------------------
-#     # 7. Session counter snapshot
-#     #
-#     # Counter itself remains on SSD.
-#     # -------------------------------------------------------------------------
+#     # =========================================================================
+#     # Keep current run-counter snapshot on both HDDs
+#     # =========================================================================
 #
 #     sync_session_counter_snapshot(
 #         source_root,
-#         hdd_root,
-#         network_root,
+#         hdd_root_1,
+#         hdd_root_2,
 #         session_id,
 #         logger,
 #     )
 #
-#     # -------------------------------------------------------------------------
-#     # 8. Local completion marker
-#     # -------------------------------------------------------------------------
+#     # =========================================================================
+#     # Local completion marker
+#     # =========================================================================
 #
 #     local_complete_marker = (
 #         source_root
@@ -4680,17 +6146,33 @@ if __name__ == "__main__":
 #     atomic_write_json(
 #         local_complete_marker,
 #         {
-#             "session_id": session_id,
-#             "skill_id": skill_id,
-#             "completed_at": now_iso(),
-#             "hdd_verified": True,
-#             "network_verified": True,
-#             "source_heavy_data_deleted": True,
+#             "session_id":
+#                 session_id,
+#
+#             "skill_id":
+#                 skill_id,
+#
+#             "completed_at":
+#                 now_iso(),
+#
+#             "hdd_1_verified":
+#                 True,
+#
+#             "hdd_2_verified":
+#                 USE_HDD_2,
+#
+#             "source_final_verified":
+#                 True,
+#
+#             "source_heavy_data_deleted":
+#                 True,
 #         },
 #     )
 #
-#     # Ready marker is no longer required.
+#     # Ready marker is consumed only
+#     # after complete safe deletion.
 #     if marker.exists():
+#
 #         marker.unlink()
 #
 #     save_state(
@@ -4701,9 +6183,18 @@ if __name__ == "__main__":
 #     )
 #
 #     logger.info(
-#         "SAFE TRANSFER COMPLETE: %s / %s",
+#         "=" * 72
+#     )
+#
+#     logger.info(
+#         "SAFE DUAL-HDD TRANSFER COMPLETE: "
+#         "%s / %s",
 #         session_id,
 #         skill_id,
+#     )
+#
+#     logger.info(
+#         "=" * 72
 #     )
 #
 #
@@ -4719,74 +6210,162 @@ if __name__ == "__main__":
 #     no_delete: bool,
 # ) -> None:
 #
-#     source_root = config[
-#         "source_root"
-#     ]
+#     source_root = (
+#         config[
+#             "source_root"
+#         ]
+#     )
 #
-#     hdd_root = config[
-#         "hdd_root"
-#     ]
+#     hdd_root_1 = (
+#         config[
+#             "hdd_root_1"
+#         ]
+#     )
 #
-#     network_root = config[
-#         "network_root"
-#     ]
+#     hdd_root_2 = (
+#         config[
+#             "hdd_root_2"
+#         ]
+#     )
 #
-#     poll_interval_s = config[
-#         "poll_interval_s"
-#     ]
+#     poll_interval_s = (
+#         config[
+#             "poll_interval_s"
+#         ]
+#     )
 #
 #     if not source_root.exists():
+#
 #         raise FileNotFoundError(
-#             f"Source dataset does not exist: {source_root}"
+#             "Source dataset does not exist: "
+#             f"{source_root}"
 #         )
 #
-#     # Do not require the network root to exist beforehand:
-#     # disconnected network locations are handled during transfer.
-#     hdd_root.mkdir(
+#     # Both physical backup media must
+#     # already be mounted and accessible.
+#     if (
+#         hdd_root_1.drive
+#         and not Path(
+#             hdd_root_1.drive
+#             + "\\"
+#         ).exists()
+#     ):
+#         raise FileNotFoundError(
+#             "HDD 1 is not mounted: "
+#             f"{hdd_root_1.drive}"
+#         )
+#
+#     if USE_HDD_2:
+#         if (
+#             hdd_root_2.drive
+#             and not Path(
+#                 hdd_root_2.drive
+#                 + "\\"
+#             ).exists()
+#         ):
+#             raise FileNotFoundError(
+#                 "HDD 2 is not mounted: "
+#                 f"{hdd_root_2.drive}"
+#             )
+#
+#     # hdd_root_1.mkdir(
+#     #     parents=True,
+#     #     exist_ok=True,
+#     # )
+#     #
+#     # if USE_HDD_2:
+#     #
+#     #     hdd_root_2.mkdir(
+#     #         parents=True,
+#     #         exist_ok=True,
+#     #     )
+#     #
+#     #
+#     # else:
+#     #
+#     # logger.warning(
+#     #     "HDD 2 : DISABLED"
+#     # )
+#
+#     hdd_root_1.mkdir(
 #         parents=True,
 #         exist_ok=True,
 #     )
 #
-#     logger = configure_logging(
-#         source_root
+#     if USE_HDD_2:
+#         hdd_root_2.mkdir(
+#             parents=True,
+#             exist_ok=True,
+#         )
+#
+#     logger = (
+#         configure_logging(
+#             source_root
+#         )
+#     )
+#
+#     # if USE_HDD_2:
+#     #
+#     #     logger.info(
+#     #         "HDD 2 : %s",
+#     #         hdd_root_2,
+#     #     )
+#     #
+#     # else:
+#     #
+#     #     logger.warning(
+#     #         "HDD 2 : DISABLED"
+#     #     )
+#
+#     logger = (
+#         configure_logging(
+#             source_root
+#         )
 #     )
 #
 #     logger.info(
-#         "Safe transfer daemon started."
+#         "Safe dual-HDD transfer "
+#         "daemon started."
 #     )
 #
 #     logger.info(
-#         "SOURCE : %s",
+#         "SOURCE: %s",
 #         source_root,
 #     )
 #
 #     logger.info(
-#         "HDD    : %s",
-#         hdd_root,
+#         "HDD 1 : %s",
+#         hdd_root_1,
 #     )
 #
 #     logger.info(
-#         "NETWORK: %s",
-#         network_root,
+#         "HDD 2 : %s",
+#         hdd_root_2,
 #     )
 #
 #     if no_delete:
+#
 #         logger.warning(
-#             "Running in NO-DELETE rehearsal mode."
+#             "Running in NO-DELETE "
+#             "rehearsal mode."
 #         )
 #
 #     while True:
 #
-#         markers = find_ready_markers(
-#             source_root
+#         markers = (
+#             find_ready_markers(
+#                 source_root
+#             )
 #         )
 #
 #         if not markers:
 #
 #             if once:
+#
 #                 logger.info(
 #                     "No ready skills found."
 #                 )
+#
 #                 return
 #
 #             time.sleep(
@@ -4800,12 +6379,23 @@ if __name__ == "__main__":
 #             try:
 #
 #                 process_skill(
-#                     source_root=source_root,
-#                     hdd_root=hdd_root,
-#                     network_root=network_root,
-#                     marker=marker,
-#                     logger=logger,
-#                     no_delete=no_delete,
+#                     source_root=
+#                         source_root,
+#
+#                     hdd_root_1=
+#                         hdd_root_1,
+#
+#                     hdd_root_2=
+#                         hdd_root_2,
+#
+#                     marker=
+#                         marker,
+#
+#                     logger=
+#                         logger,
+#
+#                     no_delete=
+#                         no_delete,
 #                 )
 #
 #             except KeyboardInterrupt:
@@ -4813,8 +6403,8 @@ if __name__ == "__main__":
 #
 #             except Exception:
 #
-#                 # Absolutely critical:
-#                 # errors NEVER trigger source deletion.
+#                 # CRITICAL:
+#                 # Any error keeps the SSD source.
 #                 logger.exception(
 #                     "TRANSFER FAILED. "
 #                     "SSD SOURCE HAS BEEN RETAINED."
@@ -4837,8 +6427,9 @@ if __name__ == "__main__":
 #
 #     parser = argparse.ArgumentParser(
 #         description=(
-#             "Safely transfer completed foosball skills "
-#             "from SSD to HDD and network storage."
+#             "Safely transfer completed "
+#             "foosball skills from SSD "
+#             "to two physical HDDs in parallel."
 #         )
 #     )
 #
@@ -4854,8 +6445,8 @@ if __name__ == "__main__":
 #         "--once",
 #         action="store_true",
 #         help=(
-#             "Process currently available markers once "
-#             "and exit."
+#             "Process currently available "
+#             "markers once and exit."
 #         ),
 #     )
 #
@@ -4863,28 +6454,38 @@ if __name__ == "__main__":
 #         "--no-delete",
 #         action="store_true",
 #         help=(
-#             "Copy and SHA-256 verify both backups, "
-#             "but never delete SSD data. "
-#             "Recommended for the first test."
+#             "Copy and SHA-256 verify "
+#             "both HDD backups, but never "
+#             "delete SSD data. "
+#             "Strongly recommended for "
+#             "the first test."
 #         ),
 #     )
 #
-#     args = parser.parse_args()
+#     args = (
+#         parser.parse_args()
+#     )
 #
-#     config = load_transfer_config(
-#         args.paths
+#     config = (
+#         load_transfer_config(
+#             args.paths
+#         )
 #     )
 #
 #     run_daemon(
 #         config,
-#         once=args.once,
-#         no_delete=args.no_delete,
+#         once=
+#             args.once,
+#
+#         no_delete=
+#             args.no_delete,
 #     )
 #
 #     return 0
 #
 #
 # if __name__ == "__main__":
+#
 #     raise SystemExit(
 #         main()
 #     )
