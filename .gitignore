@@ -15,17 +15,28 @@ wheels/
 # folders
 /_dump/
 /history/
-/src/_history/
+
 /data/
-/src/foosball_skill_sequencing/metadata/metadata/
 /data_test/
 /data - Kopie/
+
+/scripts/acquisition_run/_acquisition_validation.py
+/scripts/acquisition_run/safe_skill_transfer.py
+/scripts/acquisition_run/_time_run_acqu_DEBUG.py
+
+/src/_history/
+/src/foosball_skill_sequencing/metadata/metadata/
+/src/foosball_skill_sequencing/tests/
+
+/external/
+
 
 # files
 paths_local.yaml
 /configs/paths_local.json
 experts_DO_NOT_PUBLISH.yaml
 metadata_DO_NOT_PUBLISH.py
+renaming.py
 
 /artifacts/OLD_calibrations/
-/src/foosball_skill_sequencing/tests/
+

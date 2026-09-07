@@ -1,78 +1,127 @@
-# wurde händisch eingefügt!
+# Manual posthoc segmentation limits.
+#
+# IMPORTANT:
+# Only the temporal limits are maintained here.
+#
+# The relevant rod(s) are NOT duplicated here.
+# They are read from:
+#
+# demonstration/<session>/in_session_logging/
+#     <skill>_logging_file.json
+#
+# -> skill.bar_used
+#
+# end_frame may be null if the demonstrated skill continues
+# until the final recorded frame.
 
-skill_009:  #s1-1_skill_009_tic-tac:
-  2026-02-12_17-50-53: [200]
-  2026-02-12_17-52-34: [225]
-  2026-02-12_17-53-22: [223]
-  2026-02-12_17-53-59: [180]  # DEMO
-  2026-02-12_17-54-24: [217]
-  2026-02-12_17-55-31: [247]
-  2026-02-12_17-55-55: [180]
-  2026-02-12_17-56-09: [175]
-  2026-02-12_17-56-25: [201]
-  2026-02-12_17-56-39: [185]
-skill_025:  #s1-2_skill_025_tic-tac-receiving:
-  2026-02-12_19-34-38: [265,629]
-  2026-02-12_19-35-35: [224,608]
-  2026-02-12_19-35-47: [206,596]
-  2026-02-12_19-35-58: [241,648]
-  2026-02-12_19-36-39: [223,595]
-  2026-02-12_19-37-16: [284,624]  # DEMO
-  2026-02-12_19-37-26: [310,689]
-  2026-02-12_19-37-43: [249,533]
-  2026-02-12_19-37-54: [242,574]
-  2026-02-12_19-38-22: [237,552]
-  2026-02-12_19-38-38: [254,598]
-skill_027:  #s1-3_skill_027_pull-shot:
-  2026-02-12_19-51-13: [245,366]
-  2026-02-12_19-52-09: [292,408]
-  2026-02-12_19-53-14: [202,295]
-  2026-02-12_19-53-40: [266,362]
-  2026-02-12_19-53-53: [312,401]  # DEMO
-  2026-02-12_19-54-10: [295,387]
-  2026-02-12_19-54-29: [311,392]
-  2026-02-12_19-54-42: [269,360]
-  2026-02-12_19-54-53: [212,325]
-skill_024:  #s2-1_skill_024_side-to-pin:
-  2026-02-12_19-27-37: [272,734]
-  2026-02-12_19-28-41: [230,658]
-  2026-02-12_19-28-53: [223,670]
-  2026-02-12_19-30-10: [310,860]
-  2026-02-12_19-30-21: [210,764]
-  2026-02-12_19-30-33: [277,742]
-  2026-02-12_19-32-20: [247,754]
-  2026-02-12_19-32-32: [235,778]  # DEMO
-  2026-02-12_19-32-44: [257,817]
-skill_007:  #s2-2_skill_007_front-pin-ctrl:
-  2026-02-12_17-43-19: [175,352]
-  2026-02-12_17-43-53: [247,403]
-  2026-02-12_17-44-00: [234,436]
-  2026-02-12_17-44-11: [227,401]
-  2026-02-12_17-44-23: [210,378]
-  2026-02-12_17-44-31: [225,347]  # DEMO
-  2026-02-12_17-44-38: [220,374]
-  2026-02-12_17-44-45: [237,387]
-  2026-02-12_17-44-52: [245,407]
-  2026-02-12_17-45-00: [217,394]
-skill_004:  #s2-3_skill_004_jet-center:
-  2026-02-12_17-20-20: [498,551]
-  2026-02-12_17-21-09: [430,483]  # DEMO
-  2026-02-12_17-22-02: [207,259]
-  2026-02-12_17-22-14: [302,352]
-  2026-02-12_17-22-32: [330,380]
-  2026-02-12_17-23-27: [262,329]
-  2026-02-12_17-23-49: [278,342]
-  2026-02-12_17-24-03: [315,365]
-  2026-02-12_17-24-20: [288,339]
 
-# structure:
+# Example:
+#
+# session-02_2026-08-25:
+#   skill_002:
+#     se-02_run_15-49-20:
+#       start_frame: 120
+#       end_frame: 650
 
-# skill_id:
-  # run_id_1: [[START_frame_idx END_frame_idx]
-  # run_id_2: [[START_frame_idx END_frame_idx]
-  # ...
-# skill_id:
-  # run_id_1: [[START_frame_idx END_frame_idx]
-  # run_id_2: [[START_frame_idx END_frame_idx]
-  # ...
-# ...
+
+session-01_2026-08-24:
+  skill_010:
+    se-01_run_18-27-03:
+      start_frame: 312
+      end_frame: 383
+    se-01_run_18-27-53:  !!!!!!!!!! aus Versehen in csv geändert!!
+      start_frame: 232
+      end_frame: 294
+    se-01_run_18-29-18:
+      start_frame: 229
+      end_frame: 301
+    se-01_run_18-29-32:
+      start_frame: 168
+      end_frame: 251
+    se-01_run_18-29-49:
+      start_frame: 182
+      end_frame: 249
+    se-01_run_18-30-21:
+      start_frame: 192
+      end_frame: 266
+    se-01_run_18-30-36:
+      start_frame: 213
+      end_frame: 284 
+    se-01_run_18-30-51:
+      start_frame: 200
+      end_frame: 274
+    se-01_run_18-31-08:
+      start_frame: 175
+      end_frame: 253
+    se-01_run_18-31-23:     !!!! Ball überhaupt nicht detektiert????
+      start_frame:  225
+      end_frame: 319
+    se-01_run_18-32-07:
+      start_frame: 277
+      end_frame: 347
+    se-01_run_18-32-22:    !! Ball ab start der Bewegung weg, kommt nicht wieder
+      start_frame: 220
+      end_frame: 300
+    se-01_run_18-32-40:
+      start_frame: 195
+      end_frame: 267
+    se-01_run_18-32-54:
+      start_frame: 252
+      end_frame: 321
+    se-01_run_18-33-10:
+      start_frame: 185 
+      end_frame: 279
+    se-01_run_18-33-26:
+      start_frame: 249
+      end_frame: 354
+    se-01_run_18-33-41:
+      start_frame: 232
+      end_frame: 340
+    se-01_run_18-34-02:
+      start_frame: 214
+      end_frame: 310
+    se-01_run_18-34-52:
+      start_frame: 200
+      end_frame: 293
+    se-01_run_18-35-11:
+      start_frame: 211
+      end_frame: 296
+    se-01_run_18-36-10:
+      start_frame: 203
+      end_frame: 306
+    se-01_run_18-36-26:
+      start_frame: 206
+      end_frame: 302
+    se-01_run_18-36-40:
+      start_frame: 200
+      end_frame: 301
+    se-01_run_18-36-57:
+      start_frame: 213
+      end_frame: 269
+    se-01_run_18-37-12:
+      start_frame: 191
+      end_frame: 272
+    se-01_run_18-37-28:
+      start_frame: 212
+      end_frame: 299
+    se-01_run_18-37-42:
+      start_frame: 182
+      end_frame: 269
+    se-01_run_18-37-58:
+      start_frame: 182
+      end_frame: 259
+    se-01_run_18-38-13:
+      start_frame: 234
+      end_frame: 317
+    se-01_run_18-38-36:
+      start_frame: 189
+      end_frame: 283
+    se-01_run_18-39-21:
+      start_frame: 217
+      end_frame: 303
+    se-01_run_18-39-36:
+      start_frame: 193
+      end_frame: 267
+
+
+session-02_2026-08-25: {}

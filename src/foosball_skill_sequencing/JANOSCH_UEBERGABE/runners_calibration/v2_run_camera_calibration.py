@@ -331,7 +331,7 @@ def main() -> int:
             root
             / "configs"
             / "calibration"
-            / "v2_camera_calibration.yaml"
+            / "camera_calibration.yaml"
         ),
         help=(
             "Camera calibration YAML file."

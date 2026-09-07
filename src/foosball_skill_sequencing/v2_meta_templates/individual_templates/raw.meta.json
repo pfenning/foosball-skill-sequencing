@@ -34,5 +34,12 @@
 
   "quality": {},
 
-  "notes": ""
+  "notes": "",
+
+  "integrity": {
+    "algorithm": "sha256",
+    "generated_at": null,
+    "scope": "raw_acquisition_files",
+    "files": []
+  }
 }

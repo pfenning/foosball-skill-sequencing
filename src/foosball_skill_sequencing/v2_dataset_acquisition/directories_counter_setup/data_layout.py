@@ -216,3 +216,150 @@ def build_invalid_run_layout(
             / metadata_filename
         ),
     )
+
+# =============================================================================
+# Posthoc processing layout
+# =============================================================================
+
+POSTHOC_LEVELS = (
+    "trajectory",
+    "filtered",
+    "segmented",
+    "representation",
+)
+
+
+@dataclass(frozen=True)
+class ProcessingLevelPaths:
+    """
+    Paths belonging to one run at one posthoc processing level.
+
+    Uniform structure:
+
+        derived/<session>/<processing_level>/<skill>/<run>/
+
+    Only the trajectory level contains persistent artifacts because
+    computer-vision intermediate results belong to that level.
+    """
+
+    run_dir: Path
+    data_file: Path | None
+    metadata_file: Path
+
+    artifacts_dir: Path | None = None
+    state_detection_dir: Path | None = None
+    qc_dir: Path | None = None
+
+    def create_directories(
+        self,
+    ) -> None:
+        """
+        Create only directories required by the posthoc pipeline.
+
+        Important:
+        in_session_qc is NOT created or used here. It belongs to the
+        acquisition/QC workflow and must remain independent from posthoc
+        processing.
+        """
+
+        ensure_directory(
+            self.run_dir
+        )
+
+        if self.state_detection_dir is not None:
+            ensure_directory(
+                self.state_detection_dir
+            )
+
+
+def build_processing_level_paths(
+    data_root: Path,
+    session_id: str,
+    skill_id: str,
+    run_id: str,
+    processing_level: str,
+) -> ProcessingLevelPaths:
+    """
+    Construct paths for one posthoc processing level.
+
+    Structure:
+
+        derived/
+        └── <session>/
+            └── <processing_level>/
+                └── <skill>/
+                    └── <run>/
+
+    The trajectory level retains the existing artifact structure:
+
+        artifacts/
+        ├── state_detection/
+        └── in_session_qc/
+
+    This function only defines paths. It does not perform processing.
+    """
+
+    if processing_level not in POSTHOC_LEVELS:
+        raise ValueError(
+            f"Unknown processing level '{processing_level}'. "
+            f"Expected one of {POSTHOC_LEVELS}."
+        )
+
+    run_dir = (
+        Path(data_root)
+        / "derived"
+        / session_id
+        / processing_level
+        / skill_id
+        / run_id
+    )
+
+    # trajectory, filtered and segmented each have one canonical CSV.
+    # representation may contain several files for one DMP parameterization.
+    if processing_level == "representation":
+        data_file = None
+    else:
+        data_file = (
+            run_dir
+            / f"{run_id}_{processing_level}.csv"
+        )
+
+    metadata_file = (
+        run_dir
+        / f"{run_id}_{processing_level}.meta.json"
+    )
+
+    if processing_level == "trajectory":
+
+        artifacts_dir = (
+            run_dir
+            / "artifacts"
+        )
+
+        state_detection_dir = (
+            artifacts_dir
+            / "state_detection"
+        )
+
+        # This path may already exist because QC was performed
+        # during acquisition. Posthoc processing must never use
+        # it as an input.
+        qc_dir = (
+            artifacts_dir
+            / "in_session_qc"
+        )
+
+    else:
+
+        artifacts_dir = None
+        state_detection_dir = None
+        qc_dir = None
+
+    return ProcessingLevelPaths(
+        run_dir=run_dir,
+        data_file=data_file,
+        metadata_file=metadata_file,
+        artifacts_dir=artifacts_dir,
+        state_detection_dir=state_detection_dir,
+        qc_dir=qc_dir,
+    )

@@ -1,3 +1,610 @@
+# Foosball Skill Sequencing – Dataset Generation for Robotic Skill Learning
+
+Dieses Repository enthält die Software zur **Aufnahme, Kalibrierung, Qualitätskontrolle und nachgelagerten Verarbeitung menschlicher Expertendemonstrationen an einem teilautonomen Tischkicker**. Ziel ist die Erzeugung eines reproduzierbaren, provenance-fähigen Datensatzes für Robotic Skill Learning, insbesondere für die Ableitung und Untersuchung von Bewegungsrepräsentationen wie Dynamic Movement Primitives.
+
+Der zentrale Grundsatz des Projekts lautet:
+
+> **Rohdaten werden unverändert erhalten. Jede weitere Verarbeitung erzeugt eine neue, separat dokumentierte Datenebene.**
+
+Dadurch können Kalibrierungen, Detektionsverfahren, Filterparameter oder Repräsentationen später geändert und erneut ausgeführt werden, ohne Demonstrationen neu aufnehmen zu müssen.
+
+---
+
+## 1. Projektüberblick
+
+Die Pipeline bildet den vollständigen Datenlebenszyklus einer Demonstration ab:
+
+```text
+Kalibrierung
+    ↓
+RAW / Demonstration
+    ↓
+TRAJECTORY
+    ↓
+FILTERED
+    ↓
+SEGMENTED
+    ↓
+REPRESENTATION
+```
+
+### Zentrale Messgrößen
+
+Für jeden Frame werden bzw. können rekonstruiert werden:
+
+- Ballposition im Bild- und Weltkoordinatensystem,
+- Translation der menschlich geführten Stangen,
+- Rotation der menschlich geführten Stangen,
+- Kamera-Zeitbasis und Frame-Zuordnung.
+
+Die vier für die Skill-Aufnahme ausgewerteten Stangen werden im Datensatz als
+
+- `bar_3_b` – Angriff,
+- `bar_5_b` – Mittelfeld,
+- `bar_2_b` – Abwehr,
+- `bar_1_b` – Torwart
+
+geführt.
+
+---
+
+## 2. Hardware- und Aufnahmeannahmen
+
+Die produktive Datenaufnahme wurde für folgenden Aufbau entwickelt und getestet:
+
+| Parameter | Sollwert / Annahme |
+|---|---|
+| Kamera | Basler acA1440-220uc |
+| Sensor | Global Shutter |
+| PixelFormat | `BayerRG8` |
+| ROI | `1432 × 900 px` |
+| Offset | `OffsetX=24`, `OffsetY=96` |
+| Bildrate | `250 fps` |
+| Belichtungszeit | `3500 µs` |
+| Rohdatentyp | `uint8` |
+| Chunk-Format | NumPy `.npy` |
+| typische Chunk-Größe | `500` Frames |
+| Kamera-Grab-Strategie | verlustarme sequenzielle Aufnahme / OneByOne |
+
+**Wichtig:** `BayerRG8` ist das kanonische RAW-Eingabeformat. Bildverarbeitungsfunktionen müssen die erforderliche Graustufen- oder Farbkonvertierung intern durchführen. Die RAW-Chunks selbst werden nicht vorab demosaiced oder entzerrt.
+
+Bei 250 fps beträgt die ideale Frameperiode etwa `4 ms`. Für die weitere Verarbeitung ist jedoch die tatsächlich geloggte Kamera-Zeitbasis (`delta_cam_ns`) maßgeblich und nicht ein hart kodiertes `1/250 s`.
+
+---
+
+## 3. Repository-Struktur
+
+Die produktiven Komponenten liegen unter `src/foosball_skill_sequencing/`. Veraltete Implementierungen und externe Abhängigkeiten sind davon getrennt zu betrachten.
+
+```text
+repository/
+├── artifacts/
+│   └── registry/
+│       └── active_calibration_pointer.json
+│
+├── configs/
+│   ├── acquisition/
+│   │   ├── active.yaml
+│   │   ├── stream.yaml
+│   │   └── basler_camera.yaml
+│   ├── calibration/
+│   ├── computer_vision/
+│   └── paths_local.yaml
+│
+├── scripts/
+│   ├── acquisition_run/
+│   │   └── run_acquisition.py
+│   ├── calibration_runs/
+│   ├── batch_processes/
+│   └── posthoc_processing/
+│
+├── src/
+│   ├── external/
+│   │   ├── legacy_leoni_schwerdtfeger/
+│   │   └── Robust_NDPs_IsaacSim/
+│   └── foosball_skill_sequencing/
+│       ├── v2_dataset_acquisition/
+│       ├── v2_in_session_qc/
+│       ├── v2_meta_templates/
+│       ├── calibration/
+│       ├── posthoc_processing/
+│       └── common/
+│
+└── README.md
+```
+
+### Produktiv vs. Legacy
+
+Für neue Entwicklungen ist die V2-Struktur maßgeblich. Verzeichnisse wie `_history/`, ältere `acquisition/`-Varianten oder Legacy-Bridges dienen der Rückverfolgbarkeit bzw. der Nutzung bestehender Algorithmen, sind aber **keine bevorzugten Einstiegspunkte für neue Funktionalität**.
+
+Die Stangen-Zustandserkennung basiert weiterhin auf der bestehenden/übernommenen Bildverarbeitungslogik. Insbesondere `algorithms_transl_rot.py` soll nicht unnötig verändert werden; neue Infrastruktur soll um diese Algorithmen herum gebaut werden.
+
+---
+
+## 4. Datensatzstruktur
+
+Die kanonische Datenstruktur ist session-basiert.
+
+```text
+<data-root>/
+├── project_identification.yaml
+├── documentation/
+│   ├── README.md
+│   ├── dictionary.yaml
+│   ├── schema.json
+│   ├── skill_catalog.json
+│   └── config_setup_hardware/
+│
+├── demonstration/
+│   └── session-XX_YYYY-MM-DD/
+│       ├── .run_counter.json
+│       ├── in_session_logging/
+│       │   ├── skill_001_logging_file.json
+│       │   └── skill_001_rod_start_positions.csv
+│       ├── invalid_skills/
+│       │   └── skill_XXX/
+│       │       └── <run-id>/
+│       └── skill_XXX/
+│           └── <run-id>/
+│               ├── raw_chunks/
+│               │   ├── chunk_0000.npy
+│               │   ├── chunk_0001.npy
+│               │   └── ...
+│               ├── <run-id>_frames.csv
+│               └── <run-id>_raw.meta.json
+│
+└── derived/
+    └── session-XX_YYYY-MM-DD/
+        ├── trajectory/
+        │   └── skill_XXX/
+        │       └── <run-id>/
+        │           ├── <run-id>_trajectory.csv
+        │           ├── <run-id>_trajectory.meta.json
+        │           └── artifacts/
+        │               ├── state_detection/
+        │               └── in_session_qc/
+        ├── filtered/
+        │   └── skill_XXX/<run-id>/
+        ├── segmented/
+        │   └── skill_XXX/<run-id>/
+        └── representation/
+            └── skill_XXX/<run-id>/
+```
+
+### Namensschema
+
+Aktuelles Schema:
+
+```text
+session-01_2026-08-24
+skill_001
+se-01_run_15-00-26
+```
+
+Ein Run-Name ist innerhalb einer Session eindeutig. Ungültige Runs behalten ihre erzeugte Run-ID; IDs werden **nicht wiederverwendet**.
+
+### Gültige und ungültige Runs
+
+- gültige Runs: `demonstration/<session>/<skill>/<run>/`
+- ungültige Runs: `demonstration/<session>/invalid_skills/<skill>/<run>/`
+- fachliche Bewertung: `in_session_logging/<skill>_logging_file.json`
+
+Ungültige Aufnahmen werden nicht einfach gelöscht. Sie bleiben für Provenienz, Fehleranalyse und Qualitätsdokumentation nachvollziehbar.
+
+---
+
+## 5. Konfiguration
+
+### Aufnahme
+
+Die Aufnahmekonfiguration wird über
+
+```text
+configs/acquisition/active.yaml
+```
+
+aufgelöst. Diese Datei referenziert die aktiven Stream- und Kamerakonfigurationen, typischerweise:
+
+```text
+configs/acquisition/stream.yaml
+configs/acquisition/basler_camera.yaml
+```
+
+CLI-Parameter wie `--fps`, `--duration-s`, `--basler-serial` oder `--chunk-size` sind optionale Overrides. Ohne Override gelten die YAML-Werte.
+
+### Lokale Datenpfade
+
+Maschinenspezifische Speicherorte werden über
+
+```text
+configs/paths_local.yaml
+```
+
+konfiguriert. Diese Datei muss vor der ersten Aufnahme auf dem jeweiligen Rechner geprüft werden.
+
+**Keine absoluten lokalen Pfade in produktiven Python-Dateien hardcoden.**
+
+### Kalibrierungen
+
+Für Kalibrierungen werden zwei unterschiedliche Referenzmechanismen verwendet:
+
+```text
+active_calibration_pointer.json
+calibration_timeline.json
+```
+
+Der **Active Pointer** beschreibt den aktuell vorgesehenen Kalibrierungsstand und ist insbesondere vor einer neuen Aufnahme bzw. für erhebungsnahe Verarbeitung zu prüfen. Er referenziert getrennte IDs für Kamera-/Bildkalibrierung, Stangenkalibrierung, Ballkalibrierung und World Scaling.
+
+Die **Posthoc-Verarbeitung historischer Runs** darf dagegen nicht pauschal den heute aktiven Pointer verwenden. Der aktuelle V2-Workflow löst den für einen Run gültigen Kalibrierungsstand über `calibration_timeline.json` auf. Damit bleibt erhalten, welche Kalibrierung zum jeweiligen Aufnahmezeitpunkt gültig war.
+
+Kalibrierungs-IDs dürfen bei der Nachbereitung nicht stillschweigend ersetzt werden. Jede abgeleitete Datei muss auf die tatsächlich verwendeten Kalibrierungen zurückführbar bleiben.
+
+---
+
+## 6. Datenaufnahme – Quick Start
+
+Weiterführende technische Dokumentation:
+
+- [`HOWTO_Datenaufnahme_und_Nachbereitung.md`](HOWTO_Datenaufnahme_und_Nachbereitung.md) – operative End-to-End-Anleitung
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) – Datenfluss, Modulgrenzen und Provenienz
+
+### Neue Session starten
+
+```bash
+python scripts/acquisition_run/run_acquisition.py --record --new-session
+```
+
+Optional können Aufnahmeparameter überschrieben werden:
+
+```bash
+python scripts/acquisition_run/run_acquisition.py \
+    --record \
+    --new-session \
+    --duration-s 5 \
+    --fps 250 \
+    --chunk-size 500
+```
+
+### Weiteren Run im aktiven Skill aufnehmen
+
+```bash
+python scripts/acquisition_run/run_acquisition.py --record
+```
+
+### Neuen Skill in der aktuellen Session starten
+
+```bash
+python scripts/acquisition_run/run_acquisition.py --record --new-skill
+```
+
+### Explizite Session verwenden
+
+```bash
+python scripts/acquisition_run/run_acquisition.py \
+    --record \
+    --session session-02_2026-08-25
+```
+
+`--session` und `--new-session` dürfen nicht gleichzeitig verwendet werden.
+
+---
+
+## 7. Ablauf eines Aufnahme-Runs
+
+Der V2-Aufnahmeprozess folgt konzeptionell diesem Ablauf:
+
+1. Session auswählen oder erzeugen.
+2. Skill auswählen oder erzeugen.
+3. Run-ID erzeugen.
+4. aktive Aufnahmekonfiguration auflösen.
+5. Kamera öffnen und angeforderte/applizierte Konfiguration protokollieren.
+6. Frames aufnehmen.
+7. RAW zunächst sicher speichern.
+8. gespeicherte Chunks auf Integrität prüfen.
+9. ggf. In-Session-QC durchführen.
+10. Run manuell als gültig/ungültig bewerten.
+11. Run an endgültigen Speicherort verschieben.
+12. RAW-Metadaten schreiben.
+13. QC-Artefakte abhängig von der Validität behandeln.
+14. Skill-Logging aktualisieren.
+15. Session-Counter aktualisieren.
+
+Die Validitätsentscheidung erfolgt **nach** der Aufnahme. Rohdaten werden vor der fachlichen Bewertung bereits sicher persistiert, damit ein Fehler in der QC keinen Verlust der Aufnahme verursacht.
+
+---
+
+## 8. In-Session-Qualitätskontrolle
+
+Die In-Session-QC dient ausschließlich der schnellen Entscheidung, ob eine Aufnahme wiederholt werden muss. Sie ersetzt nicht die finale Nachbereitung.
+
+Geprüft werden insbesondere:
+
+- technische Lesbarkeit der RAW-Chunks,
+- Framezahl und Zeitstabilität,
+- Marker-/Stangenerkennung,
+- Plausibilität der rekonstruierten Stangenbewegung,
+- bei vorgesehenen QC-Runs visuelle Diagnoseplots bzw. Beispielbilder.
+
+Die QC wird nicht zwingend bei jedem Run ausgeführt. Der QC-Status wird daher pro Run im Skill-Logging dokumentiert.
+
+**Wichtig:** Das Feld `qc_done` bzw. die entsprechende QC-Zusammenfassung im Logging ist die Quelle dafür, ob tatsächlich eine QC durchgeführt wurde. Das Vorhandensein einzelner Dateien darf nicht als Ersatz für diesen Status interpretiert werden.
+
+---
+
+## 9. Nachbereitungspipeline
+
+### 9.1 TRAJECTORY
+
+Aus den gültigen RAW-Daten werden die beobachtbaren Zustandsgrößen rekonstruiert. Dazu gehören:
+
+- Frame-/Zeitinformationen aus `<run-id>_frames.csv`,
+- Stangen-Translation und -Rotation,
+- Ballposition,
+- Skalierung von Pixel- in physikalische Koordinaten.
+
+Ziel:
+
+```text
+derived/<session>/trajectory/<skill>/<run>/<run-id>_trajectory.csv
+```
+
+Die zugehörige Metadatei dokumentiert Provenienz, Kalibrierungen, Softwarestand, Detektionsparameter und Qualitätsmerkmale.
+
+Persistente CV-Zwischenprodukte gehören ausschließlich in den `artifacts/`-Ordner dieser Ebene.
+
+### 9.2 FILTERED
+
+Die Trajektorien werden gefiltert, geglättet und zeitliche Ableitungen werden gebildet.
+
+Verwendete Grundlogik im bisherigen Pipeline-Stand:
+
+- Kalman-Filter für Zustandsgrößen,
+- Savitzky-Golay-Glättung,
+- Ableitungsbildung unter Verwendung der geloggten `delta_cam_ns`-Zeitbasis.
+
+Die Filterung darf die TRAJECTORY-Datei nicht überschreiben.
+
+Ziel:
+
+```text
+derived/<session>/filtered/<skill>/<run>/<run-id>_filtered.csv
+```
+
+### 9.3 SEGMENTED / TRIMMED
+
+Aus dem vollständigen Run wird der skillrelevante Bewegungsabschnitt ausgeschnitten. Start- und Endframe müssen dokumentiert und reproduzierbar sein.
+
+Im aktuellen Layout-Code heißt diese Ebene `segmented`; in der fachlichen Beschreibung der Thesis wird sie als `TRIMMED` bezeichnet.
+
+### 9.4 REPRESENTATION / DMP
+
+Aus den segmentierten Trajektorien werden Bewegungsrepräsentationen erzeugt. Im bisherigen Projekt ist dies insbesondere das Fitting von DMPs.
+
+Die Repräsentation ist kein Ersatz für die zugrunde liegende Trajektorie; sie verweist auf das segmentierte Eingabedatenobjekt und dokumentiert ihre Parameter separat.
+
+---
+
+## 10. Posthoc-Pipeline ausführen
+
+Der aktuelle zentrale V2-Runner ist:
+
+```text
+scripts/posthoc_processing/v2_run_posthoc_pipeline.py
+```
+
+Er verarbeitet die Derived-Stufen in der kanonischen Reihenfolge
+
+```text
+trajectory → filtered → segmented → representation
+```
+
+für die im Dataset vorhandenen gültigen Runs. Standardmäßig beginnt die Verarbeitung bei `trajectory`. Mit `--start-at` kann bei einer bereits vorhandenen Zwischenstufe fortgesetzt werden; `--cut-after` beendet die Pipeline gezielt nach einer Stufe.
+
+Beispiele:
+
+```bash
+# vollständige Pipeline
+python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>"
+
+# nur die ersten beiden Stufen (TRAJECTORY + FILTERED)
+python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --cut-after filtered
+
+# FILTERED neu erzeugen, vorhandene TRAJECTORY vorausgesetzt
+python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at filtered --cut-after filtered
+
+# ab SEGMENTED weiterarbeiten
+python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at segmented
+```
+
+**Wichtig:** Für `trajectory` werden die zum Aufnahmezeitpunkt gültigen Kalibrierungen über `calibration_timeline.json` aufgelöst. Ein heute aktiver Calibration Pointer darf nicht rückwirkend auf ältere Runs angewendet werden.
+
+---
+
+## 11. Zeitbasis
+
+Für alle zeitabhängigen Berechnungen gilt:
+
+```text
+Kamera-Timestamp → delta_cam_ns → dt [s]
+```
+
+Nicht einfach `dt = 1 / fps` voraussetzen, wenn reale Timestamps verfügbar sind.
+
+Für 250-fps-Aufnahmen liegt `delta_cam_ns` typischerweise ungefähr bei `4.0e6 ns`, d. h. etwa `0.004 s`.
+
+Numerische Ableitungen, Filter und spätere Simulationsschnittstellen sollen diese gemessene Zeitbasis verwenden.
+
+---
+
+## 12. Bildverarbeitung
+
+### Stangen
+
+Die Stangenerkennung basiert auf optischen Markern und der bestehenden Translation-/Rotationslogik. Die Legacy-Algorithmen wurden aus der Vorarbeit von Leoni Schwerdtfeger übernommen und im aktuellen Projekt in eine neue Daten- und Metadateninfrastruktur eingebettet.
+
+Die eigentlichen Algorithmen zur Translation und Rotation sollen möglichst isoliert bleiben; Pfadauflösung, Dateischreiben, Metadaten und Batch-Verarbeitung gehören in die übergeordneten Module.
+
+### Ball
+
+Die Ballposition wird separat mit YOLO bestimmt. Die Ball-Detection bleibt eine eigene Detektionskomponente und soll nicht in die Legacy-Stangenalgorithmen eingebaut werden.
+
+Aktuell relevante Konfiguration:
+
+```text
+configs/computer_vision/yolo_cfg.yaml
+```
+
+Das für die Datensatzverarbeitung verwendete Modell muss in der jeweiligen Metadatei referenziert werden.
+
+---
+
+## 13. Kalibrierungsabhängigkeiten
+
+Die Reihenfolge ist relevant:
+
+```text
+1. Kamera-/Bildkalibrierung
+2. Ballkalibrierung
+3. Stangenkalibrierung
+4. World-/Koordinatenskalierung
+```
+
+Eine Änderung an Kamera, Objektiv, Fokus, Kamerapose, ROI oder relevanter Mechanik kann nachgelagerte Kalibrierungen ungültig machen.
+
+Vor jeder neuen Datenerhebung ist deshalb der aktuelle Calibration Pointer zu prüfen. Für die spätere Offline-Verarbeitung bereits aufgezeichneter Runs ist hingegen die historische Zuordnung aus `calibration_timeline.json` maßgeblich.
+
+---
+
+## 14. Metadaten und Provenienz
+
+Jede Datenebene besitzt eine eigene `.meta.json`-Datei. Diese soll mindestens nachvollziehbar machen:
+
+- welchem Dataset, welcher Session, welchem Skill und welchem Run das Objekt zugeordnet ist,
+- welche Eingabedatei(en) verwendet wurden,
+- welche Softwareversion bzw. welcher Git-Commit verwendet wurde,
+- welche Parameter verwendet wurden,
+- welche Kalibrierungen aktiv waren,
+- wann die Verarbeitung durchgeführt wurde,
+- welche Qualitätsinformationen verfügbar sind.
+
+RAW-Metadaten enthalten zusätzlich die angeforderte und tatsächlich angewendete Kamerakonfiguration.
+
+---
+
+## 15. Forschungsdatenmanagement
+
+Die Datenarchitektur ist bewusst auf Nachvollziehbarkeit und Nachnutzung ausgelegt:
+
+- RAW-Daten bleiben unverändert.
+- Verarbeitungsebenen werden getrennt gespeichert.
+- offene Formate werden bevorzugt (`CSV`, `JSON`, `YAML`, `NPY`).
+- Kalibrierungen werden versioniert und über IDs referenziert.
+- Softwarestände werden über Git dokumentiert.
+- Validitätsentscheidungen bleiben im Session-/Skill-Logging erhalten.
+- menschliche Demonstratoren sollen nur über anonymisierte IDs referenziert werden.
+
+---
+
+## 16. Typische Fehlerquellen
+
+### Kamera liefert nicht zuverlässig 250 fps
+
+Prüfen:
+
+- wird direkt auf eine schnelle lokale SSD geschrieben?
+- stimmen ROI und PixelFormat?
+- ist `BayerRG8` tatsächlich angewendet?
+- ist die Belichtungszeit kleiner als die Frameperiode?
+- steigen Host-/Kamerapuffer an?
+- zeigen `delta_cam_ns` oder Frameindizes Lücken?
+
+### Falsche Farben / falsches Bayer-Pattern
+
+RAW ist `BayerRG8`. Für Graustufen-Pipelines nicht blind eine RGB-Konvertierung verwenden. Die im jeweiligen Detektionspfad vorgesehene Konvertierung muss verwendet werden.
+
+### Stangenwinkel springen
+
+Prüfen:
+
+- korrekte aktive Stangenkalibrierung,
+- korrekte Startpositionen/Referenzierung,
+- Marker mechanisch fest,
+- keine verdrehte oder verrutschte Markerhülse,
+- Unwrapping nicht vor der Kalibrierung verfälscht.
+
+### Ballkoordinaten sind systematisch verschoben
+
+Prüfen:
+
+- Ballkalibrierung,
+- Kamera-Pose bzw. Homographie,
+- richtige Höhe der verwendeten Referenzpunkte,
+- keine Verwechslung zwischen Rod-Scaling und Ball-Scaling.
+
+### Nachbearbeitung schreibt an falsche Stelle
+
+Alle neuen Derived-Schritte müssen die gemeinsame Hierarchie verwenden:
+
+```text
+derived/<session>/<processing>/<skill>/<run>/
+```
+
+Neue Spezialpfade pro Verarbeitungsschritt sollen vermieden werden.
+
+---
+
+## 17. Entwicklungskonventionen
+
+- Python 3.10 ist die Referenzumgebung der Thesis-Pipeline.
+- produktive Pfade nicht hardcoden; über `configs/paths_local.yaml` bzw. Layout-Funktionen auflösen.
+- keine abgeleitete Datei im RAW-Verzeichnis erzeugen.
+- keine leeren CSV-Dateien durch reine Directory-Erstellung erzeugen.
+- Dateien werden von dem Verarbeitungsschritt angelegt, der ihren Inhalt tatsächlich erzeugt.
+- für jede neue Derived-Stufe `build_processing_level_paths(...)` bzw. die zentrale Layout-Abstraktion verwenden.
+- Legacy-Algorithmen möglichst nicht mit Datenmanagementlogik vermischen.
+- Git-Commit in Metadaten festhalten.
+- Fehler nicht durch stilles Überschreiben vorhandener Runs beheben.
+
+---
+
+## 18. Bekannte Übergabepunkte / noch zu prüfen
+
+Vor finaler Übergabe des Repositories sollten folgende Punkte einmal gegen den letzten produktiven Commit geprüft werden:
+
+1. Session-Abschlusslogik `--close-session` prüfen/ergänzen, damit der letzte Skill einer Session explizit als transferbereit markiert werden kann.
+2. sicherstellen, dass keine veralteten `raw/`-/`metadata/`-Layouts mehr von produktiven V2-Funktionen erzeugt werden.
+3. `requirements.txt` oder `pyproject.toml` mit reproduzierbarer Umgebung ergänzen; im vorhandenen Übergabe-Export fehlt eine zentrale Dependency-Datei.
+4. `_history/` und tote auskommentierte Codeblöcke vor Übergabe entweder entfernen oder deutlich als nicht produktiv kennzeichnen.
+5. `active_calibration_pointer.json`, `calibration_timeline.json` und die Pfade in `configs/paths_local.yaml` auf dem Übergaberechner validieren.
+6. den vollständigen Posthoc-Lauf `trajectory → filtered → segmented → representation` einmal mit dem finalen Commit als Regressionstest ausführen.
+
+---
+
+## 19. Weiterführende Dokumentation
+
+Für die operative Nutzung siehe:
+
+- [`HOWTO_Datenaufnahme_und_Nachbereitung.md`](HOWTO_Datenaufnahme_und_Nachbereitung.md)
+- Datensatzdokumentation unter `documentation/`
+- Skill-Katalog unter `documentation/skill_catalog.json`
+- Kalibrierungsregistry (`active_calibration_pointer.json` und `calibration_timeline.json`) unter `artifacts/registry/`
+
+Die wissenschaftliche Motivation, Systembeschreibung und Herleitung der Datenpipeline sind in der zugehörigen Masterarbeit „Erstellung eines Datensets für Robotic Skill Learning“ dokumentiert.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # Foosball-Skill-Sequencing
 
 
@@ -6,18 +613,6 @@ Einstieg in den Code:
 1. ``configs/paths_local.yaml`` :
    1. ``dataset_root`` anpassen 
    2. ``network_root`` anpassen... TODO: muss ich das wirklich? wofür? 
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -41,12 +636,8 @@ Beinhaltet:
 * welche Einstellungen gewählt?
 
 
-
-
-
 ## Anforderung an Ausführung
 * braucht unbedingt eine SSD als direkt Speicherort, damit die 250 fps garantiert werden können!!
-
 
 
 
@@ -69,12 +660,6 @@ Reihenfolge für pick-points:
 
 
 
-
-
-
-
-
-
 ## How-To Aufnahmesession (acquisiton_run)
 
 * Voraussetzung:
@@ -83,12 +668,6 @@ Reihenfolge für pick-points:
 1. paths aufsetzen (an // oder \\ denken..ersetzen!!)
 2. unbedingt mit ```--record --new-skill --new-session``` anfangen!!!
 3. für die runs danach KEIN ``--new-session`` mehr benutzen
-
-
-
-
-
-
 
 
 
@@ -104,26 +683,10 @@ Reihenfolge für pick-points:
 * Important note: es werden ROHdaten aufgenommen. Um die fps zu erreichen, werden die frames NICHT kalibriert beim Aufzeichnen, bzw abspeichern!
 
 
-
-
 ## How-To Verarbeitung der Daten für finalen Datensatz
 
 
-
-
-
-
-
-
-
-
 ## How-To Anwendung in Simulation
-
-
-
-
-
-
 
 
 ## How-To Anwendung an realem Tisch

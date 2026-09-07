@@ -1,0 +1,35 @@
+{
+  "entries": [
+    {
+      "effective_from": "2026-08-24T14:35:03+02:00",
+      "camera_calib_id": "calib_2026-08-24T14-33-28_camera",
+      "ball_calib_id": "calib_2026-08-24T14-37-01_ball",
+      "rod_calib_id": "calib_2026-08-24T14-35-03_rods",
+      "world_scaling_id": "world_scaling_2026-08-24T14-37-24"
+    },
+
+    {
+      "effective_from": "2026-08-24T17:16:29+02:00",
+      "camera_calib_id": "calib_2026-08-24T14-33-28_camera",
+      "ball_calib_id": "calib_2026-08-24T14-37-01_ball",
+      "rod_calib_id": "calib_2026-08-24T17-16-29_rods",
+      "world_scaling_id": "world_scaling_2026-08-24T17-17-02"
+    },
+
+    {
+      "effective_from": "2026-08-24T19:37:48+02:00",
+      "camera_calib_id": "calib_2026-08-24T14-33-28_camera",
+      "ball_calib_id": "calib_2026-08-24T14-37-01_ball",
+      "rod_calib_id": "calib_2026-08-24T19-37-48_rods",
+      "world_scaling_id": "world_scaling_2026-08-24T19-37-54"
+    },
+
+    {
+      "effective_from": "2026-08-25T16:00:06+02:00",
+      "camera_calib_id": "calib_2026-08-24T14-33-28_camera",
+      "ball_calib_id": "calib_2026-08-24T14-37-01_ball",
+      "rod_calib_id": "calib_2026-08-25T16-00-06_rods",
+      "world_scaling_id": "world_scaling_2026-09-04T09-43-25"
+    }
+  ]
+}
