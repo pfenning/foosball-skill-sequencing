@@ -1,3 +1,0 @@
-"""
-graycode + phase (DFT)
-"""

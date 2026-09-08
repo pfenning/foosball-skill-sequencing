@@ -228,6 +228,13 @@ POSTHOC_LEVELS = (
     "representation",
 )
 
+POSTHOC_LEVEL_DIRS = {
+    "trajectory": "02_trajectory",
+    "filtered": "03_filtered",
+    "segmented": "04_segmented",
+    "representation": "05_representation",
+}
+
 
 @dataclass(frozen=True)
 class ProcessingLevelPaths:
@@ -305,11 +312,15 @@ def build_processing_level_paths(
             f"Expected one of {POSTHOC_LEVELS}."
         )
 
+    processing_dir = POSTHOC_LEVEL_DIRS[
+        processing_level
+    ]
+
     run_dir = (
         Path(data_root)
         / "derived"
         / session_id
-        / processing_level
+        / processing_dir
         / skill_id
         / run_id
     )

@@ -1,3 +1,0 @@
-"""
-strukturierte Logs (jsonl)
-"""

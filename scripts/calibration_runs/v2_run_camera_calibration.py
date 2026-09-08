@@ -25,7 +25,7 @@ from src.foosball_skill_sequencing.v2_calibration.camera_calibration import (
     calibrate_camera_image,
 )
 
-from src.foosball_skill_sequencing.common.registry import (
+from src.foosball_skill_sequencing.v2_utilities.registry import (
     write_active_calibration_pointer,
 )
 

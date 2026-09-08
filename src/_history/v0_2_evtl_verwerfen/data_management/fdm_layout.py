@@ -1,3 +1,0 @@
-"""
-Pfadkonventionen, Run-Verzeichnisstruktur
-"""

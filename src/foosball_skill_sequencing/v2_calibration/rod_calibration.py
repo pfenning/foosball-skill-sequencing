@@ -12,11 +12,9 @@ Pixel-to-millimetre conversion is intentionally NOT performed here.
 It is handled centrally by the world-scaling module.
 """
 
-from __future__ import annotations
-
 import numpy as np
 
-from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
+from src.foosball_skill_sequencing.v2_image_detection.utilities.algorithms_transl_rot import (
     QcCvParams,
     estimate_translation_and_rotation,
 )

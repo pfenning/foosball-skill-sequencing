@@ -468,7 +468,7 @@ if __name__ == "__main__":
 # import numpy as np
 # import pandas as pd
 #
-# from foosball_skill_sequencing.posthoc_processing.filtering.filter_kf_savgol import (
+# from foosball_skill_sequencing._posthoc_processing.filtering.filter_kf_savgol import (
 #     KalmanParams,
 #     SavGolParams,
 #     _compute_dt_seconds,

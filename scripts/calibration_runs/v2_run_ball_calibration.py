@@ -38,7 +38,7 @@ from src.foosball_skill_sequencing.v2_calibration.point_selection import (
     draw_points,
 )
 
-from src.foosball_skill_sequencing.common.registry import (
+from src.foosball_skill_sequencing.v2_utilities.registry import (
     read_active_calibration_pointer,
     write_active_calibration_pointer,
 )

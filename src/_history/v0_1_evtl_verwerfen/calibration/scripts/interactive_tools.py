@@ -1,1 +1,0 @@
-# ROI/Lines/Picker (alles GUI hier)

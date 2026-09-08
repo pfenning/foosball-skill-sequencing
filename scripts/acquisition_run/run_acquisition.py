@@ -100,8 +100,6 @@ def main() -> int:
     mode = ap.add_mutually_exclusive_group(required=True)  # making args required
 
     mode.add_argument("--record", action="store_true", help="Record a new run to local intermediate storage")
-    mode.add_argument("--commit-raw-chunks",type=str,metavar="RUN_REF",help="Commit a local run to network and convert chunks to PNG. RUN_REF may be a run_dir path or a run-id.")
-    mode.add_argument("--process-existing",type=str,metavar="PATH",help="Run offline CV + plotting on an existing run. PATH may point to run_dir,raw_chunks/, or raw_frames_png/.")
 
     ap.add_argument("--paths", default="configs/paths_local.yaml")
 

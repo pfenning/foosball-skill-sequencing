@@ -1,6 +1,5 @@
 """Run the posthoc processing waterfall over stored demonstration runs."""
 
-from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
@@ -286,7 +285,7 @@ def build_arg_parser(
         default=(
             REPO_ROOT
             / "configs"
-            / "posthoc_processing"
+            / "_posthoc_processing"
             / "trimming.yaml"
         ),
     )
@@ -322,11 +321,11 @@ def build_arg_parser(
         default=3,
     )
 
-    parser.add_argument(
-        "--ball-x-cutoff-mm",
-        type=float,
-        default=617.0,
-    )
+    # parser.add_argument(
+    #     "--ball-x-cutoff-mm",
+    #     type=float,
+    #     default=617.0,
+    # )
 
     # DMP
     parser.add_argument(
@@ -639,8 +638,8 @@ def main(
                             savgol_polyorder=
                                 args.savgol_polyorder,
 
-                            ball_x_cutoff_mm=
-                                args.ball_x_cutoff_mm,
+                            # ball_x_cutoff_mm=
+                            #     args.ball_x_cutoff_mm,
                         ),
                 )
 

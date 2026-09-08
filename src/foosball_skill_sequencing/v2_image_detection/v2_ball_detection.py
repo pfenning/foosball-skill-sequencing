@@ -17,7 +17,6 @@ The external ObjectDetector and YoloBallDetector are intentionally not
 used here because they belong to the grayscale detection pipeline.
 """
 
-from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
@@ -27,7 +26,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
-from src.foosball_skill_sequencing.common.paths import (
+from src.foosball_skill_sequencing.v2_utilities.paths import (
     project_root,
 )
 from src.foosball_skill_sequencing.v2_utilities.reading_world_scaling import (

@@ -1,5 +1,60 @@
 # Foosball Skill Sequencing – Dataset Generation for Robotic Skill Learning
 
+
+## External dependency: Robust_NDPs_IsaacSim
+
+Parts of the processing pipeline depend on functionality from the external repository `Robust_NDPs_IsaacSim`.
+
+The repository is **not included** in this repository and must be added manually under
+
+```text
+src/external/Robust_NDPs_IsaacSim/
+```
+
+The code developed for this thesis uses the branch
+
+```text
+Thesis-Pfenning
+```
+
+of the `Robust_NDPs_IsaacSim` repository.
+
+The resulting directory structure must therefore be:
+
+```text
+src/
+├── external/
+│   └── Robust_NDPs_IsaacSim/
+│       └── ...
+│
+└── foosball_skill_sequencing/
+    └── ...
+```
+
+Clone the external repository into `src/external/` and switch to the required branch:
+
+```bash
+mkdir -p src/external
+cd src/external
+
+git clone <ROBUST_NDPS_REPOSITORY_URL> Robust_NDPs_IsaacSim
+cd Robust_NDPs_IsaacSim
+
+git switch Thesis-Pfenning
+```
+
+The `src/external/` directory is intentionally excluded from this repository via `.gitignore`.
+
+The external repository is currently required, among other things, for functionality used in trajectory filtering and DMP-based trajectory representation. Consequently, the complete post-processing pipeline cannot be executed without this dependency.
+
+
+
+
+
+
+
+## Hier gehts weiter...
+
 Dieses Repository enthält die Software zur **Aufnahme, Kalibrierung, Qualitätskontrolle und nachgelagerten Verarbeitung menschlicher Expertendemonstrationen an einem teilautonomen Tischkicker**. Ziel ist die Erzeugung eines reproduzierbaren, provenance-fähigen Datensatzes für Robotic Skill Learning, insbesondere für die Ableitung und Untersuchung von Bewegungsrepräsentationen wie Dynamic Movement Primitives.
 
 Der zentrale Grundsatz des Projekts lautet:
@@ -245,8 +300,8 @@ Kalibrierungs-IDs dürfen bei der Nachbereitung nicht stillschweigend ersetzt we
 
 Weiterführende technische Dokumentation:
 
-- [`HOWTO_Datenaufnahme_und_Nachbereitung.md`](HOWTO_Datenaufnahme_und_Nachbereitung.md) – operative End-to-End-Anleitung
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) – Datenfluss, Modulgrenzen und Provenienz
+- [`HOWTO_Datenaufnahme_und_Nachbereitung.md`](DOCS____/HOWTO_Datenaufnahme_und_Nachbereitung.md) – operative End-to-End-Anleitung
+- [`ARCHITECTURE.md`](DOCS____/ARCHITECTURE.md) – Datenfluss, Modulgrenzen und Provenienz
 
 ### Neue Session starten
 
@@ -404,16 +459,16 @@ Beispiele:
 
 ```bash
 # vollständige Pipeline
-python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>"
+python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>"
 
 # nur die ersten beiden Stufen (TRAJECTORY + FILTERED)
-python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --cut-after filtered
+python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --cut-after filtered
 
 # FILTERED neu erzeugen, vorhandene TRAJECTORY vorausgesetzt
-python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at filtered --cut-after filtered
+python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at filtered --cut-after filtered
 
 # ab SEGMENTED weiterarbeiten
-python scripts/posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at segmented
+python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at segmented
 ```
 
 **Wichtig:** Für `trajectory` werden die zum Aufnahmezeitpunkt gültigen Kalibrierungen über `calibration_timeline.json` aufgelöst. Ein heute aktiver Calibration Pointer darf nicht rückwirkend auf ältere Runs angewendet werden.
@@ -584,7 +639,7 @@ Vor finaler Übergabe des Repositories sollten folgende Punkte einmal gegen den 
 
 Für die operative Nutzung siehe:
 
-- [`HOWTO_Datenaufnahme_und_Nachbereitung.md`](HOWTO_Datenaufnahme_und_Nachbereitung.md)
+- [`HOWTO_Datenaufnahme_und_Nachbereitung.md`](DOCS____/HOWTO_Datenaufnahme_und_Nachbereitung.md)
 - Datensatzdokumentation unter `documentation/`
 - Skill-Katalog unter `documentation/skill_catalog.json`
 - Kalibrierungsregistry (`active_calibration_pointer.json` und `calibration_timeline.json`) unter `artifacts/registry/`

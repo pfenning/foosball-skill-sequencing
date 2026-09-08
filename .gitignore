@@ -10,33 +10,35 @@ wheels/
 # Virtual environments
 .venv
 .env
+.idea
 /isaac_sim.pth
 
 # folders
 /_dump/
 /history/
-
 /data/
-/data_test/
-/data - Kopie/
 
-/scripts/acquisition_run/_acquisition_validation.py
-/scripts/acquisition_run/safe_skill_transfer.py
-/scripts/acquisition_run/_time_run_acqu_DEBUG.py
+/artifacts/OLD_calibrations/
+/artifacts/diagnostics/
 
-/src/_history/
-/src/foosball_skill_sequencing/metadata/metadata/
-/src/foosball_skill_sequencing/tests/
+/scripts/posthoc_processing/param_analysing/
 
-/external/
+/src/external/
+
+/src/foosball_skill_sequencing/v2_nachbereitung/
+/src/foosball_skill_sequencing/_tests/
+
+
+
 
 
 # files
-paths_local.yaml
-/configs/paths_local.json
 experts_DO_NOT_PUBLISH.yaml
 metadata_DO_NOT_PUBLISH.py
-renaming.py
 
-/artifacts/OLD_calibrations/
+/configs/paths_local.yaml
+configs/posthoc_processing/_old_trimming.yaml
+/src/foosball_skill_sequencing/v2_image_detection/utilities/_test_single_run_ball_detection.py
+
+
 

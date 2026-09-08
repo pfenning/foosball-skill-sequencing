@@ -60,7 +60,7 @@ class FilterParams:
 
     fallback_dt_s: float = 1.0 / 250.0
 
-    ball_x_cutoff_mm: float = 617.0
+    # ball_x_cutoff_mm: float = 617.0  # muss ich entfernen, da YOLO manchmal Falsch-Detektionen liefert
 
 
 def _numeric(
@@ -435,68 +435,68 @@ def _backward_difference(
     return out
 
 
-def _mask_ball_after_goal(
-    df: pd.DataFrame,
-    cutoff_mm: float,
-) -> int | None:
-
-    trigger = (
-        "ball_x_mm_unfiltered"
-    )
-
-    if trigger not in df.columns:
-        return None
-
-    values = _numeric(
-        df[
-            trigger
-        ]
-    ).to_numpy(
-        dtype=float
-    )
-
-    indices = np.where(
-        np.isfinite(
-            values
-        )
-        & (
-            values
-            > cutoff_mm
-        )
-    )[0]
-
-    if len(
-        indices
-    ) == 0:
-        return None
-
-    start = int(
-        indices[
-            0
-        ]
-    )
-
-    ball_columns = [
-        column
-        for column
-        in df.columns
-
-        if (
-            column.startswith(
-                "ball_x_mm_"
-            )
-            or column.startswith(
-                "ball_y_mm_"
-            )
-        )
-    ]
-
-    df.loc[
-        start:,
-        ball_columns,
-    ] = np.nan
-
-    return start
+# def _mask_ball_after_goal(
+#     df: pd.DataFrame,
+#     cutoff_mm: float,
+# ) -> int | None:
+#
+#     trigger = (
+#         "ball_x_mm_unfiltered"
+#     )
+#
+#     if trigger not in df.columns:
+#         return None
+#
+#     values = _numeric(
+#         df[
+#             trigger
+#         ]
+#     ).to_numpy(
+#         dtype=float
+#     )
+#
+#     indices = np.where(
+#         np.isfinite(
+#             values
+#         )
+#         & (
+#             values
+#             > cutoff_mm
+#         )
+#     )[0]
+#
+#     if len(
+#         indices
+#     ) == 0:
+#         return None
+#
+#     start = int(
+#         indices[
+#             0
+#         ]
+#     )
+#
+#     ball_columns = [
+#         column
+#         for column
+#         in df.columns
+#
+#         if (
+#             column.startswith(
+#                 "ball_x_mm_"
+#             )
+#             or column.startswith(
+#                 "ball_y_mm_"
+#             )
+#         )
+#     ]
+#
+#     df.loc[
+#         start:,
+#         ball_columns,
+#     ] = np.nan
+#
+#     return start
 
 
 def _order_columns(
@@ -615,6 +615,41 @@ def filter_trajectory(
             ]
         )
 
+    # ----------------------------------------------- Neu
+
+    ball_x = work[
+        "ball_x_mm"
+    ].to_numpy(
+        dtype=float
+    )
+
+    ball_y = work[
+        "ball_y_mm"
+    ].to_numpy(
+        dtype=float
+    )
+
+    ball_valid = (
+            np.isfinite(ball_x)
+            & np.isfinite(ball_y)
+            & (np.abs(ball_x) <= 634.5)  # Spielfeldmaße: 120cm x 68 cm, Ball hat 34,5mm Durchmesser; Ball muss im vollen Umfang durchs Tor sein
+            & (np.abs(ball_y) <= 340.0)  # Ball kann nicht durch Außenwände durch, also keinen Ball draufrechnen
+    )
+
+    ball_x_for_filtering = ball_x.copy()
+    ball_y_for_filtering = ball_y.copy()
+
+    ball_x_for_filtering[
+        ~ball_valid
+    ] = np.nan
+
+    ball_y_for_filtering[
+        ~ball_valid
+    ] = np.nan
+
+    #--------- Neu
+
+
     dt_s = _dt_seconds(
         work[
             "delta_cam_ns"
@@ -632,11 +667,30 @@ def filter_trajectory(
 
     for column in TARGET_COLUMNS:
 
-        raw = work[
-            column
-        ].to_numpy(
-            dtype=float
-        )
+        # raw = work[
+        #     column
+        # ].to_numpy(
+        #     dtype=float
+        # )
+
+        # ----- Neu
+        if column == "ball_x_mm":
+
+            raw = ball_x_for_filtering.copy()
+
+        elif column == "ball_y_mm":
+
+            raw = ball_y_for_filtering.copy()
+
+        else:
+
+            raw = work[
+                column
+            ].to_numpy(
+                dtype=float
+            )
+
+        # ---- Neu Ende
 
         missing_input_values += int(
             np.count_nonzero(
@@ -689,10 +743,10 @@ def filter_trajectory(
             f"{column}_acc"
         ] = acceleration
 
-    cutoff_index = _mask_ball_after_goal(
-        output,
-        params.ball_x_cutoff_mm,
-    )
+    # cutoff_index = _mask_ball_after_goal(
+    #     output,
+    #     params.ball_x_cutoff_mm,
+    # )
 
     # Pixel coordinates and wrapped angles are no longer needed
     # after the trajectory level.
@@ -807,17 +861,17 @@ def filter_trajectory(
                 TARGET_COLUMNS
             ),
 
-        "ball_cutoff": {
-            "applied":
-                cutoff_index
-                is not None,
-
-            "threshold_ball_x_mm":
-                params.ball_x_cutoff_mm,
-
-            "first_masked_row_index":
-                cutoff_index,
-        },
+        # "ball_cutoff": {
+        #     "applied":
+        #         cutoff_index
+        #         is not None,
+        #
+        #     "threshold_ball_x_mm":
+        #         params.ball_x_cutoff_mm,
+        #
+        #     "first_masked_row_index":
+        #         cutoff_index,
+        # },
     }
 
     quality = {

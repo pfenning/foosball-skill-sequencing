@@ -23,7 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -31,7 +31,7 @@ import numpy as np
 import yaml
 from zoneinfo import ZoneInfo
 
-from src.foosball_skill_sequencing.common.registry import (
+from src.foosball_skill_sequencing.v2_utilities.registry import (
     read_active_calibration_pointer,
     write_active_calibration_pointer,
 )
@@ -44,7 +44,7 @@ from src.foosball_skill_sequencing.v2_dataset_acquisition.basler_camera_setup.ba
     BaslerDevice,
 )
 
-from src.foosball_skill_sequencing.posthoc_processing.postrun_computer_vision.translation_rotation.algorithms_transl_rot import (
+from src.foosball_skill_sequencing.v2_image_detection.utilities.algorithms_transl_rot import (
     QcCvParams,
 )
 

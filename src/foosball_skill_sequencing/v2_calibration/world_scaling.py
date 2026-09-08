@@ -6,7 +6,6 @@ parameters. Loading and saving calibration artifacts is handled by the
 corresponding runner.
 """
 
-from __future__ import annotations
 
 import numpy as np
 

@@ -64,7 +64,7 @@ def load_yolo_config(
     cfg_path: str | Path,
 ) -> dict:
     """
-    Load the ``object_detection`` section from ``yolo_cfg.yaml``.
+    Load the ``object_detection`` section from ``yolo_cfg_improved.yaml``.
     """
 
     cfg_path = Path(cfg_path)

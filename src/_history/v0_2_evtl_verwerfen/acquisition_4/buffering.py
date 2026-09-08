@@ -1,3 +1,0 @@
-"""
-Ringpuffer, chunking, batching
-"""

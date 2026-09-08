@@ -32,7 +32,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import yaml
 
-from src.foosball_skill_sequencing.common.registry import (
+from src.foosball_skill_sequencing.v2_utilities.registry import (
     read_active_calibration_pointer,
     write_active_calibration_pointer,
 )
