@@ -26,10 +26,10 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
-from src.foosball_skill_sequencing.v2_utilities.paths import (
+from src.foosball_skill_sequencing.utilities.paths import (
     project_root,
 )
-from src.foosball_skill_sequencing.v2_utilities.reading_world_scaling import (
+from src.foosball_skill_sequencing.utilities.reading_world_scaling import (
     WorldScaling,
     load_world_scaling,
 )
@@ -512,7 +512,7 @@ if __name__ == "__main__":
 # #     get_world_cs_scaling_factors,
 # # )
 #
-# from src.foosball_skill_sequencing.v2_utilities.reading_world_scaling import WorldScaling
+# from src.foosball_skill_sequencing.utilities.reading_world_scaling import WorldScaling
 # from src.foosball_skill_sequencing.v2_image_detection.utilities.ball_detection import (
 #     YoloBallDetector,
 # )

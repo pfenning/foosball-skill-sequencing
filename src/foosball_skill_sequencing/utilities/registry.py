@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from src.foosball_skill_sequencing.v2_utilities.paths import (
+from src.foosball_skill_sequencing.utilities.paths import (
     active_calibration_pointer_path,
     calibration_artifacts_dir,
     ensure_dir,

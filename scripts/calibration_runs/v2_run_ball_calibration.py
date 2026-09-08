@@ -33,21 +33,21 @@ from zoneinfo import ZoneInfo
 import cv2
 import numpy as np
 
-from src.foosball_skill_sequencing.v2_calibration.point_selection import (
+from src.foosball_skill_sequencing.v2_00_calibration.point_selection import (
     pick_points,
     draw_points,
 )
 
-from src.foosball_skill_sequencing.v2_utilities.registry import (
+from src.foosball_skill_sequencing.utilities.registry import (
     read_active_calibration_pointer,
     write_active_calibration_pointer,
 )
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.recording_setup.camera_config import (
+from src.foosball_skill_sequencing.v2_01_dataset_acquisition.recording_setup.camera_config import (
     resolve_active_acquisition,
 )
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.basler_camera_setup.basler_device import (
+from src.foosball_skill_sequencing.v2_01_dataset_acquisition.basler_camera_setup.basler_device import (
     BaslerDevice,
 )
 

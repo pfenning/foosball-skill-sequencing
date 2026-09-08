@@ -28,7 +28,7 @@ import cv2
 import numpy as np
 import yaml
 
-from src.foosball_skill_sequencing.v2_utilities.reading_world_scaling import WorldScaling
+from src.foosball_skill_sequencing.utilities.reading_world_scaling import WorldScaling
 from src.foosball_skill_sequencing.v2_image_detection.utilities.algorithms_transl_rot import (
     AngleZeroPerRod,
     CV_LOG_HEADER,

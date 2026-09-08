@@ -11,11 +11,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.basler_camera_setup.basler_device import (
+from src.foosball_skill_sequencing.v2_01_dataset_acquisition.basler_camera_setup.basler_device import (
     BaslerDevice,
 )
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.recording_setup.camera_config import (
+from src.foosball_skill_sequencing.v2_01_dataset_acquisition.recording_setup.camera_config import (
     AcquisitionConfig,
 )
 

@@ -35,31 +35,31 @@ for path in (
         )
 
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.directories_counter_setup.data_layout import (
+from src.foosball_skill_sequencing.v2_01_dataset_acquisition.directories_counter_setup.data_layout import (
     build_processing_level_paths,
     build_run_layout,
 )
 
-from src.foosball_skill_sequencing.v2_posthoc_processing.calibration_resolver import (
+from src.foosball_skill_sequencing.v2_02_posthoc_processing.calibration_resolver import (
     resolve_calibration_for_run,
 )
 
-from src.foosball_skill_sequencing.v2_posthoc_processing.filtering import (
+from src.foosball_skill_sequencing.v2_02_posthoc_processing.filtering import (
     FilterParams,
     filter_trajectory,
 )
 
-from src.foosball_skill_sequencing.v2_posthoc_processing.representation import (
+from src.foosball_skill_sequencing.v2_02_posthoc_processing.representation import (
     build_representation,
 )
 
-from src.foosball_skill_sequencing.v2_posthoc_processing.segmentation import (
+from src.foosball_skill_sequencing.v2_02_posthoc_processing.segmentation import (
     get_trim_range,
     load_trimming_config,
     segment_trajectory,
 )
 
-from src.foosball_skill_sequencing.v2_posthoc_processing.trajectory import (
+from src.foosball_skill_sequencing.v2_02_posthoc_processing.trajectory import (
     build_trajectory,
 )
 

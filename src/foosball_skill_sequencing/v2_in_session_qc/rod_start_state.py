@@ -30,7 +30,7 @@ from src.foosball_skill_sequencing.v2_image_detection.utilities.image_preprocess
     bayer_rg8_to_bgr,
 )
 
-from src.foosball_skill_sequencing.v2_utilities.reading_world_scaling import (
+from src.foosball_skill_sequencing.utilities.reading_world_scaling import (
     load_world_scaling,
 )
 

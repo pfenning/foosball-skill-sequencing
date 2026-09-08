@@ -13,7 +13,7 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.directories_counter_setup.data_layout import (
+from src.foosball_skill_sequencing.v2_01_dataset_acquisition.directories_counter_setup.data_layout import (
     build_session_layout,
 )
 from .data_paths import (

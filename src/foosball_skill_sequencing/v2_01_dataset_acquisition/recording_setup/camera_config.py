@@ -5,7 +5,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.foosball_skill_sequencing.v2_dataset_acquisition.basler_camera_setup.basler_config import (
+from src.foosball_skill_sequencing.v2_01_dataset_acquisition.basler_camera_setup.basler_config import (
     BaslerConfig,
     PixelFormat,
 )

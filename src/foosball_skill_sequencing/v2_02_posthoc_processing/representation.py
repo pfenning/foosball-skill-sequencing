@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from src.foosball_skill_sequencing.v2_posthoc_processing.modeling.DMPs.fit_dmp_single import (
+from src.foosball_skill_sequencing.v2_02_posthoc_processing.modeling.DMPs.fit_dmp_single import (
     fit_single_dmp,
 )
 

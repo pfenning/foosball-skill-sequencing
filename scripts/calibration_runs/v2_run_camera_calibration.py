@@ -21,11 +21,11 @@ import numpy as np
 import yaml
 from zoneinfo import ZoneInfo
 
-from src.foosball_skill_sequencing.v2_calibration.camera_calibration import (
+from src.foosball_skill_sequencing.v2_00_calibration.camera_calibration import (
     calibrate_camera_image,
 )
 
-from src.foosball_skill_sequencing.v2_utilities.registry import (
+from src.foosball_skill_sequencing.utilities.registry import (
     write_active_calibration_pointer,
 )
 
@@ -87,11 +87,11 @@ def capture_camera_frame(
     Capture exactly one image using the acquisition camera configuration.
     """
 
-    from src.foosball_skill_sequencing.v2_dataset_acquisition.recording_setup.camera_config import (
+    from src.foosball_skill_sequencing.v2_01_dataset_acquisition.recording_setup.camera_config import (
         resolve_active_acquisition,
     )
 
-    from src.foosball_skill_sequencing.v2_dataset_acquisition.basler_camera_setup.basler_device import (
+    from src.foosball_skill_sequencing.v2_01_dataset_acquisition.basler_camera_setup.basler_device import (
         BaslerDevice,
     )
 

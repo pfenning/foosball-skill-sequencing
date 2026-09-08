@@ -37,7 +37,7 @@ from src.foosball_skill_sequencing.v2_meta_templates.metadata_writers.processing
     write_processing_metadata,
 )
 
-from src.foosball_skill_sequencing.v2_utilities.reading_world_scaling import (
+from src.foosball_skill_sequencing.utilities.reading_world_scaling import (
     load_world_scaling,
 )
 
