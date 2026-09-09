@@ -37,7 +37,7 @@ from src.foosball_skill_sequencing.utilities.registry import (
     write_active_calibration_pointer,
 )
 
-from src.foosball_skill_sequencing.v2_00_calibration.world_scaling import (
+from src.foosball_skill_sequencing.calibration.world_scaling import (
     compute_ball_scaling,
     compute_rod_scaling,
 )

@@ -32,29 +32,29 @@ from zoneinfo import ZoneInfo
 # ---------------------------
 # -- Session + run layout creation
 # ---------------------------
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.directories_counter_setup.data_layout import (
+from src.foosball_skill_sequencing.dataset_acquisition.directories_counter_setup.data_layout import (
     build_session_layout,
     build_run_layout,
     build_invalid_run_layout
 )
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.in_session_logging.skill_logging import (
+from src.foosball_skill_sequencing.dataset_acquisition.in_session_logging.skill_logging import (
     append_run_result,
     create_skill_logging_file,
     get_skill_run_counts
 )
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.in_session_logging.run_validation import (
+from src.foosball_skill_sequencing.dataset_acquisition.in_session_logging.run_validation import (
     ask_run_validation,
 )
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.in_session_logging.run_result_handler import (
+from src.foosball_skill_sequencing.dataset_acquisition.in_session_logging.run_result_handler import (
     finalize_in_session_qc,
 )
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.directories_counter_setup.utilities.acquisition_state import (
+from src.foosball_skill_sequencing.dataset_acquisition.directories_counter_setup.utilities.acquisition_state import (
     select_skill_context,
     register_run_result,
     get_latest_session_id,
     create_session_id,
     create_run_id)  # bump_counter_on_new_run,
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.directories_counter_setup.utilities.data_paths import (
+from src.foosball_skill_sequencing.dataset_acquisition.directories_counter_setup.utilities.data_paths import (
     load_data_root_paths,
     ensure_directory
 )
@@ -62,12 +62,12 @@ from src.foosball_skill_sequencing.v2_01_dataset_acquisition.directories_counter
 # ---------------------------
 # -- Acquisiton
 # ---------------------------
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.basler_camera_setup.basler_device import BaslerDevice
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.recording_setup.camera_config import (
+from src.foosball_skill_sequencing.dataset_acquisition.basler_camera_setup.basler_device import BaslerDevice
+from src.foosball_skill_sequencing.dataset_acquisition.recording_setup.camera_config import (
     build_runtime_configs,
     resolve_active_acquisition,)
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.recording_setup.frame_grabber import FrameGrabber
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.recording_setup.raw_chunk_writer import (
+from src.foosball_skill_sequencing.dataset_acquisition.recording_setup.frame_grabber import FrameGrabber
+from src.foosball_skill_sequencing.dataset_acquisition.recording_setup.raw_chunk_writer import (
     write_raw_acquisition,
 )
 
@@ -79,13 +79,13 @@ from src.foosball_skill_sequencing.v2_meta_templates.metadata_writers.raw_meta i
 # ---------------------------
 # -- In-session-QC
 # ---------------------------
-from src.foosball_skill_sequencing.v2_in_session_qc import (
+from src.foosball_skill_sequencing.in_session_qc import (
     log_rod_start_state,
     run_in_session_qc,
     should_run_in_session_qc,
 )
 
-from src.foosball_skill_sequencing.v2_in_session_qc.qc_utils import (
+from src.foosball_skill_sequencing.in_session_qc.qc_utils import (
     verify_raw_chunks,
 )
 

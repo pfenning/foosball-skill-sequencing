@@ -36,19 +36,19 @@ from src.foosball_skill_sequencing.utilities.registry import (
     write_active_calibration_pointer,
 )
 
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.recording_setup.camera_config import (
+from src.foosball_skill_sequencing.dataset_acquisition.recording_setup.camera_config import (
     resolve_active_acquisition,
 )
 
-from src.foosball_skill_sequencing.v2_01_dataset_acquisition.basler_camera_setup.basler_device import (
+from src.foosball_skill_sequencing.dataset_acquisition.basler_camera_setup.basler_device import (
     BaslerDevice,
 )
 
-from src.foosball_skill_sequencing.v2_image_detection.utilities.algorithms_transl_rot import (
+from src.foosball_skill_sequencing.image_detection.utilities.algorithms_transl_rot import (
     QcCvParams,
 )
 
-from src.foosball_skill_sequencing.v2_00_calibration.rod_calibration import (
+from src.foosball_skill_sequencing.calibration.rod_calibration import (
     calibrate_rods,
 )
 

@@ -38,7 +38,7 @@ metadata_DO_NOT_PUBLISH.py
 
 /configs/paths_local.yaml
 configs/posthoc_processing/_old_trimming.yaml
-/src/foosball_skill_sequencing/v2_image_detection/utilities/_test_single_run_ball_detection.py
+/src/foosball_skill_sequencing/image_detection/utilities/_test_single_run_ball_detection.py
 
 
 
