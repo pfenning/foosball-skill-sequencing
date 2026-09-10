@@ -1,6 +1,102 @@
 # Foosball Skill Sequencing – Dataset Generation for Robotic Skill Learning
 
 
+
+## Protokoll zur Aufzeichnung und Nachbereitung des Datensatzes
+
+
+### Vorbereitung
+
+1. ``paths_local.yaml`` anpassen.
+   1. ``local_dataset_path: local_root``: Wird genutzt von ``run_acquisition.py`` als Zielpfad. Hier wird die Ordnerstruktur angelegt für die Datenaufnahmen und dann währenddessen mit allen Daten gefüllt.
+   2. ``transfer: `` Genutzt von `safe_skill_transfer.py` für die parallele Übertragung des Datensatzes vom lokalen Zielpfad hin zu zwei externen Festplatten.  
+      1. ``source_root``: Muss identisch sein zur ``local_root``, muss auf Ursprung des gerade entstehenden Datensatzes zeigen.
+      2. ``hdd_root_1``: Backup-Festplatte eins, hier externe HDD. Zielpfad für Datensatzursprung
+      3. ``hdd_root_2``: Backup-Festplatte zwei, hier externe HDD. Zielpfad für Datensatzursprung
+
+### Kalibrierungen
+
+#### 1) Kamera-Kalibrierung 
+```bash
+python .\scripts\calibration_runs\run_camera_calibration.py --make-active
+```
+
+1. Hierfür erst mit der App "Basler" die Kamera überm Tisch zentriert und begradigt ausrichten
+2. Das Skript ausführen, dabei öffnen sich zwei Fenster:
+   1. Fenster -- Kamera-Homographie-Bestimmung: Mit der Maus 4 Punkte auf dem sich öffnenden Fenster der Reihe nach ankilcken (dafür das Zentrierkreuz). Die Punkte müssen entlang symmetrischer Referenzpunkte anhand des physischen Tisches ausgewählt werden. Folgende Reihenfolge ist einzuhalten: oben-links, oben-rechts, unten-rechts, unten-links.
+   2. Fenster -- Stangenposition: Insgesamt muss für die 5 Stangen, welche mit Markern versehen sind, die vertikale Achse entlang ihres Stangenmittelpunktes markiert werden. Dafür sollte die Symmetrieachse der 5 Stangen visuell abgeschätzt und angegklicht werden.
+
+Gespeichert werden die Produkte unter: ``artifacts/calibrations/calib_<timestamp>_camera``
+
+ 
+
+#### 2) Ball-Kalibrierung
+````bash
+python .\scripts\calibration_runs\run_ball_calibration.py --make-active
+````
+Es öffnet sich ein Fenster. Ählich wie bei der Kamera-Kalibrierung müssen hier insg. 4 Punkte ausgewählt werden. Da die physischen Referenzmarker in ``configs/calibration/calib_ball_config.yaml``hinterlegt sind, sind die zu wählenden Punkte festgelegt! Diese entsprechen den inneren Ecken des "Strafraumes" (quasi direkt unter der 3er-Stange). Siehe ``documentation/...`` als Referenz. # TODO
+
+Gespeichert werden die Produkte unter: ``artifacts/calibrations/calib_<timestamp>_ball``
+
+
+
+#### 3) Stangen-Kalibrierung
+````bash
+python .\scripts\calibration_runs\run_rod_calibration.py --make-active
+````
+Nach Ausführung des Skriptes stoppt der Prozess für die Ausrichtung der Stangen, sodass nach-und-nach 2 Bilder aufgenommen werden können. Folgende Platzierung müssen die Stangen hierfür aufweisen:
+1. Alle menschlich bedienbaren Stangen in den Anschlag der menschlichen Seite bringen. Aus Kamerasicht entspricht das dem OBEREN Anschlag (Menschenseite). Pro Stange einen Würfel mit einer Spielfigur einklemmen. HILFESTELLUNG: Alle Stange sollten in EINE Rotationsrichtung ausgerichtet werden. Drücke ``ENTER`` zur Aufnahme des ersten Bildes.
+2. Alle menschlich bedienbaren Stangen in den Anschlag der Motorseite bringen. Aus Kamerasicht entspricht das dem UNTEREN Anschlag (Autonome Seite). Pro Stange einen Würfel mit einer Spielfigur einklemmen, jetzt allerdings IN DIE ANDERE ROTATIONSRICHTUNG.  Drücke ``ENTER`` zur Aufnahme des zweiten Bildes.
+WICHTIG: Die Würfel müssen pro Stange mal auf der einen, mal auf der Anderen seite eingeklemmt werden. Grund ist, dass eine zirkuläre Mittelpunktsberechnung die wahre vertikale Stellung der Figuren so berechnen kann. Dafür benötigt es allerdings beide Seiten. 
+
+Gespeichert werden die Produkte unter: ``artifacts/calibrations/calib_<timestamp>_rods``
+
+
+
+
+#### 4) Skalierungsfaktoren berechnen
+````bash
+python .\scripts\calibration_runs\run_world_scaling.py --make-active
+````
+Dieses Skript berechnet die Umrechnungsfaktoren für die Transformation von Pixel- in Welt-Koordinaten. Es nutzt die dafür vorher durchgeführten Kalibrierungen. Diese Faktoren werden dann von den Bilderkennungs-Skripten später von dort aus ausgelesen. 
+
+
+
+
+
+
+
+### Durchführung der Aufnahme
+
+#### START der Ausführung
+````bash
+python .\scripts\acquisition_run\run_acquisition.py --record --duration-s --new-skill --new-session 
+````
+Hier wird die gesamte Ordnerstruktur aufgestellt, die mit den Aufnahmen nach und nach befüllt wird. ``--new-skill`` fordert zudem eine Beschreibung des zu demonstrierenden Skills, die über das Terminal eingetragen werden muss und im Skill-Logging hinterlegt wird. 
+
+...und danach in einem parallelen Terminal direkt daran angeschlossen:
+````bash
+python .\scripts\acquisition_run\safe_skill_transfer.py --paths .\configs\paths_local.yaml 
+````
+Dadurch wird der Datensatz bereits während der Aufzeichnung auf zwei externen Festplatten übertragen und gesichert. Dadurch dass der lokale Zielpfad auf eine SSD mit begrenzter Speicherkapazität zeigt, wird der Datensatz somit direkt übertragen und die lokale Festplatte erreicht nicht den max. zur Verfügung stehenden Speicherplatz.
+
+Das Terminal muss während der gesamten Aufzeichnung parallel laufen und sollte erst nach Beenden der Aufzeichnung abgebrochen werden. Unbedingt darauf achten, dass keine aktiven Übertragungsprozesse mehr laufen!
+
+
+#### WEITERFÜHRUNG der Aufnahme
+Ab jetzt NICHT MEHR ``--new-session`` verwenden! 
+Und auch ``--new-skill`` nur mitgeben, wenn ein neuer Skill demonstriert wird. Somit wird mit:
+````bash
+python .\scripts\acquisition_run\run_acquisition.py --record --duration-s
+````
+...ein weiterer Run zu dem zuletzt erstellten Skill hinzugefügt.
+
+
+
+
+
+
+
 ## External dependency: Robust_NDPs_IsaacSim
 
 Parts of the processing pipeline depend on functionality from the external repository `Robust_NDPs_IsaacSim`.
@@ -459,16 +555,16 @@ Beispiele:
 
 ```bash
 # vollständige Pipeline
-python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>"
+python scripts/_posthoc_processing/run_posthoc_pipeline.py "<DATA_ROOT>"
 
 # nur die ersten beiden Stufen (TRAJECTORY + FILTERED)
-python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --cut-after filtered
+python scripts/_posthoc_processing/run_posthoc_pipeline.py "<DATA_ROOT>" --cut-after filtered
 
 # FILTERED neu erzeugen, vorhandene TRAJECTORY vorausgesetzt
-python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at filtered --cut-after filtered
+python scripts/_posthoc_processing/run_posthoc_pipeline.py "<DATA_ROOT>" --start-at filtered --cut-after filtered
 
 # ab SEGMENTED weiterarbeiten
-python scripts/_posthoc_processing/v2_run_posthoc_pipeline.py "<DATA_ROOT>" --start-at segmented
+python scripts/_posthoc_processing/run_posthoc_pipeline.py "<DATA_ROOT>" --start-at segmented
 ```
 
 **Wichtig:** Für `trajectory` werden die zum Aufnahmezeitpunkt gültigen Kalibrierungen über `calibration_timeline.json` aufgelöst. Ein heute aktiver Calibration Pointer darf nicht rückwirkend auf ältere Runs angewendet werden.

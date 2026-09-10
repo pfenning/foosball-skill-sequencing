@@ -1,24 +1,75 @@
-# """
-# python .\scripts\run_acquisition.py
+"""
+Run the complete dataset acquisition workflow for one foosball demonstration.
+
+The script coordinates session and skill selection, camera acquisition, temporary raw-data persistence, raw-data verification, rod start-state
+logging, scheduled in-session QC, manual run validation, metadata generation, and final run registration.
+
+Typical workflow:
+- start or resume an acquisition session,
+- select or create a skill,
+- acquire one camera run,
+- persist and verify the raw data,
+- perform optional in-session QC,
+- validate the run manually,
+- move the run to its final valid or invalid location,
+- write metadata and update run counters.
+"""
+
+# =============================================================================
+# Example commands
+# =============================================================================
 #
-#     Erste Aufnahme in neuer Session (Skill wird automatisch `skill_001`)
-#          --record --session session_2026-02-12
-#     Neuen Skill starten (ab jetzt gehen neue Runs in den neuen Skill)
-#          --record --session session_2026-02-12 --new-skill
-#      Explizit Skill setzen (überschreibt „active skill“)
-#         --record --session session_2026-02-12 --skill-id <dein_skill_id>
+# Run from the repository root:
+#   python .\scripts\acquisition_run\run_acquisition.py --record
 #
-
-# IMMER ZUSÄTZLICH
-#     --show-plots --open-pdf --duration-s 5
+# -------------------------------------------------------------------------
+# Session handling
+# -------------------------------------------------------------------------
+# Continue recording in the most recent session:
+#   python .\scripts\acquisition_run\run_acquisition.py --record
+# Create a new session automatically:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --new-session
+# Record explicitly into an existing session:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --session session-01_2026-08-24
+# Note:
+#   --session and --new-session are mutually exclusive.
 #
-# Sonst noch nötig vielleicht:
-#     --show-plots --open-pdf --process-existing "C:\Users\pfenning\PycharmProjects\foosball-skill-sequencing\data\raw\2026-02-02_09-46-28"
+# -------------------------------------------------------------------------
+# Skill handling
+# -------------------------------------------------------------------------
+#
+# Continue recording with the currently active skill:
+#   python .\scripts\acquisition_run\run_acquisition.py --record
+# Start a new skill in the active/latest session:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --new-skill
+# Start a new skill in an explicitly selected session:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --session session-01_2026-08-24 --new-skill
+# Record explicitly into an existing skill:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --session session-01_2026-08-24 --skill-id skill_007
+#
+# -------------------------------------------------------------------------
+# Optional runtime overrides
+# -------------------------------------------------------------------------
+# Override recording duration:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --duration-s 5
+# Override frame rate:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --fps 250
+# Override chunk size:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --chunk-size 250
+# Select a specific Basler camera by serial number:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --basler-serial <SERIAL_NUMBER>
+# Combine multiple runtime overrides:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --new-session --duration-s 5 --fps 250 --chunk-size 250
+# Unless explicitly overridden, acquisition parameters are loaded from the active YAML configuration resolved through configs/acquisition/active.yaml.
+#
+# The dataset root is loaded from:
+#   configs/paths_local.yaml
+# A different path configuration can be selected with:
+#   python .\scripts\acquisition_run\run_acquisition.py --record --paths configs/paths_local.yaml
+#
+# =============================================================================
 
 
-# python .\scripts\run_acquisition.py  --record --session session_2026-02-12 --show-plots --open-pdf
-
-# """
 import shutil
 import json
 import os
@@ -29,9 +80,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 
-# ---------------------------
-# -- Session + run layout creation
-# ---------------------------
+# Session, skill, run-layout, and acquisition-state handling.
 from src.foosball_skill_sequencing.dataset_acquisition.directories_counter_setup.data_layout import (
     build_session_layout,
     build_run_layout,
@@ -53,15 +102,13 @@ from src.foosball_skill_sequencing.dataset_acquisition.directories_counter_setup
     register_run_result,
     get_latest_session_id,
     create_session_id,
-    create_run_id)  # bump_counter_on_new_run,
+    create_run_id)  # Legacy counter update import removed during acquisition-state refactor.
 from src.foosball_skill_sequencing.dataset_acquisition.directories_counter_setup.utilities.data_paths import (
     load_data_root_paths,
     ensure_directory
 )
 
-# ---------------------------
-# -- Acquisiton
-# ---------------------------
+# Camera acquisition and raw-data persistence.
 from src.foosball_skill_sequencing.dataset_acquisition.basler_camera_setup.basler_device import BaslerDevice
 from src.foosball_skill_sequencing.dataset_acquisition.recording_setup.camera_config import (
     build_runtime_configs,
@@ -71,14 +118,10 @@ from src.foosball_skill_sequencing.dataset_acquisition.recording_setup.raw_chunk
     write_raw_acquisition,
 )
 
-# ---------------------------
-# -- Metadata
-# ---------------------------
-from src.foosball_skill_sequencing.v2_meta_templates.metadata_writers.raw_meta import write_raw_run_metadata
+# Raw acquisition metadata.
+from src.foosball_skill_sequencing.meta_templates.metadata_writers.raw_meta import write_raw_run_metadata
 
-# ---------------------------
-# -- In-session-QC
-# ---------------------------
+# In-session quality control.
 from src.foosball_skill_sequencing.in_session_qc import (
     log_rod_start_state,
     run_in_session_qc,
@@ -96,71 +139,44 @@ DATASET_INDEX = 1
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()  # non-required args
-    mode = ap.add_mutually_exclusive_group(required=True)  # making args required
+    """Execute one complete acquisition and validation cycle."""
+
+    ap = argparse.ArgumentParser()  # Command-line argument parser.
+    mode = ap.add_mutually_exclusive_group(required=True)  # Exactly one acquisition mode is required.
 
     mode.add_argument("--record", action="store_true", help="Record a new run to local intermediate storage")
 
     ap.add_argument("--paths", default="configs/paths_local.yaml")
 
-    # session selection
+    # Session selection.
     ap.add_argument("--session", default=None, help="Optional explicit session ID.")
     ap.add_argument("--new-session", action="store_true", help="creates new acquisition session.")
 
-    # skill selection
+    # Skill selection.
     ap.add_argument("--skill-id", default=None, help="Explizite Skill-ID (überschreibt aktiven Skill).")
     ap.add_argument("--new-skill", action="store_true", help="Erzeugt einen neuen Skill-Ordner und setzt ihn aktiv.")
 
-    # optional overrides. if omitted, YAML values are used (configs > acquisition)
+    # Optional runtime overrides. If omitted, values from the active acquisition
+    # YAML configuration are used.
     ap.add_argument("--duration-s", type=float, default=None)
     ap.add_argument("--fps", type=float, default=None)
     ap.add_argument("--basler-serial", default=None)
     ap.add_argument("--chunk-size", type=int, default=None)
     ap.add_argument("--acquisition-debug", type=bool, default=False)
 
-
-   #
-    # # commit options
-    # ap.add_argument("--png-compression", type=int, default=3)
-    #
-    # # offline CV options
-    # ap.add_argument("--skip-cv", action="store_true", help="Skip offline CV.")
-    # # ap.add_argument("--no-plot", action="store_true", help="Disable plots (plotting only).")
-    # ap.add_argument("--no-plot", type=str2bool, nargs="?", const=True, default=True, help="Disable plotting.")
-    # ap.add_argument("--show-plots", action="store_true", help="Display plots inline in PyCharm SciView.")
-    # ap.add_argument("--open-pdf", action="store_true", help="Open generated QC PDF after plotting.")
-    #
-    # ap.add_argument("--output-dir",type=str,default=None,help="Optionaler Zielordner für posthoc CV/Plot-Outputs bei --process-existing.",)
-
-
-
     args = ap.parse_args()
 
     if args.session is not None and args.new_session:
-        ap.error("--session and --new-session cannot be used together.")  # TODO
+        ap.error("--session and --new-session cannot be used together.")  # Mutually exclusive session-selection options.
 
-    # loading local and network paths for the recording or reading
-    local_root = load_data_root_paths(Path(args.paths))  # network_root
+    # Resolve the configured local dataset root.
+    local_root = load_data_root_paths(Path(args.paths))  # Network-root support can be added separately.
     data_root = Path(local_root).resolve()
 
-    # show = bool(args.show_plots)
-
-    # # Hard rule: no CV => no plots (because no qc CSV / cv logs)
-    # if args.skip_cv:
-    #     args.no_plot = True
-    #
-
-
-
-
-    # -----------------------
-    #   RECORD
-    # -----------------------
+    # Execute a new acquisition.
     if args.record:
 
-        # ================================
-        # 1. session lyout
-        # ================================
+        # Resolve or create the acquisition session.
         if args.session is not None:
             session_id = str(args.session)
         elif args.new_session:
@@ -173,9 +189,7 @@ def main() -> int:
         session_layout = build_session_layout(data_root=data_root,session_id=session_id)
         session_layout.create_directories()
 
-        # ================================
-        # 2. skill selection + logging
-        # ================================
+        # Resolve the active skill and create its logging file if necessary.
         skill_id, created_new_skill = select_skill_context(
             data_root=data_root,
             session_id=session_id,
@@ -183,117 +197,51 @@ def main() -> int:
             explicit_skill_id=args.skill_id,
         )
 
-        # =========================================================================
-        # Mark previous skill as closed and ready for safe backup
-        # =========================================================================
-
-        if (
-                args.new_skill
-                and created_new_skill
-        ):
-            new_skill_index = int(
-                skill_id.split("_")[1]
-            )
+        # When a new skill is started, mark the preceding skill as closed and ready for safe external backup.
+        if args.new_skill and created_new_skill:
+            new_skill_index = int(skill_id.split("_")[1])
 
             if new_skill_index > 1:
-                previous_skill_id = (
-                    f"skill_{new_skill_index - 1:03d}"
-                )
+                previous_skill_id = f"skill_{new_skill_index - 1:03d}"
 
-                transfer_ready_dir = (
-                        data_root
-                        / "demonstration"
-                        / session_id
-                        / ".transfer_ready"
-                )
+                transfer_ready_dir = data_root / "demonstration" / session_id / ".transfer_ready"
+                transfer_ready_dir.mkdir(parents=True,exist_ok=True,)
 
-                transfer_ready_dir.mkdir(
-                    parents=True,
-                    exist_ok=True,
-                )
-
-                marker_path = (
-                        transfer_ready_dir
-                        / f"{previous_skill_id}.ready"
-                )
+                marker_path = transfer_ready_dir / f"{previous_skill_id}.ready"
 
                 marker_data = {
                     "session_id": session_id,
                     "skill_id": previous_skill_id,
-                    "closed_at": (
-                        datetime.now()
-                        .astimezone()
-                        .isoformat(
-                            timespec="seconds"
-                        )
-                    ),
+                    "closed_at": datetime.now().astimezone().isoformat(timespec="seconds"),
                 }
 
-                temp_marker = (
-                    marker_path.with_suffix(
-                        ".ready.tmp"
-                    )
-                )
+                temp_marker = marker_path.with_suffix(".ready.tmp")
 
-                with temp_marker.open(
-                        "w",
-                        encoding="utf-8",
-                ) as file:
-                    json.dump(
-                        marker_data,
-                        file,
-                        indent=2,
-                    )
+                with temp_marker.open("w",encoding="utf-8",) as file:
+                    json.dump(marker_data,file,indent=2,)
 
                     file.flush()
-                    os.fsync(
-                        file.fileno()
-                    )
+                    os.fsync(file.fileno())
 
-                os.replace(
-                    temp_marker,
-                    marker_path,
-                )
+                os.replace(temp_marker,marker_path,)
 
-                print(
-                    "[TRANSFER] Previous skill marked ready: "
-                    f"{previous_skill_id}"
-                )
+                print(f"[TRANSFER] Previous skill marked ready: {previous_skill_id}")
 
-        skill_logging_path = (
-                session_layout.in_session_logging_dir
-                / f"{skill_id}_logging_file.json"
-        )
+        skill_logging_path = session_layout.in_session_logging_dir / f"{skill_id}_logging_file.json"
 
-        # New skills are described interactively once.
-        # Missing logging files are also recreated interactively.
-        if (
-                created_new_skill
-                or not skill_logging_path.exists()
-        ):
-            create_skill_logging_file(
-                path=skill_logging_path,
-                session_id=session_id,
-                skill_id=skill_id,
+        # Describe newly created skills interactively. Missing logging files are recreated using the same procedure.
+        if created_new_skill or not skill_logging_path.exists():
+            create_skill_logging_file(path=skill_logging_path,
+                                      session_id=session_id,
+                                      skill_id=skill_id,
             )
 
-        existing_skill_counts = (
-            get_skill_run_counts(
-                skill_logging_path
-            )
-        )
+        existing_skill_counts = get_skill_run_counts(skill_logging_path)
 
-        # Run numbering within the skill includes valid AND invalid runs.
-        #
-        # Therefore an invalid run ID is never reused later.
-        run_index = (
-                existing_skill_counts.total
-                + 1
-        )
+        # Skill-local run numbering includes both valid and invalid runs so that rejected run indices are never reused.
+        run_index = existing_skill_counts.total + 1
 
-        # ================================
-        # 3. run layout
-        # ================================
+        # Construct the valid and invalid destination layouts for the new run.
         run_id = create_run_id(session_id=session_id)
         run_layout = build_run_layout(
             data_root=data_root,
@@ -303,52 +251,27 @@ def main() -> int:
         )
         run_dir = run_layout.raw.run_dir
 
+        # Legacy direct run-directory creation retained for reference.
         # if run_dir.exists() and any(run_dir.iterdir()):
-        #     raise FileExistsError(f"{run_dir} already exists and is not empty!")  # prevent accidental overwriting of existing run
+        #     raise FileExistsError(f"{run_dir} already exists and is not empty!")
         #
         # run_layout.create_directories()
 
-        invalid_layout = (
-            build_invalid_run_layout(
-                session_layout=session_layout,
-                skill_id=skill_id,
-                run_id=run_id,
-
-                frames_filename=(
-                    run_layout
-                    .raw
-                    .frames_csv
-                    .name
-                ),
-
-                metadata_filename=(
-                    run_layout
-                    .metadata
-                    .run_json
-                    .name
-                ),
+        invalid_layout = build_invalid_run_layout(session_layout=session_layout,
+                                                  skill_id=skill_id,
+                                                  run_id=run_id,
+                                                  frames_filename=run_layout.raw.frames_csv.name,
+                                                  metadata_filename=run_layout.metadata.run_json.name,
             )
-        )
 
-        # Collision protection
-        # Neither destination may already exist.
-
+        # Prevent accidental overwriting of either possible final destination.
         if run_dir.exists():
-            raise FileExistsError(
-                "Valid run destination already exists: "
-                f"{run_dir}"
-            )
+            raise FileExistsError(f"Valid run destination already exists: {run_dir}")
 
         if invalid_layout.run_dir.exists():
-            raise FileExistsError(
-                "Invalid run destination already exists: "
-                f"{invalid_layout.run_dir}"
-            )
+            raise FileExistsError(f"Invalid run destination already exists: {invalid_layout.run_dir}")
 
-        # ================================
-        # 4. resolve acquisition config
-        # ================================
-
+        # Resolve the active acquisition configuration and apply command-line overrides.
         repo_root = Path(__file__).resolve().parents[2]
 
         resolved = resolve_active_acquisition(repo_root=repo_root)
@@ -362,39 +285,24 @@ def main() -> int:
             chunk_size_override=args.chunk_size,
         )
 
-        # ================================
-        # 5. camera acquisition
-        # ================================
-
-        device = BaslerDevice(
-            basler_cfg
-        )
-
+        # Open and configure the camera, then acquire the run into memory.
+        device = BaslerDevice(basler_cfg)
         device.open()
 
-        # Store requested and actually applied camera configuration
-        # before closing the camera.
-        requested_camera_config = (
-            device.requested_config()
-        )
+        # Capture both requested and actually applied camera configuration before the device is closed.
+        requested_camera_config = (device.requested_config())
 
-        applied_camera_config = (
-            device.applied_config()
-        )
+        applied_camera_config = (device.applied_config())
 
-        recording_started_at = datetime.now(
-            ZoneInfo("Europe/Berlin")
-        )
+        recording_started_at = datetime.now(ZoneInfo("Europe/Berlin"))
 
         try:
-            grabber = FrameGrabber(
-                device=device,
-                acq_cfg=acq_cfg,
-            )
+            grabber = FrameGrabber(device=device,acq_cfg=acq_cfg,)
 
             print()
             print("[ACQ] starting camera acquisition NOW")
 
+            # Legacy direct-to-disk FrameGrabber interface retained for reference.
             # stats = grabber.run(
             #     raw_chunks_dir=(
             #         run_layout.raw.raw_chunks_dir
@@ -409,1141 +317,217 @@ def main() -> int:
         finally:
             device.close()
 
-        recording_ended_at = datetime.now(
-            ZoneInfo("Europe/Berlin")
-        )
+        recording_ended_at = datetime.now(ZoneInfo("Europe/Berlin"))
 
-        buffer = (
-            acquired.buffer
-        )
-
-        stats = (
-            acquired.stats
-        )
+        buffer = acquired.buffer
+        stats = acquired.stats
 
         print()
         print("[ACQ] camera acquisition finished")
 
-        # =========================================================================
-        # 6. Persist RAW before QC
-        # =========================================================================
+        # Persist raw data to a temporary pre-validation area before any QC or manual validation is performed.
+        session_dir = session_layout.in_session_logging_dir.parent
 
-        session_dir = (
-            session_layout
-            .in_session_logging_dir
-            .parent
-        )
-
-        pre_validation_run_dir = (
-                session_dir
-                / ".pre_validation"
-                / skill_id
-                / run_id
-        )
-
-        pre_validation_raw_chunks_dir = (
-                pre_validation_run_dir
-                / "raw_chunks"
-        )
-
-        pre_validation_frames_csv = (
-                pre_validation_run_dir
-                / run_layout.raw.frames_csv.name
-        )
+        pre_validation_run_dir = (session_dir / ".pre_validation" / skill_id / run_id)
+        pre_validation_raw_chunks_dir = (pre_validation_run_dir / "raw_chunks")
+        pre_validation_frames_csv = (pre_validation_run_dir / run_layout.raw.frames_csv.name)
 
         if pre_validation_run_dir.exists():
-            raise FileExistsError(
-                "Pre-validation run already exists: "
-                f"{pre_validation_run_dir}"
-            )
+            raise FileExistsError(f"Pre-validation run already exists: {pre_validation_run_dir}")
 
-        ensure_directory(
-            pre_validation_raw_chunks_dir
-        )
+        ensure_directory(pre_validation_raw_chunks_dir)
 
-        write_raw_acquisition(
-            raw_chunks_dir=(
-                pre_validation_raw_chunks_dir
-            ),
+        write_raw_acquisition(raw_chunks_dir=pre_validation_raw_chunks_dir,
+                              frames_csv=pre_validation_frames_csv,
+                              buffer=buffer,
+                              chunk_size=acq_cfg.chunk_size,
+                              )
 
-            frames_csv=(
-                pre_validation_frames_csv
-            ),
-
-            buffer=buffer,
-
-            chunk_size=(
-                acq_cfg.chunk_size
-            ),
-        )
-
-        # =========================================================================
-        # 7. Verify written RAW
-        # =========================================================================
-
-        raw_integrity = verify_raw_chunks(
-            pre_validation_raw_chunks_dir
-        )
+        # Verify that the persisted raw chunks can be reopened and have the expected structural properties.
+        raw_integrity = verify_raw_chunks(pre_validation_raw_chunks_dir)
 
         print()
         print("[RAW] stored and verified")
+        print(f"  chunks= {raw_integrity['chunk_count']}")
 
-        print(
-            f"  chunks="
-            f"{raw_integrity['chunk_count']}"
-        )
+        print(f"  frames= {raw_integrity['frame_count']}"        )
 
-        print(
-            f"  frames="
-            f"{raw_integrity['frame_count']}"
-        )
-
-        # =========================================================================
-        # 8. Rod start-state logging
-        #
-        # Executed for EVERY run, independently of the full in-session QC schedule.
-        # =========================================================================
-
+        # Determine the rod start state for every run independently of the scheduled full in-session QC.
         try:
-
-            log_rod_start_state(
-                repo_root=repo_root,
-
-                raw_chunks_dir=(
-                    pre_validation_raw_chunks_dir
-                ),
-
-                in_session_logging_dir=(
-                    session_layout
-                    .in_session_logging_dir
-                ),
-
-                skill_id=skill_id,
-
-                run_id=run_id,
-            )
-
-
+            log_rod_start_state(repo_root=repo_root,
+                                raw_chunks_dir=pre_validation_raw_chunks_dir,
+                                in_session_logging_dir=session_layout.in_session_logging_dir,
+                                skill_id=skill_id,
+                                run_id=run_id,
+                                )
         except Exception as exc:
-
-            # RAW is already safely stored.
-            # Missing start-state values must not destroy the acquisition.
-
+            # Raw data are already persisted. Failure of start-state estimation must therefore not invalidate or delete the acquisition.
             print()
-            print(
-                "[ROD START STATE] ERROR"
-            )
+            print("[ROD START STATE] ERROR")
+            print(f"  {type(exc).__name__}: {exc}")
 
-            print(
-                f"  {type(exc).__name__}: "
-                f"{exc}"
-            )
-
-        # =========================================================================
-        # 8. Automated in-session QC
-        # =========================================================================
-
+        # Run automated in-session QC according to the configured run schedule.
         qc_result = None
 
-        if should_run_in_session_qc(
-                run_index
-        ):
-
+        if should_run_in_session_qc(run_index):
             print()
-            print(
-                f"[QC] automatic QC "
-                f"for skill run {run_index}"
-            )
+            print(f"[QC] automatic QC for skill run {run_index}")
 
             try:
-
-                qc_result = run_in_session_qc(
-                    repo_root=repo_root,
-
-                    raw_chunks_dir=(
-                        pre_validation_raw_chunks_dir
-                    ),
-
-                    frames_csv=(
-                        pre_validation_frames_csv
-                    ),
-
-                    output_dir=(
-                        run_layout
-                        .derived
-                        .qc_dir
-                    ),
-
-                    in_session_logging_dir=(
-                        session_layout
-                        .in_session_logging_dir
-                    ),
-
-                    skill_id=
-                    skill_id,
-
-                    run_id=
-                    run_id,
-
-                    run_index=
-                    run_index,
-
-                    fps=float(
-                        acq_cfg.fps
-                    ),
-
-                    device=
-                    "cuda:0",
-
-                    show_rod_plots=
-                    True,
-                )
+                qc_result = run_in_session_qc(repo_root=repo_root,
+                                              raw_chunks_dir=pre_validation_raw_chunks_dir,
+                                              frames_csv=pre_validation_frames_csv,
+                                              output_dir=run_layout.derived.qc_dir,
+                                              in_session_logging_dir=session_layout.in_session_logging_dir,
+                                              skill_id=skill_id,
+                                              run_id=run_id,
+                                              run_index=run_index,
+                                              fps=float(acq_cfg.fps),
+                                              device="cuda:0",
+                                              show_rod_plots=True,
+                                              )
 
 
             except Exception as exc:
-
-                # RAW is already safely stored.
-                # A failed QC must not destroy the acquisition.
-
+                # Raw data are already persisted. A QC failure is recorded but must not destroy the acquisition.
                 print()
-                print(
-                    "[QC] ERROR"
-                )
+                print("[QC] ERROR")
 
-                print(
-                    f"  {type(exc).__name__}: "
-                    f"{exc}"
-                )
+                print(f"  {type(exc).__name__}: {exc}")
 
                 qc_result = {
-                    "performed":
-                        True,
-
-                    "status":
-                        "error",
-
-                    "error":
-                        (
-                            f"{type(exc).__name__}: "
-                            f"{exc}"
-                        ),
+                    "performed": True,
+                    "status":"error",
+                    "error": f"{type(exc).__name__}: {exc}",
                 }
 
-
         else:
-
             print()
-            print(
-                f"[QC] skipped for "
-                f"skill run {run_index}"
-            )
+            print(f"[QC] skipped for skill run {run_index}")
 
-        # =========================================================================
-        # 9. Manual validation
-        # =========================================================================
+        # Request manual validation after acquisition and optional QC.
+        validation = ask_run_validation(run_id=run_id,qc_result=qc_result,)
 
-        validation = ask_run_validation(
-            run_id=run_id,
-            qc_result=qc_result,
-        )
-
-        # =========================================================================
-        # 10. Select final RAW location
-        # =========================================================================
-
+        # Select the final raw-data destination according to the validation result.
         if validation.valid:
-
-            target_run_dir = (
-                run_layout.raw.run_dir
-            )
-
-            target_raw_chunks_dir = (
-                run_layout
-                .raw
-                .raw_chunks_dir
-            )
-
-            target_frames_csv = (
-                run_layout
-                .raw
-                .frames_csv
-            )
-
-            target_metadata_json = (
-                run_layout
-                .metadata
-                .run_json
-            )
-
-
+            target_run_dir = run_layout.raw.run_dir
+            target_raw_chunks_dir = run_layout.raw.raw_chunks_dir
+            target_frames_csv = run_layout.raw.frames_csv
+            target_metadata_json = run_layout.metadata.run_json
         else:
+            target_run_dir = invalid_layout.run_dir
+            target_raw_chunks_dir = invalid_layout.raw_chunks_dir
+            target_frames_csv = invalid_layout.frames_csv
+            target_metadata_json = invalid_layout.run_json
 
-            target_run_dir = (
-                invalid_layout.run_dir
-            )
-
-            target_raw_chunks_dir = (
-                invalid_layout.raw_chunks_dir
-            )
-
-            target_frames_csv = (
-                invalid_layout.frames_csv
-            )
-
-            target_metadata_json = (
-                invalid_layout.run_json
-            )
-
-        # =========================================================================
-        # 11. Move already written run to final location
-        # =========================================================================
-
+        # Move the already persisted pre-validation run to its final valid or invalid destination.
         if target_run_dir.exists():
-            raise FileExistsError(
-                "Final run destination "
-                "already exists: "
-                f"{target_run_dir}"
-            )
+            raise FileExistsError(f"Final run destination already exists: {target_run_dir}")
 
-        ensure_directory(
-            target_run_dir.parent
-        )
+        ensure_directory(target_run_dir.parent)
 
-        shutil.move(
-            str(
-                pre_validation_run_dir
-            ),
+        shutil.move(str(pre_validation_run_dir),str(target_run_dir),)
 
-            str(
-                target_run_dir
-            ),
-        )
+        # Remove empty pre-validation directories after the run has been moved.
+        pre_skill_dir = (session_dir / ".pre_validation" / skill_id)
+        pre_root_dir = (session_dir / ".pre_validation")
 
-        # =========================================================================
-        # 12. Clean empty staging folders
-        # =========================================================================
-
-        pre_skill_dir = (
-                session_dir
-                / ".pre_validation"
-                / skill_id
-        )
-
-        pre_root_dir = (
-                session_dir
-                / ".pre_validation"
-        )
-
-        if (
-                pre_skill_dir.exists()
-                and not any(
-            pre_skill_dir.iterdir()
-        )
-        ):
+        if pre_skill_dir.exists() and not any(pre_skill_dir.iterdir()):
             pre_skill_dir.rmdir()
 
-        if (
-                pre_root_dir.exists()
-                and not any(
-            pre_root_dir.iterdir()
-        )
-        ):
+        if pre_root_dir.exists() and not any(pre_root_dir.iterdir()):
             pre_root_dir.rmdir()
 
+        # Generate raw acquisition metadata after the final storage location is known.
+        write_raw_run_metadata(output_path=target_metadata_json,
+                               data_root=data_root,
+                               repo_root=repo_root,
 
+                               # Dataset hierarchy.
+                               dataset_id=DATASET_ID,
+                               dataset_index=DATASET_INDEX,
+                               session_id=session_id,
+                               skill_id=skill_id,
+                               run_id=run_id,
 
+                               # Run index includes valid and invalid runs.
+                               run_index=run_index,
 
-        # print(
-        #     f"  frames_buffered="
-        #     f"{stats.frames_buffered}"
-        # )
-        # print(
-        #     f"  shape_hw="
-        #     f"{stats.shape_hw}"
-        # )
-        #
-        # # =========================================================================
-        # # 6. Temporary in-session QC
-        # # =========================================================================
-        #
-        # # The QC must operate on the in-memory acquisition BEFORE the
-        # # final RAW storage location is selected.
-        # #
-        # # The QC output belongs temporarily to:
-        # #
-        # #   run_layout.derived.qc_dir
-        # #
-        # # If the run is valid:
-        # #   -> temporary QC is deleted.
-        # #
-        # # If the run is invalid:
-        # #   -> QC is moved into the invalid RAW run directory.
-        # #
-        # #
-        # # -------------------------------------------------------------------------
-        # # TODO: CONNECT NEW BUFFER-BASED IN-SESSION QC HERE
-        # # -------------------------------------------------------------------------
-        # #
-        # # Example target structure:
-        # #
-        # # ensure_directory(
-        # #     run_layout.derived.qc_dir
-        # # )
-        # #
-        # # qc_result = run_in_session_qc(
-        # #     buffer=buffer,
-        # #     output_dir=run_layout.derived.qc_dir,
-        # # )
-        # #
-        # # -------------------------------------------------------------------------
-        #
-        # # qc_result = None
-        #
-        # # =========================================================================
-        # # 8. Manual run validation
-        # #
-        # # The QC result is displayed by ask_run_validation() if available.
-        # # =========================================================================
-        #
-        # validation = ask_run_validation(
-        #     run_id=run_id,
-        #     qc_result=qc_result,
-        # )
-        #
-        # # =========================================================================
-        # # 9. Select final storage location
-        # # =========================================================================
-        #
-        # if validation.valid:
-        #
-        #     # ---------------------------------------------------------------------
-        #     # Valid run
-        #     # ---------------------------------------------------------------------
-        #
-        #     target_run_dir = (
-        #         run_layout.raw.run_dir
-        #     )
-        #
-        #     target_raw_chunks_dir = (
-        #         run_layout
-        #         .raw
-        #         .raw_chunks_dir
-        #     )
-        #
-        #     target_frames_csv = (
-        #         run_layout
-        #         .raw
-        #         .frames_csv
-        #     )
-        #
-        #     target_metadata_json = (
-        #         run_layout
-        #         .metadata
-        #         .run_json
-        #     )
-        #
-        #
-        # else:
-        #
-        #     # ---------------------------------------------------------------------
-        #     # Invalid run
-        #     # ---------------------------------------------------------------------
-        #
-        #     target_run_dir = (
-        #         invalid_layout.run_dir
-        #     )
-        #
-        #     target_raw_chunks_dir = (
-        #         invalid_layout.raw_chunks_dir
-        #     )
-        #
-        #     target_frames_csv = (
-        #         invalid_layout.frames_csv
-        #     )
-        #
-        #     target_metadata_json = (
-        #         invalid_layout.run_json
-        #     )
-        #
-        # # =========================================================================
-        # # 10. Create ONLY the selected final RAW destination
-        # # =========================================================================
-        #
-        # ensure_directory(
-        #     target_run_dir
-        # )
-        #
-        # ensure_directory(
-        #     target_raw_chunks_dir
-        # )
-        #
-        # # =========================================================================
-        # # 11. Persist RAW acquisition
-        # # =========================================================================
-        #
-        # write_raw_acquisition(
-        #     raw_chunks_dir=(
-        #         target_raw_chunks_dir
-        #     ),
-        #
-        #     frames_csv=(
-        #         target_frames_csv
-        #     ),
-        #
-        #     buffer=buffer,
-        #
-        #     chunk_size=(
-        #         acq_cfg.chunk_size
-        #     ),
-        # )
+                               # Acquisition timestamps.
+                               started_at=recording_started_at,
+                               ended_at=recording_ended_at,
 
-        # =========================================================================
-        # 12. RAW metadata
-        # =========================================================================
+                               # Runtime and camera configuration.
+                               acquisition_config=acq_cfg,
+                               requested_camera_config=requested_camera_config,
+                               applied_camera_config=applied_camera_config,
 
-        write_raw_run_metadata(
-            output_path=(
-                target_metadata_json
-            ),
+                               # Persisted raw files.
+                               raw_chunks_dir=target_raw_chunks_dir,
+                               frames_csv=target_frames_csv,
+                               )
 
-            data_root=data_root,
-            repo_root=repo_root,
+        # Finalize temporary in-session QC artifacts according to the manual validation result.
+        finalize_in_session_qc(valid=validation.valid,
+                               qc_dir=run_layout.derived.qc_dir,
+                               derived_run_dir=run_layout.derived.run_dir,
+                               invalid_run_dir=(None if validation.valid else target_run_dir),
+                               )
 
-            # ---------------------------------------------------------------------
-            # Dataset hierarchy
-            # ---------------------------------------------------------------------
-
-            dataset_id=(
-                DATASET_ID
-            ),
-
-            dataset_index=(
-                DATASET_INDEX
-            ),
-
-            session_id=session_id,
-            skill_id=skill_id,
-            run_id=run_id,
-
-            # Includes valid and invalid runs.
-            run_index=run_index,
-
-            # ---------------------------------------------------------------------
-            # Acquisition timestamps
-            # ---------------------------------------------------------------------
-
-            started_at=(
-                recording_started_at
-            ),
-
-            ended_at=(
-                recording_ended_at
-            ),
-
-            # ---------------------------------------------------------------------
-            # Configuration
-            # ---------------------------------------------------------------------
-
-            acquisition_config=(
-                acq_cfg
-            ),
-
-            requested_camera_config=(
-                requested_camera_config
-            ),
-
-            applied_camera_config=(
-                applied_camera_config
-            ),
-
-            # ---------------------------------------------------------------------
-            # Written RAW files
-            # ---------------------------------------------------------------------
-
-            raw_chunks_dir=(
-                target_raw_chunks_dir
-            ),
-
-            frames_csv=(
-                target_frames_csv
-            ),
+        # Update the skill-level run log only after raw data and metadata have been stored successfully.
+        skill_counts = (append_run_result(path=skill_logging_path,
+                                          run_id=run_id,
+                                          valid=validation.valid,
+                                          note=validation.note,
+                                          validated_at=validation.validated_at,
+                                          qc_summary=validation.qc_summary,
+                                          )
         )
 
-        # =========================================================================
-        # 13. Finalize temporary in-session QC
-        # =========================================================================
+        # Synchronize the session-wide acquisition counter with the updated skill-level statistics.
+        counter = register_run_result(data_root=data_root,
+                                      session_id=session_id,
+                                      skill_id=skill_id,
+                                      valid=validation.valid,
+                                      skill_run_count=skill_counts.total,
+                                      skill_valid_run_count=skill_counts.valid,
+                                      skill_invalid_run_count=skill_counts.invalid,
+                                      )
 
-        finalize_in_session_qc(
-            valid=(
-                validation.valid
-            ),
-
-            qc_dir=(
-                run_layout
-                .derived
-                .qc_dir
-            ),
-
-            derived_run_dir=(
-                run_layout
-                .derived
-                .run_dir
-            ),
-
-            invalid_run_dir=(
-                None
-                if validation.valid
-                else target_run_dir
-            ),
-        )
-
-        # =========================================================================
-        # 14. Update skill logging
-        #
-        # This happens only after RAW data and metadata were stored successfully.
-        # =========================================================================
-
-        skill_counts = (
-            append_run_result(
-                path=(
-                    skill_logging_path
-                ),
-
-                run_id=run_id,
-
-                valid=(
-                    validation.valid
-                ),
-
-                note=(
-                    validation.note
-                ),
-
-                validated_at=(
-                    validation.validated_at
-                ),
-
-                qc_summary=(
-                    validation.qc_summary
-                ),
-            )
-        )
-
-        # =========================================================================
-        # 15. Update session counter
-        # =========================================================================
-
-        counter = register_run_result(
-            data_root=data_root,
-            session_id=session_id,
-            skill_id=skill_id,
-
-            valid=(
-                validation.valid
-            ),
-
-            skill_run_count=(
-                skill_counts.total
-            ),
-
-            skill_valid_run_count=(
-                skill_counts.valid
-            ),
-
-            skill_invalid_run_count=(
-                skill_counts.invalid
-            ),
-        )
-
-        # =========================================================================
-        # 16. Final acquisition summary
-        # =========================================================================
-
+        # Print the final acquisition and counter summary.
         print()
         print("=" * 64)
         print("ACQUISITION COMPLETED")
         print("=" * 64)
 
-        print(
-            f"Session:        "
-            f"{session_id}"
-        )
-
-        print(
-            f"Skill:          "
-            f"{skill_id}"
-        )
-
-        print(
-            f"Run:            "
-            f"{run_id}"
-        )
-
-        print(
-            f"Run index:      "
-            f"{run_index}"
-        )
-
-        print(
-            f"Valid:          "
-            f"{'yes' if validation.valid else 'no'}"
-        )
-
-        print(
-            f"Frames:         "
-            f"{stats.frames_buffered}"
-        )
-
-        print(
-            f"Stored at:      "
-            f"{target_run_dir}"
-        )
+        print(f"Session:        {session_id}")
+        print(f"Skill:          {skill_id}")
+        print(f"Run:            {run_id}")
+        print(f"Run index:      {run_index}")
+        print(f"Valid:          {'yes' if validation.valid else 'no'}")
+        print(f"Frames:         {stats.frames_buffered}")
+        print(f"Stored at:      {target_run_dir}")
 
         print()
         print("[SKILL RUNS]")
-
-        print(
-            f"  total:        "
-            f"{skill_counts.total}"
-        )
-
-        print(
-            f"  valid:        "
-            f"{skill_counts.valid}"
-        )
-
-        print(
-            f"  invalid:      "
-            f"{skill_counts.invalid}"
-        )
+        print(f"  total:        {skill_counts.total}")
+        print(f"  valid:        {skill_counts.valid}")
+        print(f"  invalid:      {skill_counts.invalid}")
 
         print()
         print("[SESSION RUNS]")
-
-        print(
-            f"  total:        "
-            f"{counter.total_run_count}"
-        )
-
-        print(
-            f"  valid:        "
-            f"{counter.total_valid_run_count}"
-        )
-
-        print(
-            f"  invalid:      "
-            f"{counter.total_invalid_run_count}"
-        )
+        print(f"  total:        {counter.total_run_count}")
+        print(f"  valid:        {counter.total_valid_run_count}")
+        print(f"  invalid:      {counter.total_invalid_run_count}")
 
         print("=" * 64)
         print()
 
-        # IMPORTANT:
-        # Keep this as the final output line of the acquisition.
-        print(
-            f"Valid Runs für diesen Skill: "
-            f"{skill_counts.valid}"
-        )
+        # Keep this as the final terminal output line of the acquisition.
+        print(f"Valid Runs für diesen Skill: {skill_counts.valid}")
 
         return 0
 
 
-
-
-
-
-
-
-
-        #
-        # # ================================
-        # # 7. register successful run
-        # # ================================
-        # counter = bump_counter_on_new_run(data_root=data_root, session_id=session_id)
-        #
-        # print("[ACQ] completed")
-        # print(f"  session_id={session_id}")
-        # print(f"  skill_id={skill_id}")
-        # print(f"  run_id={run_id}")
-        # print(f"  frames_buffered={stats.frames_buffered}")
-        # print(f"  shape_hw={stats.shape_hw}")
-        # print(f"  total_run_count={counter.total_run_count}")
-        # print(f"  active_skill_run_count={counter.active_skill_run_count}")
-        # print(f"  total_skill_count={counter.total_skill_count}")
-        #
-        # if args.acquisition_debug:
-        #     # checking with additional script
-        #     return 0
-        #
-        # # ================================
-        # # 7. raw metadata documentation
-        # # ================================
-        #
-        # write_raw_run_metadata(
-        #     output_path=(
-        #         run_layout.metadata.run_json
-        #     ),
-        #
-        #     data_root=data_root,
-        #     repo_root=repo_root,
-        #
-        #     # Dataset hierarchy
-        #     dataset_id="foosball_skill_dataset",
-        #     dataset_index=1,
-        #
-        #     session_id=session_id,
-        #     skill_id=skill_id,
-        #     run_id=run_id,
-        #
-        #     # Run number within the active skill
-        #     run_index=(
-        #         counter.active_skill_run_count
-        #     ),
-        #
-        #     # Actual recording timestamps
-        #     started_at=recording_started_at,
-        #     ended_at=recording_ended_at,
-        #
-        #     # Runtime configuration
-        #     acquisition_config=acq_cfg,
-        #
-        #     requested_camera_config=(
-        #         requested_camera_config
-        #     ),
-        #
-        #     applied_camera_config=(
-        #         applied_camera_config
-        #     ),
-        #
-        #     # Actual RAW files
-        #     raw_chunks_dir=(
-        #         run_layout.raw.raw_chunks_dir
-        #     ),
-        #
-        #     frames_csv=(
-        #         run_layout.raw.frames_csv
-        #     ),
-        # )
-        #
-        #
-        # return 0
-
-
-
-            #
-            # ensure_session_skeleton(data_root, session_id)  ### AUSKOMMENTIEREN, wird in select_skill_context genausoi nochmal aufgerufen
-            #
-            # # Select/possibly create active skill
-            # skill_id, created_new_skill = select_skill_context(
-            #     data_root=data_root,
-            #     session_id=session_id,
-            #     new_skill=bool(args.new_skill),
-            #     explicit_skill_id=args.skill_id,
-            # )
-            #
-            # # Counters: bump on new skill creation
-            # if created_new_skill:
-            #     bump_counter_on_new_skill(data_root, session_id)
-            #
-            # # GLOBAL Templates deployment, KOPIERT sich die templates aus der repo-root und legt sie unter /data/metadata/ ab!
-            # repo_root = find_repo_root(Path.cwd())
-            # deploy_global_metadata_templates(repo_root=repo_root, data_root=data_root)
-            #
-            # ### TODO: AUSKOMMENTIEREN...ich erstelle keine session-metadata mehr!
-            # deploy_session_metadata_template(
-            #     repo_root=repo_root,
-            #     session_meta_yaml=(data_root / "metadata" / session_id / "session_metadata.yaml"),
-            # )
-            #
-            # run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            # layout = build_run_layout(
-            #     data_root=data_root,
-            #     session_id=session_id,
-            #     skill_id=skill_id,
-            #     run_id=run_id,
-            #     create=False,
-            # )   # layout = Klasse RunLayout
-            # run_dir = layout.raw.run_dir
-            #
-            # if run_dir.exists() and any(run_dir.iterdir()):
-            #     raise FileExistsError(f"Run directory already exists and is not empty: {run_dir}")
-            #
-            # # Create directories (raw/derived/metadata)
-            # layout.ensure_dirs()  # TODO: sicher, dass es "create" ist??
-            #
-            # # Always deploy templates (copy-if-missing)
-            # deploy_skill_metadata_template(repo_root=repo_root, skill_meta_yaml=layout.metadata.skill_yaml)
-            # deploy_run_metadata_template(repo_root=repo_root, run_meta_yaml=layout.metadata.run_yaml)
-            #
-            # # Bump run counter once per run (now indices are current for this run)
-            # bump_counter_on_new_run(data_root, session_id)
-            # counter = load_run_counter(data_root, session_id)
-
-
-            #
-            # #####----- Acquise mit Kamera -----#####
-            # # Acquisition config...Parameter aus args werden u.a. festgelegt.  # camera_config.py
-            # acq_cfg = AcquisitionConfig(
-            #     fps=float(args.fps),
-            #     duration_s=float(args.duration_s),
-            #     stop_on_enter=True,
-            #     run_id=run_id,
-            # )
-            # # kamera-parameter werden festgelegt (basler_config.py)  TODO: Hier dann Mono8 umändern!!
-            # basler_cfg = BaslerConfig(
-            #     serial_number=args.basler_serial,
-            #     fps=float(args.fps),
-            #     exposure_time_micros=3500.0,
-            #     pixel_format="BayerRG8",  # "Mono8",
-            #     width=1432,
-            #     height=900,
-            #     offset_x=24,
-            #     offset_y=96,
-            #     retrieve_timeout_ms=5000,
-            # )
-            #
-            # # Kamera wird aufgesetzt und gestartet
-            # dev = BaslerDevice(basler_cfg)
-            # dev.open()
-            # print(f"[ACQ] device opened={dev.is_open()}")
-            #
-            # # Frame-Grabbing passiert hier!!
-            # try:
-            #     grabber = FrameGrabber(dev, acq_cfg)
-            #     stats = grabber.run(
-            #         run_dir=run_dir,
-            #         device_cfg_dump=dev.to_dict(),
-            #         chunk_size=int(args.chunk_size),
-            #     )
-            # finally:
-            #     dev.close()
-
-
-            #     # ---- Always print IDs/counters/frame stats (independent of CV)
-            #     print("[IDs]")
-            #     print(f"  session_id={session_id}")
-            #     print(f"  skill_id={skill_id}")
-            #     print(f"  run_id={run_id}")
-            #
-            #     print("[COUNTER]")
-            #     print(f"  Runs INSGESAMT       = {counter.session_run_count}")
-            #     print(f"  Runs in diesem Skill = {counter.skill_run_count}")
-            #     print(f"  Skill index          = {counter.skill_count_total}")
-            #
-            #     print("[Frame-stats]")
-            #     print(f"  frames_buffered={stats.frames_buffered}")
-            #     print(f"  max_frames={stats.max_frames}")
-            #     print(f"  shape_hw={stats.shape_hw}")
-        #
-
-
-    #     # ---- Always write/complete run-metadata header (even if skip_cv)
-    #     meta_dict = update_run_metadata_header(  # TODO: so anpassen, dass das irgendwie kompatibel ist mit meinem skill_logging_file.json!! dort soll es rein!!
-    #         run_meta_path=layout.metadata.run_yaml,
-    #         session_id=session_id,
-    #         skill_id=skill_id,
-    #         skill_index=counter.skill_count_total,
-    #         run_id=run_id,
-    #         run_index_session=counter.session_run_count,
-    #         run_index_within_skill=counter.skill_run_count,
-    #     )
-    #     # ---- Write/complete skill-metadata header only once when a new skill was created
-    #     if created_new_skill:  # TODO: abgleichen mit dem, was ich in skill_logging_file.json zur verfügung stelle
-    #         update_skill_metadata_once(
-    #             skill_meta_path=layout.metadata.skill_yaml,
-    #             session_id=session_id,
-    #             skill_id=skill_id,
-    #             skill_index=counter.skill_count_total,
-    #             skill_duration=args.duration_s,
-    #         )
-    #
-    #
-    #
-    #
-    #
-    #     # -----------------------
-    #     #   OFFLINE CV + PLOTTING
-    #     # -----------------------
-    #     if not args.skip_cv:
-    #         qc_cfg = LiveQcConfig(
-    #             artifacts_root=Path("artifacts"),
-    #             registry_relpath=Path("registry/active_calibration_pointer.json"),
-    #             sample_n_frames=1,
-    #             sample_strategy="uniform",
-    #             write_json=False,
-    #             write_csv=not args.no_plot,
-    #             out_basename="qc_results_for_plotting",
-    #         )
-    #         # TODO: auskommentiertes WEG!!! (wird nämlihc nur in live-cv gemacht und später nicht mehr....also unnötig)
-    #         # cv_started_at = datetime.now(ZoneInfo("Europe/Berlin"))
-    #         t0 = time.perf_counter()
-    #
-    #         qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
-    #
-    #         # cv_finished_at = datetime.now(ZoneInfo("Europe/Berlin"))
-    #         cv_total_runtime_s = time.perf_counter() - t0
-    #
-    #         # n_frames = int(getattr(stats, "frames_buffered", 0))
-    #         #
-    #         # # Update posthoc_cv block in the SAME run metadata yaml
-    #         #
-    #         # meta_dict = _yaml_load(layout.metadata.run_yaml)  # reload to preserve any manual edits since header write # TODO: kp wo es liegt, aber nicht in raw_metadata.yaml
-    #         # write_posthoc_cv_block(
-    #         #     run_meta_path=layout.metadata.run_yaml,
-    #         #     meta_dict=meta_dict,
-    #         #     cv_total_runtime_s=cv_total_runtime_s,
-    #         #     n_frames_processed=n_frames,
-    #         #     started_at_iso=cv_started_at.isoformat(),
-    #         #     finished_at_iso=cv_finished_at.isoformat(),
-    #         # )
-    #
-    #         print("[CV]")
-    #         print(f"  total_duration_s={cv_total_runtime_s:.3f}")
-    #
-    #     else:
-    #         print("[CV] skipped (--skip-cv)")
-    #
-    #     if not args.no_plot:
-    #         written = plot_qc_results_like_legacy(
-    #             run_dir=Path(run_dir),
-    #             config=LegacyPlotConfig(
-    #                 csv_basename="qc_results_for_plotting",
-    #                 show=show,
-    #                 show_in_pycharm_sciview=show,
-    #                 save_png=True,
-    #                 save_pdf_multipage=True,
-    #             ),
-    #             rod_names={0: "W1", 1: "B3", 2: "B5", 3: "B2", 4: "B1"},
-    #         )
-    #         if args.open_pdf:
-    #             for p in written:
-    #                 if p.suffix.lower() == ".pdf":
-    #                     open_file(p)
-    #
-    #     return 0
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    #
-    # # -----------------------
-    # #   PROCESS EXISTING
-    # # -----------------------
-    # if args.process_existing:
-    #     run_dir = resolve_run_dir_from_user_path(Path(args.process_existing))
-    #     print(f"[PROCESS] resolved run_dir={run_dir}")
-    #
-    #     if args.skip_cv:
-    #         print("[CV] skipped (--skip-cv)")
-    #         print("[PLOT] skipped (because --skip-cv implies --no-plot)")
-    #         return 0
-    #
-    #     qc_cfg = LiveQcConfig(
-    #         artifacts_root=Path("artifacts"),
-    #         registry_relpath=Path("registry/active_calibration_pointer.json"),
-    #         sample_n_frames=1,
-    #         sample_strategy="uniform",
-    #         write_json=False,
-    #         write_csv=not args.no_plot,
-    #         out_basename="qc_results_for_plotting",
-    #     )
-    #
-    #     print("[CV] starting offline CV pass on ALL frames ...")
-    #     # qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg)
-    #     qc_output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else None
-    #     qc_res = run_posthoc_qc(run_dir=run_dir, config=qc_cfg, output_dir=qc_output_dir)
-    #
-    #     print("[CV] done.")
-    #
-    #
-    #     # TODO: ACHTUNG: output_dir fehlt hier noch!! habe ich "missachtet" Stand 26-04-05
-    #     if not args.no_plot:
-    #         written = plot_qc_results_like_legacy(
-    #             run_dir=Path(run_dir),
-    #             config=LegacyPlotConfig(
-    #                 csv_basename="qc_results_for_plotting",
-    #                 show=show,
-    #                 show_in_pycharm_sciview=show,
-    #                 save_png=True,
-    #                 save_pdf_multipage=True,
-    #             ),
-    #             rod_names={0: "W1", 1: "B3", 2: "B5", 3: "B2", 4: "B1"},
-    #         )
-    #         if args.open_pdf:
-    #             for p in written:
-    #                 if p.suffix.lower() == ".pdf":
-    #                     open_file(p)
-    #     else:
-    #         print("[PLOT] skipped (--no-plot)")
-    #
-    #     return 0
-    #
-    # # -----------------------
-    # #   COMMIT
-    # # -----------------------
-    # if args.commit_raw_chunks:
-    #     run_ref = args.commit_raw_chunks
-    #
-    #     p = Path(run_ref)
-    #     if p.exists():
-    #         local_run_dir = resolve_run_dir_from_user_path(p)
-    #     else:
-    #         data_root = Path(local_root)
-    #         session_id = str(args.session)
-    #         ensure_session_skeleton(data_root, session_id)
-    #
-    #         skill_id, _created = select_skill_context(
-    #             data_root=data_root,
-    #             session_id=session_id,
-    #             new_skill=False,
-    #             explicit_skill_id=args.skill_id,
-    #         )
-    #
-    #         local_run_dir = build_run_layout(
-    #             data_root=data_root,
-    #             session_id=session_id,
-    #             skill_id=skill_id,
-    #             run_id=str(run_ref),
-    #             create=False,
-    #         ).raw.run_dir
-    #
-    #     dst = commit_run_with_png_conversion(
-    #         local_run_dir=local_run_dir,
-    #         network_root=network_root,
-    #         png_compression=int(args.png_compression),
-    #     )
-    #     print(f"[COMMIT] src={local_run_dir} -> {dst}")
-    #     return 0
-    #
-    # print("[ERROR] invalid mode")
-    # return 2
-
-
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
-
-
-
-# =======================================
-# old code dump
-# =======================================

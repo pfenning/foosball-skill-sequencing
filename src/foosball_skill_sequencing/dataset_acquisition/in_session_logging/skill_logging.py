@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
-from src.foosball_skill_sequencing.v2_meta_templates.metadata_utils import (
+from src.foosball_skill_sequencing.meta_templates.metadata_utils import (
     atomic_write_json,
 )
 

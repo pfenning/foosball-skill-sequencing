@@ -25,7 +25,7 @@ wheels/
 
 /src/external/
 
-/src/foosball_skill_sequencing/v2_nachbereitung/
+/src/foosball_skill_sequencing/nachbereitung/
 /src/foosball_skill_sequencing/_tests/
 
 
@@ -40,5 +40,5 @@ metadata_DO_NOT_PUBLISH.py
 configs/posthoc_processing/_old_trimming.yaml
 /src/foosball_skill_sequencing/image_detection/utilities/_test_single_run_ball_detection.py
 
-
-
+/scripts/posthoc_processing/param_analysing/filter_analysis.py
+/scripts/posthoc_processing/param_analysing/dmp_param_analysis.py

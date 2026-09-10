@@ -11,7 +11,7 @@ from src.foosball_skill_sequencing.posthoc_processing.modeling.DMPs.fit_dmp_sing
     fit_single_dmp,
 )
 
-from src.foosball_skill_sequencing.v2_meta_templates.metadata_writers.processing_meta import (
+from src.foosball_skill_sequencing.meta_templates.metadata_writers.processing_meta import (
     build_csv_file_entry,
     build_file_entry,
     write_processing_metadata,

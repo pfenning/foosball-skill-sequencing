@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from scipy.signal import savgol_filter
 
-from src.foosball_skill_sequencing.v2_meta_templates.metadata_writers.processing_meta import (
+from src.foosball_skill_sequencing.meta_templates.metadata_writers.processing_meta import (
     build_csv_file_entry,
     write_processing_metadata,
 )
