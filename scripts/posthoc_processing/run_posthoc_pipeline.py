@@ -20,7 +20,7 @@ Invalid runs stored outside the regular demonstration hierarchy are intentionall
 # Process all valid runs of one session:
 #   python .\scripts\posthoc_processing\run_posthoc_pipeline.py D:\DATASET_Aufnahme_v2 --session session-02_2026-08-25
 #
-# Process all valid runs of one skill within one session:#
+# Process all valid runs of one skill within one session:
 #   python .\scripts\posthoc_processing\run_posthoc_pipeline.py D:\DATASET_Aufnahme_v2 --session session-02_2026-08-25 --skill skill_007
 #
 # Process one specific run:
@@ -29,7 +29,7 @@ Invalid runs stored outside the regular demonstration hierarchy are intentionall
 # Stop after trajectory generation:
 #   python .\scripts\posthoc_processing\run_posthoc_pipeline.py D:\DATASET_Aufnahme_v2 --session session-02_2026-08-25 --skill skill_007 --run se-02_run_17-38-46 --cut-after trajectory
 #
-# Stop after filtering:#
+# Stop after filtering:
 #   python .\scripts\posthoc_processing\run_posthoc_pipeline.py D:\DATASET_Aufnahme_v2 --session session-02_2026-08-25 --skill skill_007 --run se-02_run_17-38-46 --cut-after filtered
 #
 # Continue an already processed run starting at segmentation:
@@ -220,7 +220,7 @@ def build_arg_parser(
     parser.add_argument("--run",type=str,default=None,)
     parser.add_argument("--start-at",choices=PIPELINE_ORDER,default="trajectory",help=("First processing level to execute. Default: trajectory."),)
     parser.add_argument("--cut-after",choices=PIPELINE_ORDER,default=None,help=("Optional last processing level to execute."),)
-    parser.add_argument("--trimming-config",type=Path,default=(REPO_ROOT / "configs" / "_posthoc_processing" / "trimming.yaml"),)
+    parser.add_argument("--trimming-config",type=Path,default=(REPO_ROOT / "configs" / "posthoc_processing" / "trimming.yaml"),)
     parser.add_argument("--device",type=str,default="cuda:0",)
 
     # Filtering parameters.

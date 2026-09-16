@@ -293,7 +293,7 @@ def main() -> int:
     annotated_image = draw_points(calibrated_image,points_px,labels=POINT_NAMES,)
 
     # Generate or use the requested ball calibration identifier.
-    calib_id = args.calib_idor
+    calib_id = args.calib_id or create_calibration_id()
 
     output_dir = (root / "artifacts" / "calibrations" / calib_id)
 

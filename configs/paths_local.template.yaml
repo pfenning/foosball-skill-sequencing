@@ -1,0 +1,9 @@
+local_dataset_path:
+  local_root: ""  # Local path to the dataset root
+
+transfer:
+  source_root: ""  # Local path to the dataset root: should be identical to `local_root`. Used for the parallel data transfer during recording
+  hdd_root_1: ""  # path to first backup target
+  hdd_root_2: ""  # optional/second backup target depending on transfer mode
+
+  poll_interval_s: 2

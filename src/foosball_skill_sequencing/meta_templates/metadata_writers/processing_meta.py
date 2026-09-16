@@ -1,8 +1,11 @@
-"""Metadata writer shared by all posthoc processing levels."""
+"""Create metadata for posthoc processing levels."""
+
+from __future__ import annotations
 
 from datetime import datetime
 import json
 from pathlib import Path
+import re
 from typing import Any, Iterable
 
 import pandas as pd
@@ -12,136 +15,672 @@ from ..metadata_utils import (
     build_integrity_block,
     derive_hierarchy_id,
     get_git_commit,
-    load_json_template,
     relative_posix,
 )
 
 
-TEMPLATE_DIR = (Path(__file__).resolve().parents[1] / "individual_templates")
+ROD_PATTERN = re.compile(
+    r"^bar_(1|2|3|5)_b_(.+)$"
+)
+
+ROD_PLACEHOLDER = "<rod>"
+ROD_VALUES = (1, 2, 3, 5)
 
 
-def _datatype(
-    dtype: Any,
+PROCESSING_SUFFIXES = {
+    "unfiltered": (
+        "Input value before filtering.",
+        None,
+    ),
+    "kf": (
+        "Kalman-filter estimate.",
+        None,
+    ),
+    "filtered": (
+        "Smoothed output after the filtering pipeline.",
+        None,
+    ),
+    "vel": (
+        "First temporal derivative of the filtered signal.",
+        "velocity",
+    ),
+    "acc": (
+        "Second temporal derivative of the filtered signal.",
+        "acceleration",
+    ),
+}
+
+
+BASE_FIELD_SEMANTICS = {
+    "frame_idx": {
+        "datatype": "integer",
+        "unit": "frame",
+        "description": (
+            "Zero-based frame index within the run."
+        ),
+    },
+    "chunk_id": {
+        "datatype": "integer",
+        "unit": "chunk",
+        "description": (
+            "Zero-based identifier of the RAW chunk containing the frame."
+        ),
+    },
+    "index_in_chunk": {
+        "datatype": "integer",
+        "unit": "frame",
+        "description": (
+            "Zero-based frame index within the referenced RAW chunk."
+        ),
+    },
+
+    # Camera timing
+    "ts_cam_ns": {
+        "datatype": "integer",
+        "unit": "ns",
+        "description": (
+            "Camera hardware timestamp of the acquired frame."
+        ),
+    },
+    "delta_cam_ns": {
+        "datatype": "number",
+        "unit": "ns",
+        "description": (
+            "Time difference between consecutive camera hardware timestamps."
+        ),
+    },
+    "ts_host_receive_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host perf_counter timestamp immediately after frame retrieval."
+        ),
+    },
+    "delta_host_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Time difference between consecutive host-side frame reception timestamps."
+        ),
+    },
+    "ts_host_grab_start_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host perf_counter timestamp immediately before blocking frame retrieval."
+        ),
+    },
+    "ts_host_grab_end_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host perf_counter timestamp immediately after blocking frame retrieval."
+        ),
+    },
+    "grab_block_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host-side duration of the blocking frame-retrieval operation."
+        ),
+    },
+    "ts_host_process_start_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host perf_counter timestamp immediately before frame processing."
+        ),
+    },
+    "ts_host_process_end_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host perf_counter timestamp immediately after frame processing."
+        ),
+    },
+    "process_block_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host-side duration of frame processing."
+        ),
+    },
+    "host_proc_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Host-side processing duration associated with the acquired frame."
+        ),
+    },
+
+    # Ball detection
+    "ball_x_px": {
+        "datatype": "float",
+        "unit": "px",
+        "description": (
+            "Horizontal center coordinate of the selected ball detection."
+        ),
+    },
+    "ball_y_px": {
+        "datatype": "float",
+        "unit": "px",
+        "description": (
+            "Vertical center coordinate of the selected ball detection."
+        ),
+    },
+    "ball_width_px": {
+        "datatype": "float",
+        "unit": "px",
+        "description": (
+            "Width of the bounding box of the selected ball detection."
+        ),
+    },
+    "ball_height_px": {
+        "datatype": "float",
+        "unit": "px",
+        "description": (
+            "Height of the bounding box of the selected ball detection."
+        ),
+    },
+    "ball_confidence": {
+        "datatype": "float",
+        "unit": "1",
+        "description": (
+            "Confidence score of the selected ball detection."
+        ),
+    },
+    "ball_x_mm": {
+        "datatype": "float",
+        "unit": "mm",
+        "description": (
+            "Horizontal ball-center position in the physical table/world coordinate system."
+        ),
+    },
+    "ball_y_mm": {
+        "datatype": "float",
+        "unit": "mm",
+        "description": (
+            "Vertical ball-center position in the physical table/world coordinate system."
+        ),
+    },
+
+    # Rod detection and calibration
+    "bar_<rod>_b_y_trans_px": {
+        "datatype": "float",
+        "unit": "px",
+        "description": (
+            "Detected translational rod position in image coordinates."
+        ),
+    },
+    "bar_<rod>_b_y_trans_mm": {
+        "datatype": "float",
+        "unit": "mm",
+        "description": (
+            "Calibrated translational rod position in physical coordinates."
+        ),
+    },
+    "bar_<rod>_b_angle_combined_deg": {
+        "datatype": "float",
+        "unit": "deg",
+        "description": (
+            "Calibrated wrapped rod rotation angle."
+        ),
+    },
+    "bar_<rod>_b_angle_combined_unwrapped_deg": {
+        "datatype": "float",
+        "unit": "deg",
+        "description": (
+            "Calibrated and temporally unwrapped rod rotation angle."
+        ),
+    },
+}
+
+REPRESENTATION_FIELD_SEMANTICS = {
+    "t_s": {
+        "datatype": "float",
+        "unit": "s",
+        "description": (
+            "Relative time coordinate of the DMP input and rollout trajectory."
+        ),
+    },
+
+    "input_translation_m": {
+        "datatype": "float",
+        "unit": "m",
+        "description": (
+            "Translational rod position of the demonstrated trajectory used "
+            "as input for DMP fitting."
+        ),
+    },
+
+    "input_translation_velocity_m_s": {
+        "datatype": "float",
+        "unit": "m/s",
+        "description": (
+            "Translational rod velocity of the demonstrated trajectory used "
+            "as input for DMP fitting."
+        ),
+    },
+
+    "input_translation_acceleration_m_s2": {
+        "datatype": "float",
+        "unit": "m/s^2",
+        "description": (
+            "Translational rod acceleration of the demonstrated trajectory "
+            "used as input for DMP fitting."
+        ),
+    },
+
+    "input_rotation_rad": {
+        "datatype": "float",
+        "unit": "rad",
+        "description": (
+            "Rod rotation angle of the demonstrated trajectory used as input "
+            "for DMP fitting."
+        ),
+    },
+
+    "input_rotation_velocity_rad_s": {
+        "datatype": "float",
+        "unit": "rad/s",
+        "description": (
+            "Rod angular velocity of the demonstrated trajectory used as "
+            "input for DMP fitting."
+        ),
+    },
+
+    "input_rotation_acceleration_rad_s2": {
+        "datatype": "float",
+        "unit": "rad/s^2",
+        "description": (
+            "Rod angular acceleration of the demonstrated trajectory used "
+            "as input for DMP fitting."
+        ),
+    },
+
+    "rollout_translation_m": {
+        "datatype": "float",
+        "unit": "m",
+        "description": (
+            "Translational rod position reconstructed by the fitted DMP."
+        ),
+    },
+
+    "rollout_translation_velocity_m_s": {
+        "datatype": "float",
+        "unit": "m/s",
+        "description": (
+            "Translational rod velocity reconstructed by the fitted DMP."
+        ),
+    },
+
+    "rollout_rotation_rad": {
+        "datatype": "float",
+        "unit": "rad",
+        "description": (
+            "Rod rotation angle reconstructed by the fitted DMP."
+        ),
+    },
+
+    "rollout_rotation_velocity_rad_s": {
+        "datatype": "float",
+        "unit": "rad/s",
+        "description": (
+            "Rod angular velocity reconstructed by the fitted DMP."
+        ),
+    },
+
+    "abs_error_translation_m": {
+        "datatype": "float",
+        "unit": "m",
+        "description": (
+            "Absolute pointwise deviation between demonstrated and "
+            "DMP-reconstructed translational rod position."
+        ),
+    },
+
+    "abs_error_rotation_rad": {
+        "datatype": "float",
+        "unit": "rad",
+        "description": (
+            "Absolute pointwise deviation between demonstrated and "
+            "DMP-reconstructed rod rotation angle."
+        ),
+    },
+}
+
+
+def generalize_field_name(
+    name: str,
 ) -> str:
     """
-    Map a pandas dtype to the metadata datatype vocabulary.
-
-    :param dtype: Pandas or NumPy data type.
-
-    :return str: Metadata datatype identifier.
+    Replace a concrete black-side rod index by the
+    semantic <rod> placeholder.
     """
-    if pd.api.types.is_integer_dtype(dtype):
+
+    match = ROD_PATTERN.match(
+        str(name)
+    )
+
+    if match is None:
+        return str(name)
+
+    suffix = match.group(
+        2
+    )
+
+    return (
+        f"bar_{ROD_PLACEHOLDER}_b_{suffix}"
+    )
+
+
+def _split_processing_suffix(
+    name: str,
+) -> tuple[str, str | None]:
+    """Separate a known processing suffix from a field name."""
+
+    for suffix in PROCESSING_SUFFIXES:
+
+        marker = (
+            f"_{suffix}"
+        )
+
+        if name.endswith(
+            marker
+        ):
+            return (
+                name[
+                    :-len(marker)
+                ],
+                suffix,
+            )
+
+    return (
+        name,
+        None,
+    )
+
+
+def _datatype_from_series(
+    series: pd.Series,
+) -> str:
+    """Convert a pandas dtype into a compact metadata datatype."""
+
+    if pd.api.types.is_bool_dtype(
+        series
+    ):
+        return "boolean"
+
+    if pd.api.types.is_integer_dtype(
+        series
+    ):
         return "integer"
 
-    if pd.api.types.is_float_dtype(dtype):
+    if pd.api.types.is_numeric_dtype(
+        series
+    ):
         return "float"
-
-    if pd.api.types.is_bool_dtype(dtype):
-        return "boolean"
 
     return "string"
 
 
-def _unit(
-    column: str,
+def _derivative_unit(
+    base_unit: str | None,
+    derivative: str | None,
 ) -> str | None:
-    """
-    Infer the physical unit of a trajectory column from its name.
+    """Derive the physical unit for velocity or acceleration."""
 
-    :param column: Column name.
+    if base_unit is None:
+        return None
 
-    :return str | None: Unit identifier, or ``None`` if no unit can be inferred.
-    """
-    if column in {"frame_idx","index_in_chunk"}:
-        return "frame"
+    if derivative == "velocity":
+        return f"{base_unit}/s"
 
-    if column == "chunk_id":
-        return "chunk"
+    if derivative == "acceleration":
+        return f"{base_unit}/s^2"
 
-    if column.endswith("_ns"):
-        return "ns"
-
-    if column.endswith("_mm_acc"):
-        return "mm/s^2"
-
-    if column.endswith("_mm_vel"):
-        return "mm/s"
-
-    if "_mm" in column:
-        return "mm"
-
-    if column.endswith("_deg_acc"):
-        return "deg/s^2"
-
-    if column.endswith("_deg_vel"):
-        return "deg/s"
-
-    if "_deg" in column:
-        return "deg"
-
-    if "_px" in column:
-        return "px"
-
-    if column.endswith("_s"):
-        return "s"
-
-    if "confidence" in column or "phase" in column:
-        return "1"
-
-    return None
+    return base_unit
 
 
-def _description(
-    column: str,
+def _rod_scope_description(
+    name: str,
 ) -> str:
-    """
-    Generate a semantic description for one processing-level CSV column.
+    """Describe the allowed values of the rod placeholder."""
 
-    :param column: Column name.
+    if (
+        f"bar_{ROD_PLACEHOLDER}_b_"
+        not in name
+    ):
+        return ""
 
-    :return str: Human-readable column description.
+    values = ", ".join(
+        str(value)
+        for value
+        in ROD_VALUES
+    )
+
+    return (
+        f" <rod> can be one of {{{values}}}."
+    )
+
+
+def build_semantic_field(
+    *,
+    column_name: str,
+    series: pd.Series,
+) -> dict[str, Any]:
     """
-    fixed = {
-        "frame_idx": "Zero-based frame index within the run.",
-        "chunk_id":"Zero-based identifier of the RAW chunk containing the frame.",
-        "index_in_chunk":"Zero-based frame index within the referenced RAW chunk.",
-        "ts_cam_ns":"Camera hardware timestamp.",
-        "delta_cam_ns":"Difference to the preceding camera timestamp.",
-        "ball_x_mm":"Detected ball x-position in the world coordinate system.",
-        "ball_y_mm":"Detected ball y-position in the world coordinate system.",
-        "ball_x_px":"Detected ball center x-coordinate in the calibrated image.",
-        "ball_y_px":"Detected ball center y-coordinate in the calibrated image.",
-        "ball_confidence":"Confidence of the selected ball detection.",
+    Build one compact semantic field description.
+
+    Concrete rod identifiers are generalized while the
+    actual CSV schema remains unchanged elsewhere.
+    """
+
+    generalized_name = (
+        generalize_field_name(
+            column_name
+        )
+    )
+
+    base_name, processing_suffix = (
+        _split_processing_suffix(
+            generalized_name
+        )
+    )
+
+    # semantics = (
+    #     BASE_FIELD_SEMANTICS.get(
+    #         base_name
+    #     )
+    # )
+    semantics = (
+        BASE_FIELD_SEMANTICS.get(
+            base_name
+        )
+    )
+
+    if semantics is None:
+        semantics = (
+            REPRESENTATION_FIELD_SEMANTICS.get(
+                base_name
+            )
+        )
+
+    # if semantics is None:
+    #
+    #     datatype = (
+    #         _datatype_from_series(
+    #             series
+    #         )
+    #     )
+    #
+    #     unit = None
+    #
+    #     description = (
+    #         f"Recorded dataset variable '{base_name}'."
+    #     )
+
+    if semantics is None:
+
+        raise KeyError(
+            "Missing semantic field definition for "
+            f"column '{column_name}' "
+            f"(generalized as '{generalized_name}')."
+        )
+
+    # else:
+    #
+    #     datatype = semantics[
+    #         "datatype"
+    #     ]
+    #
+    #     unit = semantics[
+    #         "unit"
+    #     ]
+    #
+    #     description = semantics[
+    #         "description"
+    #     ]
+    datatype = semantics[
+        "datatype"
+    ]
+
+    unit = semantics[
+        "unit"
+    ]
+
+    description = semantics[
+        "description"
+    ]
+
+    if processing_suffix is not None:
+
+        suffix_description, derivative = (
+            PROCESSING_SUFFIXES[
+                processing_suffix
+            ]
+        )
+
+        unit = _derivative_unit(
+            unit,
+            derivative,
+        )
+
+        description = (
+            f"{description} "
+            f"{suffix_description}"
+        )
+
+    description += (
+        _rod_scope_description(
+            generalized_name
+        )
+    )
+
+    field = {
+        "name":
+            generalized_name,
+
+        "datatype":
+            datatype,
+
+        "unit":
+            unit,
+
+        "description":
+            description.strip(),
     }
 
-    if column in fixed:
-        return fixed[column]
+    return field
 
-    if "_y_trans_" in column:
-        return "Rod translation for the rod encoded in the column name."
 
-    if "angle_combined_unwrapped" in column:
-        return "Continuous calibrated rod angle after angular unwrapping."
+def build_semantic_fields(
+    dataframe: pd.DataFrame,
+) -> list[dict[str, Any]]:
+    """
+    Build deduplicated semantic field definitions for a CSV.
 
-    if "angle_combined" in column:
-        return "Calibrated wrapped rod angle."
+    Multiple concrete rod columns therefore produce only one
+    field definition for the corresponding <rod> pattern.
+    """
 
-    if column.endswith("_unfiltered"):
-        return "Unfiltered value retained from the preceding trajectory level."
+    fields_by_name: dict[
+        str,
+        dict[str, Any],
+    ] = {}
 
-    if column.endswith("_kf"):
-        return "Position estimate after Kalman filtering."
+    for column in dataframe.columns:
 
-    if column.endswith("_filtered"):
-        return "Smoothed position after Kalman and Savitzky-Golay filtering."
+        field = build_semantic_field(
+            column_name=str(
+                column
+            ),
+            series=dataframe[
+                column
+            ],
+        )
 
-    if column.endswith("_vel"):
-        return "First time derivative computed by backward differences."
+        name = field[
+            "name"
+        ]
 
-    if column.endswith("_acc"):
-        return "Second time derivative computed by backward differences."
+        if name not in fields_by_name:
+            fields_by_name[
+                name
+            ] = field
 
-    return "Column propagated or generated during posthoc processing."
+    return list(
+        fields_by_name.values()
+    )
+
+
+def build_file_entry(
+    *,
+    path: Path,
+    data_root: Path,
+    name: str,
+    role: str,
+    description: str,
+    file_format: str,
+) -> dict[str, Any]:
+    """
+    Build metadata for one non-tabular processing artifact.
+
+    This helper is used for representation artifacts such as
+    DMP parameter files and diagnostic plots.
+    """
+
+    path = Path(
+        path
+    )
+
+    return {
+        "name":
+            str(
+                name
+            ),
+
+        "path":
+            relative_posix(
+                path,
+                data_root,
+            ),
+
+        "file_format":
+            str(
+                file_format
+            ),
+
+        "role":
+            str(
+                role
+            ),
+
+        "description":
+            str(
+                description
+            ),
+    }
 
 
 def build_csv_file_entry(
@@ -154,94 +693,199 @@ def build_csv_file_entry(
     description: str,
 ) -> dict[str, Any]:
     """
-    Build a metadata file entry for one CSV processing artifact.
+    Build metadata for one CSV data object.
 
-    Field metadata are derived automatically from the dataframe column names and data types.
-
-    :param csv_path: Path to the CSV file.
-    :param dataframe: Dataframe represented by the CSV file.
-    :param data_root: Dataset root used for relative path generation.
-    :param name: Metadata name of the file.
-    :param role: Semantic role of the file within the processing level.
-    :param description: Human-readable file description.
-
-    :return dict[str, Any]: Complete metadata entry for the CSV file.
+    Exact physical columns are stored separately from the
+    generalized semantic field definitions.
     """
-    fields = [{
-        "name":str(column),
-        "datatype":_datatype(dataframe[column].dtype),
-        "unit":_unit(str(column)),
-        "description":_description(str(column)),
-    } for column in dataframe.columns]
+
+    csv_path = Path(
+        csv_path
+    )
 
     return {
-        "name":name,
-        "path":relative_posix(csv_path,data_root,),
-        "file_format":"csv",
-        "role":role,
-        "description":description,
+        "name":
+            str(
+                name
+            ),
+
+        "path":
+            relative_posix(
+                csv_path,
+                data_root,
+            ),
+
+        "file_format":
+            "csv",
+
+        "role":
+            str(
+                role
+            ),
+
+        "description":
+            str(
+                description
+            ),
+
         "csv_dialect": {
-            "delimiter": ",",
-            "encoding": "utf-8",
-            "header": True,
-            "decimal_separator": ".",
+            "delimiter":
+                ",",
+
+            "encoding":
+                "utf-8",
+
+            "header":
+                True,
+
+            "decimal_separator":
+                ".",
         },
+
         "shape": {
-            "rows":int(len(dataframe)),
-            "columns":int(len(dataframe.columns)),
+            "rows":
+                int(
+                    len(
+                        dataframe
+                    )
+                ),
+
+            "columns":
+                int(
+                    len(
+                        dataframe.columns
+                    )
+                ),
         },
-        "fields":fields,
+
+        # Exact physical CSV schema.
+        "columns": [
+            str(
+                column
+            )
+            for column
+            in dataframe.columns
+        ],
+
+        # Compact semantic schema used by dictionary.yaml.
+        "fields":
+            build_semantic_fields(
+                dataframe
+            ),
     }
 
 
-def build_file_entry(
-    *,
-    path: Path,
-    data_root: Path,
-    name: str,
-    role: str,
-    description: str,
-    file_format: str | None = None,
-) -> dict[str, Any]:
-    """
-    Build a metadata file entry for a generic processing artifact.
-
-    :param path: Path to the generated file.
-    :param data_root: Dataset root used for relative path generation.
-    :param name: Metadata name of the file.
-    :param role: Semantic role of the file.
-    :param description: Human-readable file description.
-    :param file_format: Optional explicit file-format identifier. If omitted, the file suffix is used.
-
-    :return dict[str, Any]: Metadata entry for the file.
-    """
-    suffix = (Path(path).suffix.lower().lstrip("."))
-
-    return {
-        "name": name,
-        "path":relative_posix(path,data_root,),
-        "file_format":file_format or suffix,
-        "role":role,
-        "description":description,
-    }
-
-
-def _load_metadata(
+def _load_json(
     path: Path,
 ) -> dict[str, Any]:
-    """
-    Load and validate an existing processing metadata file.
+    """Load one JSON metadata document."""
 
-    :param path: Path to the metadata JSON file.
+    path = Path(
+        path
+    )
 
-    :return dict[str, Any]: Parsed metadata object.
-    """
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Metadata file not found: {path}"
+        )
 
-    if not isinstance(data,dict,):
-        raise ValueError(f"Invalid metadata object: {path}")
+    data = json.loads(
+        path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    if not isinstance(
+        data,
+        dict,
+    ):
+        raise ValueError(
+            f"Metadata must contain a JSON object: {path}"
+        )
 
     return data
+
+
+def _source_data_path(
+    source_metadata: dict[str, Any],
+) -> str | None:
+    """Return the primary data path referenced by source metadata."""
+
+    files = source_metadata.get(
+        "files",
+        [],
+    )
+
+    if not isinstance(
+        files,
+        list,
+    ):
+        return None
+
+    # Prefer tabular data when available.
+    for file_entry in files:
+
+        if (
+            isinstance(
+                file_entry,
+                dict,
+            )
+            and file_entry.get(
+                "file_format"
+            ) == "csv"
+            and file_entry.get(
+                "path"
+            )
+        ):
+            return str(
+                file_entry[
+                    "path"
+                ]
+            )
+
+    for file_entry in files:
+
+        if (
+            isinstance(
+                file_entry,
+                dict,
+            )
+            and file_entry.get(
+                "path"
+            )
+        ):
+            return str(
+                file_entry[
+                    "path"
+                ]
+            )
+
+    return None
+
+
+def _activity_type(
+    processing_level: str,
+) -> str:
+    """Map a processing level to its processing activity."""
+
+    mapping = {
+        "trajectory":
+            "state_reconstruction",
+
+        "filtered":
+            "signal_filtering",
+
+        "segmented":
+            "trajectory_segmentation",
+
+        "representation":
+            "movement_representation",
+    }
+
+    return mapping.get(
+        processing_level,
+        "posthoc_processing",
+    )
 
 
 def write_processing_metadata(
@@ -262,71 +906,171 @@ def write_processing_metadata(
     integrity_base_dir: Path,
     integrity_scope: str,
     quality: dict[str, Any],
-    notes: str | None = "",
 ) -> dict[str, Any]:
-    """
-    Create and persist metadata for one posthoc processing level.
+    """Write metadata for one posthoc processing level."""
 
-    The metadata hierarchy is derived from the preceding processing level. Processing provenance, generated files, quality information, derivation
-    links, and SHA-256 integrity information are added before the completed metadata document is written atomically.
-
-    :param processing_level: Target processing-level name.
-    :param output_path: Target path of the generated metadata file.
-    :param source_metadata_path: Metadata file of the preceding processing level.
-    :param data_root: Dataset root directory.
-    :param repo_root: Repository root directory.
-    :param session_id: Session identifier.
-    :param skill_id: Skill identifier.
-    :param run_id: Run identifier.
-    :param started_at: Processing start timestamp.
-    :param ended_at: Processing end timestamp.
-    :param parameters: Processing-specific parameters.
-    :param files: Metadata entries describing generated files.
-    :param integrity_files: Files included in the SHA-256 integrity block.
-    :param integrity_base_dir: Base directory used for integrity-file relative paths.
-    :param integrity_scope: Identifier describing the integrity scope.
-    :param quality: Processing-level quality metadata.
-    :param notes: Optional additional metadata notes.
-
-    :return dict[str, Any]: Complete processing metadata.
-    """
-    template_path = (TEMPLATE_DIR / f"{processing_level}.meta.json")
-    metadata = load_json_template(template_path)
-    source = _load_metadata(source_metadata_path)
-
-    source_hierarchy = source.get("hierarchy",{},)
-
-    metadata["hierarchy_id"] = derive_hierarchy_id(source["hierarchy_id"],processing_level,)
-    metadata["hierarchy"] = {
-        "dataset":source_hierarchy.get("dataset","foosball_skill_dataset",),
-        "session":session_id,
-        "skill":skill_id,
-        "run":run_id,
-        "processing_level":processing_level,
-    }
-    metadata["processing"]["stage"] = processing_level
-    metadata["processing"]["started_at"] = started_at.isoformat()
-    metadata["processing"]["ended_at"] = ended_at.isoformat()
-    metadata["processing"]["software"] = [{
-        "repository":Path(repo_root).name,
-        "commit":get_git_commit(repo_root),
-        }
-    ]
-    metadata["processing"]["parameters"] = parameters
-    metadata["files"] = files
-    metadata["derived_from"] = [{
-        "processing_level":source_hierarchy.get("processing_level"),
-        "hierarchy_id":source.get("hierarchy_id"),
-        "metadata_path":relative_posix(source_metadata_path,data_root,),
-        }
-    ]
-    metadata["quality"] = quality
-    metadata["notes"] = notes
-    metadata["integrity"] = build_integrity_block(files=integrity_files,
-                                                  base_dir=integrity_base_dir,
-                                                  scope=integrity_scope,
+    source_metadata = _load_json(
+        source_metadata_path
     )
 
-    atomic_write_json(output_path,metadata,)
+    source_hierarchy_id = (
+        source_metadata.get(
+            "hierarchy_id"
+        )
+    )
+
+    if not source_hierarchy_id:
+        raise KeyError(
+            "Source metadata has no hierarchy_id: "
+            f"{source_metadata_path}"
+        )
+
+    source_hierarchy = (
+        source_metadata.get(
+            "hierarchy",
+            {}
+        )
+    )
+
+    dataset_id = (
+        source_hierarchy.get(
+            "dataset"
+        )
+    )
+
+    if not dataset_id:
+        raise KeyError(
+            "Source metadata has no hierarchy.dataset: "
+            f"{source_metadata_path}"
+        )
+
+    metadata = {
+        "schema_name":
+            source_metadata.get(
+                "schema_name",
+                "run_processing_level_metadata",
+            ),
+
+        "schema_version":
+            source_metadata.get(
+                "schema_version",
+                "1.0.0",
+            ),
+
+        "hierarchy_id":
+            derive_hierarchy_id(
+                str(
+                    source_hierarchy_id
+                ),
+                processing_level,
+            ),
+
+        "hierarchy": {
+            "dataset":
+                dataset_id,
+
+            "session":
+                session_id,
+
+            "skill":
+                skill_id,
+
+            "run":
+                run_id,
+
+            "processing_level":
+                processing_level,
+        },
+
+        "status":
+            "complete",
+
+        "files":
+            files,
+
+        "derived_from": [
+            {
+                "relation":
+                    "wasDerivedFrom",
+
+                "processing_level":
+                    source_hierarchy.get(
+                        "processing_level"
+                    ),
+
+                "metadata_path":
+                    relative_posix(
+                        source_metadata_path,
+                        data_root,
+                    ),
+
+                "data_path":
+                    _source_data_path(
+                        source_metadata
+                    ),
+
+                "description": (
+                    "Direct input data object used to generate "
+                    f"the {processing_level} processing level."
+                ),
+            }
+        ],
+
+        "processing": {
+            "activity_type":
+                _activity_type(
+                    processing_level
+                ),
+
+            "stage":
+                processing_level,
+
+            "started_at":
+                started_at.isoformat(),
+
+            "ended_at":
+                ended_at.isoformat(),
+
+            "software": [
+                {
+                    "repository":
+                        Path(
+                            repo_root
+                        ).name,
+
+                    "commit":
+                        get_git_commit(
+                            repo_root
+                        ),
+                }
+            ],
+
+            "parameters":
+                parameters,
+        },
+
+        "quality":
+            quality,
+
+        "integrity":
+            build_integrity_block(
+                files=
+                    integrity_files,
+
+                base_dir=
+                    integrity_base_dir,
+
+                scope=
+                    integrity_scope,
+            ),
+
+        "notes":
+            None,
+    }
+
+    atomic_write_json(
+        output_path,
+        metadata,
+    )
 
     return metadata

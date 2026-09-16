@@ -18,28 +18,127 @@ from src.foosball_skill_sequencing.meta_templates.metadata_writers.processing_me
 )
 
 
-BERLIN = ZoneInfo("Europe/Berlin")
+BERLIN = ZoneInfo(
+    "Europe/Berlin"
+)
+
+
+FILE_FORMAT_BY_SUFFIX = {
+    ".npz":
+        "npz",
+
+    ".png":
+        "png",
+
+    ".csv":
+        "csv",
+}
 
 
 def _selected_rod(
     segmented_metadata: Path,
 ) -> str:
     """
-    Read the single rod selected for the segmented skill trajectory.
+    Read the single rod selected for the segmented trajectory.
 
-    :param segmented_metadata: Path to the metadata file of the segmented trajectory.
+    The current DMP implementation supports exactly one relevant rod per
+    represented trajectory.
 
-    :return str: Canonical name of the selected rod.
+    Parameters
+    ----------
+    segmented_metadata:
+        Metadata file associated with the segmented trajectory.
+
+    Returns
+    -------
+    str
+        Canonical rod identifier.
+
+    Raises
+    ------
+    ValueError
+        If the metadata contain zero or multiple selected rods.
     """
 
-    metadata = json.loads(Path(segmented_metadata).read_text(encoding="utf-8"))
+    metadata = json.loads(
+        Path(
+            segmented_metadata
+        ).read_text(
+            encoding="utf-8"
+        )
+    )
 
-    rods = (metadata.get("processing",{}).get("parameters",{}).get("selected_rods",[]))
+    rods = (
+        metadata
+        .get(
+            "processing",
+            {},
+        )
+        .get(
+            "parameters",
+            {},
+        )
+        .get(
+            "selected_rods",
+            [],
+        )
+    )
 
-    if not isinstance(rods,list) or len(rods) != 1:
-        raise ValueError(f"The current DMP implementation expects exactly one relevant rod per skill. Segmented metadata contains: {rods!r}"        )
+    if (
+        not isinstance(
+            rods,
+            list,
+        )
+        or len(rods) != 1
+    ):
 
-    return str(rods[0])
+        raise ValueError(
+            "The current DMP implementation expects exactly one "
+            "relevant rod per skill. Segmented metadata contains: "
+            f"{rods!r}"
+        )
+
+    return str(
+        rods[0]
+    )
+
+
+def _file_format(
+    path: Path,
+) -> str:
+    """
+    Infer the metadata file-format identifier from a file suffix.
+
+    Parameters
+    ----------
+    path:
+        Generated representation artifact.
+
+    Returns
+    -------
+    str
+        Compact file-format identifier.
+    """
+
+    suffix = (
+        path
+        .suffix
+        .lower()
+    )
+
+    if suffix in FILE_FORMAT_BY_SUFFIX:
+
+        return FILE_FORMAT_BY_SUFFIX[
+            suffix
+        ]
+
+    if suffix:
+
+        return suffix.lstrip(
+            "."
+        )
+
+    return "unknown"
 
 
 def build_representation(
@@ -61,77 +160,191 @@ def build_representation(
     make_plot: bool = True,
 ) -> Path:
     """
-    Fit and store the DMP representation of one segmented skill trajectory.
+    Fit and store the DMP representation of one segmented trajectory.
 
-    The relevant rod is obtained from the segmented-trajectory metadata. The existing single-trajectory DMP fitting implementation is reused and all generated representation files are documented in processing metadata.
+    The relevant rod is obtained from the segmented-trajectory metadata.
+    The DMP fitting implementation produces the learned parameter archives,
+    a rollout CSV and an optional diagnostic plot.
 
-    :param repo_root: Repository root directory.
-    :param data_root: Dataset root directory.
-    :param session_id: Acquisition session identifier.
-    :param skill_id: Skill identifier.
-    :param run_id: Run identifier.
-    :param input_csv: Segmented trajectory CSV used for DMP fitting.
-    :param source_metadata: Metadata file associated with the segmented trajectory.
-    :param output_dir: Target directory for the generated DMP representation.
-    :param output_metadata: Target path of the representation-processing metadata.
-    :param num_rbfs: Number of radial basis functions used by the DMP.
-    :param kernel:Kernel type used by the DMP basis functions.
-    :param gain_scale: Scaling factor applied to the DMP gain parameters.
-    :param tau_scale: Temporal scaling factor of the DMP.
-    :param weight_scale: Scaling factor applied to the learned DMP weights.
-    :param make_plot: Whether to generate a diagnostic rollout plot.
+    Representation-specific configuration and quality information are stored
+    directly in the canonical representation processing metadata. No
+    additional DMP metadata YAML file is generated.
 
-    :return Path: Directory containing the generated DMP representation.
+    Parameters
+    ----------
+    repo_root:
+        Repository root directory.
+    data_root:
+        Dataset root directory.
+    session_id:
+        Acquisition session identifier.
+    skill_id:
+        Skill identifier.
+    run_id:
+        Run identifier.
+    input_csv:
+        Segmented trajectory CSV used for DMP fitting.
+    source_metadata:
+        Metadata associated with the segmented trajectory.
+    output_dir:
+        Target directory for generated representation artifacts.
+    output_metadata:
+        Target path of the canonical representation metadata.
+    num_rbfs:
+        Number of radial basis functions.
+    kernel:
+        DMP basis-function kernel.
+    gain_scale:
+        DMP gain scaling factor.
+    tau_scale:
+        Temporal scaling factor.
+    weight_scale:
+        DMP weight scaling factor.
+    make_plot:
+        Whether to generate a diagnostic rollout plot.
+
+    Returns
+    -------
+    Path
+        Directory containing the generated representation files.
     """
 
-    started_at = datetime.now(tz=BERLIN)
+    started_at = datetime.now(
+        tz=BERLIN
+    )
 
-    output_dir.mkdir(parents=True,exist_ok=True)
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
-    # Remove only files produced by the currently used single-parameter DMP fit. Alternative parameterizations may be stored separately in future.
+    # Remove artifacts created by previous representation runs.
+    # metadata.yaml is included only as a legacy cleanup target and
+    # is no longer generated by the current implementation.
     for filename in (
         "dmp_rollout.csv",
         "theta_translation_dmp.npz",
         "theta_rotation_dmp.npz",
-        "metadata.yaml",
         "dmp_rollout.png",
+        "metadata.yaml",
         output_metadata.name,
     ):
-        (output_dir / filename).unlink(missing_ok=True)
 
-    rod = _selected_rod(source_metadata)
+        (
+            output_dir
+            / filename
+        ).unlink(
+            missing_ok=True
+        )
 
-    dmp_result = fit_single_dmp(input_csv=input_csv,
-                                output_dir=output_dir,
-                                skill=skill_id,
-                                bar_prefix=rod,
-                                num_rbfs=int(num_rbfs),
-                                kernel=str(kernel),
-                                gain_scale=float(gain_scale),
-                                tau_scale=float(tau_scale),
-                                weight_scale=float(weight_scale),
-                                make_plot=bool(make_plot),
+    rod = _selected_rod(
+        source_metadata
     )
 
-    generated = [path for path in sorted(output_dir.iterdir()) if (path.is_file() and path.resolve() != output_metadata.resolve())]
+    dmp_result = fit_single_dmp(
+        input_csv=
+            input_csv,
+
+        output_dir=
+            output_dir,
+
+        skill=
+            skill_id,
+
+        bar_prefix=
+            rod,
+
+        num_rbfs=
+            int(
+                num_rbfs
+            ),
+
+        kernel=
+            str(
+                kernel
+            ),
+
+        gain_scale=
+            float(
+                gain_scale
+            ),
+
+        tau_scale=
+            float(
+                tau_scale
+            ),
+
+        weight_scale=
+            float(
+                weight_scale
+            ),
+
+        make_plot=
+            bool(
+                make_plot
+            ),
+    )
+
+    generated = [
+        path
+
+        for path
+        in sorted(
+            output_dir.iterdir()
+        )
+
+        if (
+            path.is_file()
+            and path.resolve()
+            != output_metadata.resolve()
+        )
+    ]
 
     if not generated:
-        raise RuntimeError(f"DMP fitting produced no files in: {output_dir}")
+
+        raise RuntimeError(
+            f"DMP fitting produced no files in: {output_dir}"
+        )
+
+    # ========================================================
+    # File metadata
+    # ========================================================
 
     file_entries = []
 
-    rollout_csv = (output_dir / "dmp_rollout.csv")
+    rollout_csv = (
+        output_dir
+        / "dmp_rollout.csv"
+    )
 
     if rollout_csv.is_file():
-        rollout_df = pd.read_csv(rollout_csv)
 
-        file_entries.append(build_csv_file_entry(csv_path=rollout_csv,
-                                                 dataframe=rollout_df,
-                                                 data_root=data_root,
-                                                 name="dmp_rollout",
-                                                 role="representation_rollout",
-                                                 description="DMP rollout and the time-aligned segmented input trajectory used for reconstruction assessment.",
-                                                 )
+        rollout_df = pd.read_csv(
+            rollout_csv
+        )
+
+        file_entries.append(
+            build_csv_file_entry(
+                csv_path=
+                    rollout_csv,
+
+                dataframe=
+                    rollout_df,
+
+                data_root=
+                    data_root,
+
+                name=
+                    "dmp_rollout",
+
+                role=
+                    "representation_rollout",
+
+                description=(
+                    "DMP rollout and the time-aligned segmented input "
+                    "trajectory used for reconstruction assessment."
+                ),
+            )
         )
 
     descriptions = {
@@ -139,14 +352,12 @@ def build_representation(
             "dmp_parameters_translation",
             "Fitted DMP parameters for rod translation.",
         ),
+
         "theta_rotation_dmp.npz": (
             "dmp_parameters_rotation",
             "Fitted DMP parameters for rod rotation.",
         ),
-        "metadata.yaml": (
-            "dmp_fit_details",
-            "Detailed metadata emitted by the existing DMP fitting core.",
-        ),
+
         "dmp_rollout.png": (
             "diagnostic_plot",
             "Diagnostic comparison of segmented input and DMP rollout.",
@@ -154,81 +365,559 @@ def build_representation(
     }
 
     for path in generated:
+
         if path == rollout_csv:
             continue
 
-        role,description = descriptions.get(path.name,("representation_output","Output generated during DMP fitting."))
-
-        file_entries.append(build_file_entry(path=path,
-                                             data_root=data_root,
-                                             name=path.stem,
-                                             role=role,
-                                             description=description,
-                                             )
+        role, description = (
+            descriptions.get(
+                path.name,
+                (
+                    "representation_output",
+                    "Output generated during DMP fitting.",
+                ),
+            )
         )
 
-    metrics = dmp_result.get("metrics",{})
+        file_entries.append(
+            build_file_entry(
+                path=
+                    path,
 
-    ended_at = datetime.now(tz=BERLIN)
+                data_root=
+                    data_root,
+
+                name=
+                    path.stem,
+
+                role=
+                    role,
+
+                description=
+                    description,
+
+                file_format=
+                    _file_format(
+                        path
+                    ),
+            )
+        )
+
+    # ========================================================
+    # Representation parameters
+    # ========================================================
+
+    dmp_params = dmp_result.get(
+        "dmp_params",
+        {},
+    )
+
+    rbfs = dmp_params.get(
+        "rbfs",
+        {},
+    )
+
+    gains = dmp_params.get(
+        "gains",
+        {},
+    )
+
+    tau = dmp_params.get(
+        "tau",
+        {},
+    )
+
+    timebase = dmp_result.get(
+        "timebase",
+        {},
+    )
+
+    unit_conversion = dmp_result.get(
+        "unit_conversion_before_fit",
+        {},
+    )
+
+    coordinate_transform = dmp_result.get(
+        "simulation_coordinate_transform",
+        {},
+    )
 
     parameters = {
-        "representation_type": "dynamic_movement_primitive",
-        "selected_rod":rod,
-        "dmp_parameters":dmp_result.get("dmp_params",{}),
-        "timebase":dmp_result.get("timebase",{}),
-        "unit_conversion_before_fit":dmp_result.get("unit_conversion_before_fit",{}),
-        "simulation_coordinate_transform":dmp_result.get("simulation_coordinate_transform",{}),
-        "rotation_offset":dmp_result.get("rotation_offset",{}),
-        "implementation_note": "The existing validated DMP fitting core is reused. The modeling module is intentionally outside the current posthoc refactor.",
+        "representation_type":
+            "dynamic_movement_primitive",
+
+        "selected_rod":
+            rod,
+
+        "dmp": {
+            "dt_s":
+                dmp_params.get(
+                    "dt"
+                ),
+
+            "num_rbfs":
+                rbfs.get(
+                    "numRBFs"
+                ),
+
+            "kernel":
+                rbfs.get(
+                    "kernel"
+                ),
+
+            "gain_scale":
+                gains.get(
+                    "scale"
+                ),
+
+            "tau_scale":
+                tau.get(
+                    "scale"
+                ),
+
+            "weight_scale":
+                dmp_params.get(
+                    "weight_scale"
+                ),
+        },
+
+        "timebase": {
+            "source_column":
+                timebase.get(
+                    "source_column"
+                ),
+
+            "fit_uses_measured_time_axis":
+                timebase.get(
+                    "fit_uses_real_time_axis"
+                ),
+
+            "rollout_uses_constant_dt":
+                timebase.get(
+                    "rollout_uses_equivalent_constant_dt"
+                ),
+        },
+
+        "unit_conversion": {
+            "translation":
+                unit_conversion.get(
+                    "translation"
+                ),
+
+            "rotation":
+                unit_conversion.get(
+                    "rotation"
+                ),
+        },
+
+        "simulation_coordinate_transform": {
+            "applied":
+                coordinate_transform.get(
+                    "applied"
+                ),
+
+            "translation_sign":
+                coordinate_transform.get(
+                    "translation_sign"
+                ),
+
+            "rotation_sign":
+                coordinate_transform.get(
+                    "rotation_sign"
+                ),
+        },
+
+        # Marker-based rotation-offset handling is intentionally disabled.
+        # The previous implementation remains documented in
+        # fit_dmp_single.py but is neither applied nor stored here.
     }
+
+    # ========================================================
+    # Quality metrics
+    # ========================================================
+
+    metrics = dmp_result.get(
+        "metrics",
+        {},
+    )
 
     quality_metrics = []
 
     if "score_mean_nrmse" in metrics:
+
         quality_metrics.append(
             {
-                "name":"score_mean_nrmse",
-                "value":float(metrics["score_mean_nrmse"]),
-                "unit":"1",
-                "description":"Mean normalized RMSE over translation and rotation rollout.",
+                "name":
+                    "score_mean_nrmse",
+
+                "value":
+                    float(
+                        metrics[
+                            "score_mean_nrmse"
+                        ]
+                    ),
+
+                "unit":
+                    "1",
+
+                "description":
+                    (
+                        "Mean normalized RMSE over translation "
+                        "and rotation rollout."
+                    ),
             }
         )
 
-    for name in ("translation","rotation",):
-        if isinstance(metrics.get(name),dict) and "nrmse" in metrics[name]:
+    for name in (
+        "translation",
+        "rotation",
+    ):
+
+        metric_group = metrics.get(
+            name
+        )
+
+        if (
+            isinstance(
+                metric_group,
+                dict,
+            )
+            and "nrmse" in metric_group
+        ):
+
             quality_metrics.append(
                 {
-                    "name":f"{name}_nrmse",
-                    "value":float(metrics[name]["nrmse"]),
-                    "unit":"1",
-                    "description":f"Normalized RMSE of the {name} DMP rollout.",
+                    "name":
+                        f"{name}_nrmse",
+
+                    "value":
+                        float(
+                            metric_group[
+                                "nrmse"
+                            ]
+                        ),
+
+                    "unit":
+                        "1",
+
+                    "description":
+                        (
+                            "Normalized RMSE of the "
+                            f"{name} DMP rollout."
+                        ),
                 }
             )
 
     quality = {
-        "status":"not_evaluated",
-        "score":None,
-        "metrics":quality_metrics,
-        "exclusion_reason":None,
-        "notes":None,
+        "status":
+            "not_evaluated",
+
+        "score":
+            None,
+
+        "metrics":
+            quality_metrics,
+
+        "exclusion_reason":
+            None,
+
+        "notes":
+            None,
     }
 
-    write_processing_metadata(processing_level="representation",
-                              output_path=output_metadata,
-                              source_metadata_path=source_metadata,
-                              data_root=data_root,
-                              repo_root=repo_root,
-                              session_id=session_id,
-                              skill_id=skill_id,
-                              run_id=run_id,
-                              started_at=started_at,
-                              ended_at=ended_at,
-                              parameters=parameters,
-                              files=file_entries,
-                              integrity_files=generated,
-                              integrity_base_dir=output_dir,
-                              integrity_scope="representation_processing_files",
-                              quality=quality,
+    ended_at = datetime.now(
+        tz=BERLIN
+    )
+
+    # ========================================================
+    # Canonical representation metadata
+    # ========================================================
+
+    write_processing_metadata(
+        processing_level=
+            "representation",
+
+        output_path=
+            output_metadata,
+
+        source_metadata_path=
+            source_metadata,
+
+        data_root=
+            data_root,
+
+        repo_root=
+            repo_root,
+
+        session_id=
+            session_id,
+
+        skill_id=
+            skill_id,
+
+        run_id=
+            run_id,
+
+        started_at=
+            started_at,
+
+        ended_at=
+            ended_at,
+
+        parameters=
+            parameters,
+
+        files=
+            file_entries,
+
+        integrity_files=
+            generated,
+
+        integrity_base_dir=
+            output_dir,
+
+        integrity_scope=
+            "representation_processing_files",
+
+        quality=
+            quality,
     )
 
     return output_dir
+
+
+# """Create the DMP representation of one segmented skill trajectory."""
+#
+# from datetime import datetime
+# import json
+# from pathlib import Path
+# from zoneinfo import ZoneInfo
+#
+# import pandas as pd
+#
+# from src.foosball_skill_sequencing.posthoc_processing.modeling.DMPs.fit_dmp_single import (
+#     fit_single_dmp,
+# )
+#
+# from src.foosball_skill_sequencing.meta_templates.metadata_writers.processing_meta import (
+#     build_csv_file_entry,
+#     build_file_entry,
+#     write_processing_metadata,
+# )
+#
+#
+# BERLIN = ZoneInfo("Europe/Berlin")
+#
+#
+# def _selected_rod(
+#     segmented_metadata: Path,
+# ) -> str:
+#     """
+#     Read the single rod selected for the segmented skill trajectory.
+#
+#     :param segmented_metadata: Path to the metadata file of the segmented trajectory.
+#
+#     :return str: Canonical name of the selected rod.
+#     """
+#
+#     metadata = json.loads(Path(segmented_metadata).read_text(encoding="utf-8"))
+#
+#     rods = (metadata.get("processing",{}).get("parameters",{}).get("selected_rods",[]))
+#
+#     if not isinstance(rods,list) or len(rods) != 1:
+#         raise ValueError(f"The current DMP implementation expects exactly one relevant rod per skill. Segmented metadata contains: {rods!r}"        )
+#
+#     return str(rods[0])
+#
+#
+# def build_representation(
+#     *,
+#     repo_root: Path,
+#     data_root: Path,
+#     session_id: str,
+#     skill_id: str,
+#     run_id: str,
+#     input_csv: Path,
+#     source_metadata: Path,
+#     output_dir: Path,
+#     output_metadata: Path,
+#     num_rbfs: int = 200,
+#     kernel: str = "gaussian",
+#     gain_scale: float = 10.0,
+#     tau_scale: float = 1.0,
+#     weight_scale: float = 1.0,
+#     make_plot: bool = True,
+# ) -> Path:
+#     """
+#     Fit and store the DMP representation of one segmented skill trajectory.
+#
+#     The relevant rod is obtained from the segmented-trajectory metadata. The existing single-trajectory DMP fitting implementation is reused and all generated representation files are documented in processing metadata.
+#
+#     :param repo_root: Repository root directory.
+#     :param data_root: Dataset root directory.
+#     :param session_id: Acquisition session identifier.
+#     :param skill_id: Skill identifier.
+#     :param run_id: Run identifier.
+#     :param input_csv: Segmented trajectory CSV used for DMP fitting.
+#     :param source_metadata: Metadata file associated with the segmented trajectory.
+#     :param output_dir: Target directory for the generated DMP representation.
+#     :param output_metadata: Target path of the representation-processing metadata.
+#     :param num_rbfs: Number of radial basis functions used by the DMP.
+#     :param kernel:Kernel type used by the DMP basis functions.
+#     :param gain_scale: Scaling factor applied to the DMP gain parameters.
+#     :param tau_scale: Temporal scaling factor of the DMP.
+#     :param weight_scale: Scaling factor applied to the learned DMP weights.
+#     :param make_plot: Whether to generate a diagnostic rollout plot.
+#
+#     :return Path: Directory containing the generated DMP representation.
+#     """
+#
+#     started_at = datetime.now(tz=BERLIN)
+#
+#     output_dir.mkdir(parents=True,exist_ok=True)
+#
+#     # Remove only files produced by the currently used single-parameter DMP fit. Alternative parameterizations may be stored separately in future.
+#     for filename in (
+#         "dmp_rollout.csv",
+#         "theta_translation_dmp.npz",
+#         "theta_rotation_dmp.npz",
+#         "metadata.yaml",
+#         "dmp_rollout.png",
+#         output_metadata.name,
+#     ):
+#         (output_dir / filename).unlink(missing_ok=True)
+#
+#     rod = _selected_rod(source_metadata)
+#
+#     dmp_result = fit_single_dmp(input_csv=input_csv,
+#                                 output_dir=output_dir,
+#                                 skill=skill_id,
+#                                 bar_prefix=rod,
+#                                 num_rbfs=int(num_rbfs),
+#                                 kernel=str(kernel),
+#                                 gain_scale=float(gain_scale),
+#                                 tau_scale=float(tau_scale),
+#                                 weight_scale=float(weight_scale),
+#                                 make_plot=bool(make_plot),
+#     )
+#
+#     generated = [path for path in sorted(output_dir.iterdir()) if (path.is_file() and path.resolve() != output_metadata.resolve())]
+#
+#     if not generated:
+#         raise RuntimeError(f"DMP fitting produced no files in: {output_dir}")
+#
+#     file_entries = []
+#
+#     rollout_csv = (output_dir / "dmp_rollout.csv")
+#
+#     if rollout_csv.is_file():
+#         rollout_df = pd.read_csv(rollout_csv)
+#
+#         file_entries.append(build_csv_file_entry(csv_path=rollout_csv,
+#                                                  dataframe=rollout_df,
+#                                                  data_root=data_root,
+#                                                  name="dmp_rollout",
+#                                                  role="representation_rollout",
+#                                                  description="DMP rollout and the time-aligned segmented input trajectory used for reconstruction assessment.",
+#                                                  )
+#         )
+#
+#     descriptions = {
+#         "theta_translation_dmp.npz": (
+#             "dmp_parameters_translation",
+#             "Fitted DMP parameters for rod translation.",
+#         ),
+#         "theta_rotation_dmp.npz": (
+#             "dmp_parameters_rotation",
+#             "Fitted DMP parameters for rod rotation.",
+#         ),
+#         "metadata.yaml": (
+#             "dmp_fit_details",
+#             "Detailed metadata emitted by the existing DMP fitting core.",
+#         ),
+#         "dmp_rollout.png": (
+#             "diagnostic_plot",
+#             "Diagnostic comparison of segmented input and DMP rollout.",
+#         ),
+#     }
+#
+#     for path in generated:
+#         if path == rollout_csv:
+#             continue
+#
+#         role,description = descriptions.get(path.name,("representation_output","Output generated during DMP fitting."))
+#
+#         file_entries.append(build_file_entry(path=path,
+#                                              data_root=data_root,
+#                                              name=path.stem,
+#                                              role=role,
+#                                              description=description,
+#                                              file_format="csv"
+#                                              )
+#         )
+#
+#     metrics = dmp_result.get("metrics",{})
+#
+#     ended_at = datetime.now(tz=BERLIN)
+#
+#     parameters = {
+#         "representation_type": "dynamic_movement_primitive",
+#         "selected_rod":rod,
+#         "dmp_parameters":dmp_result.get("dmp_params",{}),
+#         "timebase":dmp_result.get("timebase",{}),
+#         "unit_conversion_before_fit":dmp_result.get("unit_conversion_before_fit",{}),
+#         "simulation_coordinate_transform":dmp_result.get("simulation_coordinate_transform",{}),
+#         "rotation_offset":dmp_result.get("rotation_offset",{}),
+#         "implementation_note": "The existing validated DMP fitting core is reused. The modeling module is intentionally outside the current posthoc refactor.",
+#     }
+#
+#     quality_metrics = []
+#
+#     if "score_mean_nrmse" in metrics:
+#         quality_metrics.append(
+#             {
+#                 "name":"score_mean_nrmse",
+#                 "value":float(metrics["score_mean_nrmse"]),
+#                 "unit":"1",
+#                 "description":"Mean normalized RMSE over translation and rotation rollout.",
+#             }
+#         )
+#
+#     for name in ("translation","rotation",):
+#         if isinstance(metrics.get(name),dict) and "nrmse" in metrics[name]:
+#             quality_metrics.append(
+#                 {
+#                     "name":f"{name}_nrmse",
+#                     "value":float(metrics[name]["nrmse"]),
+#                     "unit":"1",
+#                     "description":f"Normalized RMSE of the {name} DMP rollout.",
+#                 }
+#             )
+#
+#     quality = {
+#         "status":"not_evaluated",
+#         "score":None,
+#         "metrics":quality_metrics,
+#         "exclusion_reason":None,
+#         "notes":None,
+#     }
+#
+#     write_processing_metadata(processing_level="representation",
+#                               output_path=output_metadata,
+#                               source_metadata_path=source_metadata,
+#                               data_root=data_root,
+#                               repo_root=repo_root,
+#                               session_id=session_id,
+#                               skill_id=skill_id,
+#                               run_id=run_id,
+#                               started_at=started_at,
+#                               ended_at=ended_at,
+#                               parameters=parameters,
+#                               files=file_entries,
+#                               integrity_files=generated,
+#                               integrity_base_dir=output_dir,
+#                               integrity_scope="representation_processing_files",
+#                               quality=quality,
+#     )
+#
+#     return output_dir

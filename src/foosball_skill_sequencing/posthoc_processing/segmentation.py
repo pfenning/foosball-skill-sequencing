@@ -59,7 +59,7 @@ def load_trimming_config(
 
     :param path:Path to the trimming YAML file.
 
-    :return dict[str, Any]: Parsed trimming configuration.
+    :return: dict[str, Any]: Parsed trimming configuration.
     """
 
     path = Path(path)

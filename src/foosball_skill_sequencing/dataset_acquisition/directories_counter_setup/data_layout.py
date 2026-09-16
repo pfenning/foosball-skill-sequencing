@@ -255,11 +255,18 @@ POSTHOC_LEVELS = (
 )
 
 POSTHOC_LEVEL_DIRS = {
-    "trajectory": "02_trajectory",
-    "filtered": "03_filtered",
-    "segmented": "04_segmented",
-    "representation": "05_representation",
+    "trajectory": "trajectory",
+    "filtered": "filtered",
+    "segmented": "segmented",
+    "representation": "representation",
 }
+
+# POSTHOC_LEVEL_DIRS = {
+#     "trajectory": "02_trajectory",
+#     "filtered": "03_filtered",
+#     "segmented": "04_segmented",
+#     "representation": "05_representation",
+# }
 
 
 @dataclass(frozen=True)

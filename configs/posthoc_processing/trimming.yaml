@@ -23,6 +23,14 @@
 #       start_frame: 120
 #       end_frame: 650
 
+session-02_2026-08-25:
+  skill_004:
+    se-01_run_16-04-55:
+      start_frame: 458
+      end_frame:
+    se-01_run_16-06-04:
+      start_frame: 265
+      end_frame:
 
 session-01_2026-08-24:
   skill_004:
@@ -222,4 +230,3 @@ session-01_2026-08-24:
       end_frame: 267
 
 
-session-02_2026-08-25: {}

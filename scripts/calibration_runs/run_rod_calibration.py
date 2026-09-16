@@ -408,7 +408,7 @@ def main() -> int:
     )
 
     # Generate or use the requested rod calibration identifier.
-    calib_id = args.calib_idor or create_calibration_id()
+    calib_id = args.calib_id or create_calibration_id()
 
     output_dir = (root / "artifacts" / "calibrations" / calib_id)
 
