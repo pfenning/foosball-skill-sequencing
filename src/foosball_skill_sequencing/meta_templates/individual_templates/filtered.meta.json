@@ -1,0 +1,55 @@
+{
+  "schema_name": "run_processing_level_metadata",
+  "schema_version": "1.0.0",
+
+  "hierarchy_id": "",
+
+  "hierarchy": {
+    "dataset": "",
+    "session": "",
+    "skill": "",
+    "run": "",
+    "processing_level": "filtered"
+  },
+
+  "processing": {
+    "activity_type": "trajectory_filtering",
+    "stage": "filtered",
+    "started_at": null,
+    "ended_at": null,
+
+    "software": [
+      {
+        "repository": "",
+        "commit": null
+      }
+    ],
+
+    "parameters": {
+      "methods_used": {},
+      "target_columns": [],
+      "ball_cutoff": {}
+    }
+  },
+
+  "files": [],
+
+  "derived_from": [],
+
+  "quality": {
+    "status": "not_evaluated",
+    "score": null,
+    "metrics": [],
+    "exclusion_reason": null,
+    "notes": null
+  },
+
+  "notes": "",
+
+  "integrity": {
+    "algorithm": "sha256",
+    "generated_at": null,
+    "scope": "filtered_processing_files",
+    "files": []
+  }
+}

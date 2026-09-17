@@ -1,0 +1,56 @@
+{
+  "schema_name": "run_processing_level_metadata",
+  "schema_version": "1.0.0",
+
+  "hierarchy_id": "",
+
+  "hierarchy": {
+    "dataset": "",
+    "session": "",
+    "skill": "",
+    "run": "",
+    "processing_level": "trajectory"
+  },
+
+  "processing": {
+    "activity_type": "trajectory_building",
+    "stage": "trajectory",
+    "started_at": null,
+    "ended_at": null,
+
+    "software": [
+      {
+        "repository": "",
+        "commit": null
+      }
+    ],
+
+    "parameters": {
+      "methods_used": {},
+      "calibration_resolution": {},
+      "calibrations_used": {},
+      "intermediate_steps": []
+    }
+  },
+
+  "files": [],
+
+  "derived_from": [],
+
+  "quality": {
+    "status": "not_evaluated",
+    "score": null,
+    "metrics": [],
+    "exclusion_reason": null,
+    "notes": null
+  },
+
+  "notes": "",
+
+  "integrity": {
+    "algorithm": "sha256",
+    "generated_at": null,
+    "scope": "trajectory_processing_files",
+    "files": []
+  }
+}

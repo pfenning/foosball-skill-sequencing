@@ -1,0 +1,7 @@
+ball_mm_positions:
+  top_left: [323.75, -199.0]  # [x_mm, y_mm], 2026-02-12_12-18-54_min_ballTopLeft
+  top_right: [-323.75, -199.0]  # [x_mm, y_mm], 2026-02-12_12-20-21_min_ballTopRight
+  bottom_right: [-323.75, 199.0]  # [x_mm, y_mm], 2026-02-12_12-23-18_max_ballBottomRight
+  bottom_left: [323.75, 199.0]  # [x_mm, y_mm], 2026-02-12_12-21-50_max_ballBottomLeft
+
+

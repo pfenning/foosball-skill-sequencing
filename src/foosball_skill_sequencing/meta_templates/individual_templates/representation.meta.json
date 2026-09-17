@@ -1,0 +1,55 @@
+{
+  "schema_name": "run_processing_level_metadata",
+  "schema_version": "1.0.0",
+
+  "hierarchy_id": "",
+
+  "hierarchy": {
+    "dataset": "",
+    "session": "",
+    "skill": "",
+    "run": "",
+    "processing_level": "representation"
+  },
+
+  "processing": {
+    "activity_type": "trajectory_representation",
+    "stage": "representation",
+    "started_at": null,
+    "ended_at": null,
+
+    "software": [
+      {
+        "repository": "",
+        "commit": null
+      }
+    ],
+
+    "parameters": {
+      "representation_type": "dynamic_movement_primitive",
+      "selected_rod": null,
+      "dmp_parameters": {}
+    }
+  },
+
+  "files": [],
+
+  "derived_from": [],
+
+  "quality": {
+    "status": "not_evaluated",
+    "score": null,
+    "metrics": [],
+    "exclusion_reason": null,
+    "notes": null
+  },
+
+  "notes": "",
+
+  "integrity": {
+    "algorithm": "sha256",
+    "generated_at": null,
+    "scope": "representation_processing_files",
+    "files": []
+  }
+}

@@ -1,0 +1,8 @@
+path: /mnt/h/data/foosball-annotations/data
+train: images/train
+val: images/val
+test: images/test
+nc: 2
+names:
+  0: Marker
+  1: Ball

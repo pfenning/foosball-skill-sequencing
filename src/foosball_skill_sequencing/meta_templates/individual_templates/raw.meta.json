@@ -1,0 +1,45 @@
+{
+  "schema_name": "run_processing_level_metadata",
+  "schema_version": "1.0.0",
+
+  "hierarchy_id": "",
+
+  "hierarchy": {
+    "dataset": "",
+    "session": "",
+    "skill": "",
+    "run": "",
+    "processing_level": "raw"
+  },
+
+  "processing": {
+    "activity_type": "demonstration_logging",
+    "stage": "raw",
+    "started_at": null,
+    "ended_at": null,
+
+    "software": [
+      {
+        "repository": "",
+        "commit": null
+      }
+    ],
+
+    "parameters": {}
+  },
+
+  "files": [],
+
+  "derived_from": [],
+
+  "quality": {},
+
+  "notes": "",
+
+  "integrity": {
+    "algorithm": "sha256",
+    "generated_at": null,
+    "scope": "raw_acquisition_files",
+    "files": []
+  }
+}

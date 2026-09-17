@@ -1,0 +1,2 @@
+camera_config: configs/acquisition/basler_camera.yaml
+recording_config: configs/acquisition/recording.yaml

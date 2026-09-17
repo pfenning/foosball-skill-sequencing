@@ -1,0 +1,90 @@
+schema_version: "1"
+kind: "basler_pylon"
+
+identification:
+  model: "acA1440-220uc"
+  serial_number: null
+  sensor: "Sony IMX273"
+
+sensor_characteristics:
+  shutter: "global"
+  scan_type: "progressive"
+  pixel_size_um_x: 3.45
+  pixel_size_um_y: 3.45
+
+acquisition:
+  user_set:
+    selector: "Default"
+    load: true
+
+  pixel_format: "BayerRG8"  # "Mono8"
+
+  exposure_time_micros: 3500.0
+  gain_db: null
+  gamma: null
+
+  acquisition_frame_rate_enable: true
+  acquisition_fps: 250.0
+
+  roi:
+    width: 1432
+    height: 900
+    offset_x: 24
+    offset_y: 96
+
+  retrieve_timeout_ms: 5000
+  max_num_buffer: 10
+
+transport:
+  interface: "USB3 Vision"
+
+
+
+#schema_version: "1"  # project-specific: fsss schema versioning
+#
+#kind: "basler_pylon"  # project-specific vocabulary
+#
+#identification:
+#  model: "acA1440-220uc"           # standard: GenICam device model string (concept)
+#  serial_number: null              # standard: GenICam DeviceInfo SerialNumber (concept) # TODO
+#  sensor: "Sony IMX273"            # vendor spec (Basler)
+#
+#sensor_characteristics:
+#  shutter: "global"                # vendor spec
+#  scan_type: "progressive"         # vendor spec
+#  pixel_size_um_x: 3.45            # vendor spec
+#  pixel_size_um_y: 3.45            # vendor spec
+#  adc_bit_depth: "TODO"            # TODO: verify via nodes/datasheet
+#  output_bit_depth_supported: [10, 12]  # vendor spec (depends on PixelFormat)
+#
+#acquisition:
+#  user_set:
+#    selector: "Default"            # standard: GenICam UserSetSelector (concept)
+#    load: true                     # standard: GenICam UserSetLoad (concept)
+#
+#  pixel_format: "Mono8"            # standard: GenICam SFNC PixelFormat (concept)
+#  exposure_time_micros: 3500.0         # standard: GenICam SFNC ExposureTime (concept)
+#  gain_db: null                    # standard: GenICam SFNC Gain (concept) | TODO if used
+#  gamma: null                      # standard: GenICam SFNC Gamma (concept) | TODO if used
+#
+#  acquisition_frame_rate_enable: true   # standard: GenICam SFNC AcquisitionFrameRateEnable (concept)
+#  acquisition_fps: 250.0                # standard: GenICam SFNC AcquisitionFrameRate (concept)
+#
+#  roi:
+#    width: 1432                    # standard: GenICam SFNC Width (concept)
+#    height: 900                    # standard: GenICam SFNC Height (concept)
+#    offset_x: 24                   # standard: GenICam SFNC OffsetX (concept)
+#    offset_y: 96                   # standard: GenICam SFNC OffsetY (concept)
+#
+#  retrieve_timeout_ms: 5000
+#  max_num_buffer: 10  # cam.MaxNumBuffer.GetValue() delivers 10,
+#
+#transport:
+#  interface: "USB3 Vision"         # vendor/spec
+#  host_buffer_count: 64            # implementation-specific: pylon host buffering
+#  device_link_throughput_limit: "TODO"  # TODO if tuning needed
+#
+#timestamps:
+#  enable_chunk_data: true          # standard: GenICam ChunkDataControl (concept)
+#  chunk_timestamp: "TODO"          # standard: ChunkTimestamp concept | TODO if used
+

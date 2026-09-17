@@ -1,0 +1,55 @@
+{
+  "schema_name": "run_processing_level_metadata",
+  "schema_version": "1.0.0",
+
+  "hierarchy_id": "",
+
+  "hierarchy": {
+    "dataset": "",
+    "session": "",
+    "skill": "",
+    "run": "",
+    "processing_level": "segmented"
+  },
+
+  "processing": {
+    "activity_type": "trajectory_segmentation",
+    "stage": "segmented",
+    "started_at": null,
+    "ended_at": null,
+
+    "software": [
+      {
+        "repository": "",
+        "commit": null
+      }
+    ],
+
+    "parameters": {
+      "trimming": {},
+      "selected_rods": [],
+      "rod_selection_source": ""
+    }
+  },
+
+  "files": [],
+
+  "derived_from": [],
+
+  "quality": {
+    "status": "not_evaluated",
+    "score": null,
+    "metrics": [],
+    "exclusion_reason": null,
+    "notes": null
+  },
+
+  "notes": "",
+
+  "integrity": {
+    "algorithm": "sha256",
+    "generated_at": null,
+    "scope": "segmented_processing_files",
+    "files": []
+  }
+}

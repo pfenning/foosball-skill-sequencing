@@ -1,0 +1,6 @@
+Kalman_filter:
+  eta: 10000.0
+  var: 0.01
+Savitzky_golay:
+  window_length: 21
+  polyorder: 3

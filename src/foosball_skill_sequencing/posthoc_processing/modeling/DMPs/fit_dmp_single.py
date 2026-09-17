@@ -1,0 +1,660 @@
+"""Fit one translational and one rotational DMP to a segmented trajectory."""
+
+from pathlib import Path
+from typing import Any, Optional
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import torch
+from src.external.Robust_NDPs_IsaacSim.utilities.models.low_level_controllers.dmps.discrete import (
+    DiscreteDMP,
+)
+
+# ============================================================
+# Manual defaults
+# ============================================================
+
+INPUT_CSV = r"D:\__FINAL_dataset_foosball-skill-sequencing_V1\3_derived-from-recording\2_demo_trimmed\session_2026-02-12_trimming_v-03\skill_004\2026-02-12_17-21-09_trimmed.csv"
+OUTPUT_DIR = r"D:\KONTROLLE"
+DELTA_CAM_NS_COL = "delta_cam_ns"
+NUM_RBFS = 1000
+KERNEL = "gaussian"
+GAIN_SCALE = 10.0
+TAU_SCALE = 1.0
+WEIGHT_SCALE = 1.0
+MAKE_PLOT = True
+
+# ============================================================
+# Rod selection
+# ============================================================
+
+# Legacy fallback mapping used when no rod is supplied explicitly.
+BAR_PREFIX_BY_SKILL = {
+    "skill_009": "bar_5_b",
+}
+DEFAULT_BAR_PREFIX = "bar_3_b"
+
+# ============================================================
+# Disabled marker-based rotation offset
+# ============================================================
+
+# The marker-based rotation-offset correction is intentionally disabled for the current dataset. The previous implementation is retained for traceability and can be reactivated if required in future experiments.
+# ROTATION_OFFSET_SKILLS = {
+#     "skill_004",
+#     "skill_007",
+# }
+#
+# ROTATION_FRONT_PIN_DEG = 44.0
+
+# ============================================================
+# Simulation coordinate transformation
+# ============================================================
+
+SIM_COORDINATE_TRANSFORM = True
+SIM_TRANSLATION_SIGN = +1.0
+SIM_ROTATION_SIGN = -1.0
+
+# ============================================================
+# General helpers
+# ============================================================
+
+def infer_skill_name(
+    input_csv: Path,
+) -> str:
+    """
+    Infer the skill identifier from the input path.
+
+    The first path component starting with ``skill_`` is returned.
+
+    :param input_csv: Input trajectory CSV path.
+
+    :return str: Skill identifier.
+
+    :raise ValueError: If no ``skill_*`` component exists in the path.
+    """
+    for part in input_csv.parts:
+        if part.startswith("skill_"):
+            return part
+    raise ValueError(f"No skill_* directory found in input path: {input_csv}")
+
+def bar_prefix_for_skill(
+    skill: str,
+) -> str:
+    """
+    Return the default rod prefix associated with a skill.
+    :param skill:Skill identifier.
+
+    :return str: Canonical rod prefix.
+    """
+    return BAR_PREFIX_BY_SKILL.get(skill,DEFAULT_BAR_PREFIX,)
+
+def require_columns(
+    dataframe: pd.DataFrame,
+    columns: list[str],
+) -> None:
+    """
+    Validate that all required columns exist in a dataframe.
+
+    :param dataframe: Input dataframe.
+    :param columns: Required column names.
+
+    :raise ValueError: If at least one required column is missing.
+    """
+    missing = [column for column in columns if column not in dataframe.columns]
+    if missing:
+        raise ValueError(f"Missing columns: {missing}")
+
+# ============================================================
+# Time-base handling
+# ============================================================
+
+def make_time_axis_from_delta_cam_ns(
+    dataframe: pd.DataFrame,
+    col: str = DELTA_CAM_NS_COL,
+) -> tuple[np.ndarray, float]:
+    """
+    Build the physical trajectory time axis from camera timestamps.
+
+    ``delta_cam_ns[i]`` is interpreted as the elapsed time between frames ``i - 1`` and ``i``. The first trajectory sample therefore defines ``t = 0``.
+
+    The DMP rollout itself uses an equidistant time step. An equivalent constant time step is therefore computed such that the rollout has the same total duration as the measured trajectory.
+
+    :param dataframe: Input trajectory dataframe.
+    :param col: Column containing camera frame-to-frame time differences in ns.
+
+    :return tuple[np.ndarray, float]: Cumulative physical time axis in seconds and equivalent constant rollout time step.
+
+    :raise ValueError: If fewer than two samples exist or the time base contains invalid values.
+    """
+    require_columns(dataframe,[col],)
+    delta_ns = pd.to_numeric(dataframe[col],errors="coerce",).to_numpy(dtype=np.float64,)
+
+    if len(delta_ns) < 2:
+        raise ValueError("At least two samples are required for DMP fitting.")
+
+    delta_s = (delta_ns* 1e-9)
+
+    # The first sample defines the trajectory start.
+    delta_s[0] = 0.0
+    if not np.all(np.isfinite(delta_s)):
+        raise ValueError(f"Non-finite values detected in {col}.")
+    if np.any(delta_s[1:] <= 0.0):
+        bad_idx = (np.where(delta_s[1:] <= 0.0)[0] + 1)
+
+        raise ValueError(f"Non-positive frame deltas in {col}, first indices: {bad_idx[:10].tolist()}")
+
+    t_s = np.cumsum(delta_s).astype(np.float64)
+    duration_s = float(t_s[-1])
+
+    if duration_s <= 0.0:
+        raise ValueError("delta_cam_ns does not define a positive trajectory duration.")
+
+    # integrate2() performs equidistant integration. The equivalent constant step size preserves the measured total trajectory duration.
+    dt_rollout_s = (duration_s / float(len(t_s) - 1))
+
+    return t_s,float(dt_rollout_s),
+
+# ============================================================
+# DMP configuration
+# ============================================================
+
+def make_dmp_params(
+    dt: float,
+    num_rbfs: int,
+    kernel: str,
+    gain_scale: float,
+    tau_scale: float,
+    weight_scale: float,
+) -> dict[str, Any]:
+    """
+    Build the parameter dictionary expected by ``DiscreteDMP``.
+
+    :param dt: Constant rollout time step in seconds.
+    :param num_rbfs: Number of radial basis functions.
+    :param kernel: Basis-function kernel.
+    :param gain_scale: DMP gain scaling factor.
+    :param tau_scale: Temporal scaling factor.
+    :param weight_scale: Learned-weight scaling factor.
+
+    :return dict[str, Any]: DMP configuration.
+    """
+    return {
+        "dt":float(dt),
+        "rbfs": {
+            "numRBFs":int(num_rbfs),
+            "kernel":str(kernel),
+        },
+        "gains": {
+            "scale":float(gain_scale),
+            "fixed":True,
+        },
+        "tau": {
+            "scale":float(tau_scale),
+            "fixed":True,
+        },
+        "weight_scale":float(weight_scale),
+    }
+
+# ============================================================
+# DMP parameter extraction
+# ============================================================
+
+def dmp_array(
+    dmp: DiscreteDMP,
+    *names: str,
+) -> np.ndarray:
+    """
+    Extract the first available DMP attribute as a NumPy array.
+
+    :param dmp: Fitted DMP instance.
+    :param *names: Candidate attribute names.
+
+    :return np.ndarray: Extracted array or an empty array when none of the requested attributes exists.
+    """
+    for name in names:
+        if hasattr(dmp,name,):
+            value = getattr(dmp,name,)
+
+            if torch.is_tensor(value):
+                return value.detach().cpu().numpy().astype(np.float64)
+
+            return np.asarray(value,dtype=np.float64,)
+
+    return np.asarray([],dtype=np.float64,)
+
+def save_theta(
+    path: Path,
+    dmp: DiscreteDMP,
+) -> None:
+    """
+    Save the fitted DMP parameters as a NumPy NPZ archive.
+
+    :param path: Output NPZ path.
+    :param dmp: Fitted DMP instance.
+    """
+    np.savez(path,
+             omega=dmp_array(dmp,"w_forcing",),
+             y0=dmp_array(dmp,"y0",),
+             g=dmp_array(dmp,"g",),
+             dy0=dmp_array(dmp,"dy0",),
+             tau=dmp_array(dmp,"tau","_tau",),
+             alpha_z=dmp_array(dmp,"alpha_z","_alpha_z",),
+             beta=dmp_array(dmp,"beta","_beta",),
+             alpha_x=dmp_array(dmp,"alpha_x","_alpha_x",),
+             centers=dmp_array(dmp,"c",),
+             widths=dmp_array(dmp,"h",),
+    )
+
+# ============================================================
+# Evaluation metrics
+# ============================================================
+
+def compute_metrics(
+    y_demo: np.ndarray,
+    y_rollout: np.ndarray,
+) -> dict[str, float]:
+    """
+    Compute absolute DMP reconstruction errors.
+
+    :param y_demo: Demonstrated reference trajectory.
+    :param y_rollout: Reconstructed DMP trajectory.
+
+    :return dict[str, float]: RMSE and MAE.
+    """
+    error = (y_demo - y_rollout)
+    rmse = float(np.sqrt(np.mean(error ** 2)))
+    mae = float(np.mean(np.abs(error)))
+
+    return {
+        "rmse":rmse,
+        "mae":mae,
+    }
+
+def compute_nrmse(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+) -> float:
+    """
+    Compute range-normalized root mean squared error.
+
+    The peak-to-peak range of the reference trajectory is used for normalization. A unit scale is used for effectively constant signals.
+
+    :param y_true: Reference trajectory.
+    :param y_pred: Reconstructed trajectory.
+
+    :return float: Normalized RMSE.
+    """
+    rmse = float(np.sqrt(np.mean((y_true - y_pred)** 2)))
+    scale = float(np.ptp(y_true))
+    if scale <= 1e-12:
+        scale = 1.0
+    return float(rmse / scale)
+
+# ============================================================
+# One-dimensional DMP fitting
+# ============================================================
+
+def fit_1d_dmp(
+    y_demo: np.ndarray,
+    dy_demo: np.ndarray,
+    ddy_demo: np.ndarray,
+    t_s: np.ndarray,
+    params: dict[str, Any],
+) -> tuple[
+    DiscreteDMP,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+]:
+    """
+    Fit and roll out one one-dimensional DMP.
+
+    Position, velocity and acceleration are passed to the DMP as stored in the processed dataset. The measured cumulative camera time axis is used during fitting. The rollout subsequently uses the equivalent constant integration step stored in ``params["dt"]``.
+
+    :param y_demo: Demonstrated position trajectory.
+    :param dy_demo: Demonstrated velocity trajectory.
+    :param ddy_demo: Demonstrated acceleration trajectory.
+    :param t_s: Physical cumulative time axis in seconds.
+    :param params: DMP parameter dictionary.
+
+    :return tuple: Fitted DMP, rollout time axis, rollout position and rollout velocity.
+
+    :raise ValueError: If signal lengths or the time axis are invalid.
+    """
+    if len(t_s) != len(y_demo):
+        raise ValueError("t_s and y_demo have different lengths.")
+    if len(y_demo) < 2:
+        raise ValueError("At least two samples are required for DMP fitting.")
+
+    if not np.all(np.diff(t_s) > 0.0):
+        raise ValueError("t_s must be strictly monotonically increasing.")
+
+    steps = (len(y_demo) - 1)
+
+    dmp = DiscreteDMP(params,actions_num=1,num_seqs=1,)
+
+    q = torch.from_numpy(y_demo.astype(np.float32))[:, None]
+    qd = torch.from_numpy(dy_demo.astype(np.float32))[:, None]
+    qdd = torch.from_numpy(ddy_demo.astype(np.float32))[:, None]
+
+    # Use the measured cumulative time axis for fitting.
+    t_tensor = torch.from_numpy(t_s.astype(np.float32))[:, None]
+
+    dmp.fit_to_trajectory(q,qd,qdd,t=t_tensor,)
+
+    # Diagnostic output used to verify time-base consistency.
+    print("[CHECK FIT] n_samples:",len(y_demo),)
+    print("[CHECK FIT] steps:",steps,)
+    print("[CHECK FIT] t_start:",float(t_tensor[0].item()),)
+    print("[CHECK FIT] t_end:",float(t_tensor[-1].item()),)
+    print("[CHECK FIT] dmp_tau:",float(dmp.tau.detach().cpu().reshape(-1)[0].item()),)
+    print("[CHECK FIT] rollout_dt:",float(params["dt"]),)
+
+    y_rollout, dy_rollout = (dmp.integrate2(steps))
+    y_rollout = (y_rollout.detach().cpu().numpy().squeeze().astype(np.float64))
+    dy_rollout = (dy_rollout.detach().cpu().numpy().squeeze().astype(np.float64))
+
+    t_rollout_s = (np.arange(len(y_rollout),dtype=np.float64,) * float(params["dt"]))
+
+    return dmp,t_rollout_s,y_rollout,dy_rollout,
+
+# ============================================================
+# Main fitting function
+# ============================================================
+
+def fit_single_dmp(
+    input_csv: str | Path = INPUT_CSV,
+    output_dir: str | Path = OUTPUT_DIR,
+    skill: Optional[str] = None,
+    bar_prefix: Optional[str] = None,
+    num_rbfs: int = NUM_RBFS,
+    kernel: str = KERNEL,
+    gain_scale: float = GAIN_SCALE,
+    tau_scale: float = TAU_SCALE,
+    weight_scale: float = WEIGHT_SCALE,
+    make_plot: bool = MAKE_PLOT,
+) -> dict[str, Any]:
+    """
+    Fit translational and rotational DMPs to one segmented trajectory.
+
+    The filtered rod translation and rotation together with their stored derivatives are read from the segmented trajectory. Translation is converted from millimetres to metres and rotation from degrees to radians. The configured simulation-coordinate transformation is then applied before DMP fitting.
+    The marker-based rotation-offset correction is intentionally disabled.
+    The function writes the DMP parameter archives, rollout CSV and optional diagnostic plot. Processing-level metadata are created separately by therepresentation pipeline.
+
+    :param input_csv: Segmented trajectory CSV used for DMP fitting.
+    :param output_dir: Directory receiving the representation files.
+    :param skill: Skill identifier. If omitted, it is inferred from the input path.
+    :param bar_prefix:Rod identifier. If omitted, the legacy skill mapping is used.
+    :param num_rbfs:Number of DMP radial basis functions.
+    :param kernel:DMP basis-function kernel.
+    :param gain_scale:DMP gain scaling factor.
+    :param tau_scale:Temporal scaling factor.
+    :param weight_scale:DMP weight scaling factor.
+    :param make_plot:Whether to generate a diagnostic rollout plot.
+
+    :return dict[str, Any]: Compact fitting result used for representation-level metadata.
+    """
+    input_csv = Path(input_csv)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True,exist_ok=True,)
+
+    if skill is None:
+        skill = infer_skill_name(input_csv)
+
+    if bar_prefix is None:
+        bar_prefix = bar_prefix_for_skill(skill)
+
+    translation_col = f"{bar_prefix}_y_trans_mm_filtered"
+    translation_vel_col = f"{bar_prefix}_y_trans_mm_vel"
+    translation_acc_col = f"{bar_prefix}_y_trans_mm_acc"
+    rotation_col = f"{bar_prefix}_angle_combined_unwrapped_deg_filtered"
+    rotation_vel_col = f"{bar_prefix}_angle_combined_unwrapped_deg_vel"
+    rotation_acc_col = f"{bar_prefix}_angle_combined_unwrapped_deg_acc"
+
+    dataframe = pd.read_csv(input_csv,sep=",",decimal=".",)
+    require_columns(dataframe,[DELTA_CAM_NS_COL,translation_col,translation_vel_col,translation_acc_col,rotation_col,rotation_vel_col,rotation_acc_col,],)
+
+    # ========================================================
+    # Measured physical time base
+    # ========================================================
+    t_input_s, dmp_dt_s = (make_time_axis_from_delta_cam_ns(dataframe,col=DELTA_CAM_NS_COL,))
+
+    # ========================================================
+    # Read processed trajectory signals
+    # ========================================================
+    trans_mm = dataframe[translation_col].to_numpy(dtype=np.float32)
+    trans_vel_mm_s = dataframe[translation_vel_col].to_numpy(dtype=np.float32)
+    trans_acc_mm_s2 = dataframe[translation_acc_col].to_numpy(dtype=np.float32)
+
+    rot_deg_raw = dataframe[rotation_col].to_numpy(dtype=np.float32)
+    rot_vel_deg_s = dataframe[rotation_vel_col].to_numpy(dtype=np.float32)
+    rot_acc_deg_s2 = dataframe[rotation_acc_col].to_numpy(dtype=np.float32)
+
+    if len(trans_mm) != len(rot_deg_raw):
+        raise ValueError("Translation and rotation trajectories have different lengths.")
+    if len(trans_mm) != len(t_input_s):
+        raise ValueError("Time axis and trajectory have different lengths.")
+
+    # ========================================================
+    # Disabled marker-based rotation offset
+    # ========================================================
+    # The following correction was previously used for selected
+    # skills to align the first rotation sample with a front-pin
+    # reference angle. It is intentionally disabled for the
+    # current dataset and retained only for traceability.
+    #
+    # rotation_offset_applied = (
+    #     skill in ROTATION_OFFSET_SKILLS
+    # )
+    #
+    # if rotation_offset_applied:
+    #
+    #     rotation_offset_deg = abs(
+    #         float(
+    #             rot_deg_raw[0]
+    #         )
+    #         - float(
+    #             ROTATION_FRONT_PIN_DEG
+    #         )
+    #     )
+    #
+    #     rot_deg = (
+    #         rot_deg_raw
+    #         - rotation_offset_deg
+    #     )
+    #
+    # else:
+    #
+    #     rotation_offset_deg = 0.0
+    #
+    #     rot_deg = (
+    #         rot_deg_raw.copy()
+    #     )
+
+    # Use the recorded, temporally unwrapped rotation directly.
+    rot_deg = (rot_deg_raw.copy())
+
+    # ========================================================
+    # Unit conversion before DMP fitting
+    # ========================================================
+    y_trans = (trans_mm.astype(np.float64) / 1000.0)
+    dy_trans = (trans_vel_mm_s.astype(np.float64) / 1000.0)
+    ddy_trans = (trans_acc_mm_s2.astype(np.float64) / 1000.0)
+
+    y_rot = np.deg2rad(rot_deg.astype(np.float64))
+    dy_rot = np.deg2rad(rot_vel_deg_s.astype(np.float64))
+    ddy_rot = np.deg2rad(rot_acc_deg_s2.astype(np.float64)
+    )
+    # ========================================================
+    # Simulation coordinate transformation
+    # ========================================================
+    if SIM_COORDINATE_TRANSFORM:
+        y_trans = (SIM_TRANSLATION_SIGN * y_trans)
+        dy_trans = (SIM_TRANSLATION_SIGN * dy_trans)
+        ddy_trans = (SIM_TRANSLATION_SIGN * ddy_trans)
+
+        y_rot = (SIM_ROTATION_SIGN * (y_rot - 2.0 * np.pi))
+        dy_rot = (SIM_ROTATION_SIGN * dy_rot)
+        ddy_rot = (SIM_ROTATION_SIGN * ddy_rot)
+
+    # ========================================================
+    # DMP configuration
+    # ========================================================
+    params = make_dmp_params(
+        dt=dmp_dt_s,
+        num_rbfs=num_rbfs,
+        kernel=kernel,
+        gain_scale=gain_scale,
+        tau_scale=tau_scale,
+        weight_scale=weight_scale,
+    )
+    # ========================================================
+    # Fit translational and rotational DMPs
+    # ========================================================
+    dmp_trans,t_rollout_trans_s,y_trans_rollout,dy_trans_rollout = fit_1d_dmp(y_demo=y_trans,
+                                                                              dy_demo=dy_trans,
+                                                                              ddy_demo=ddy_trans,
+                                                                              t_s=t_input_s,
+                                                                              params=params,
+    )
+    dmp_rot,t_rollout_rot_s,y_rot_rollout,dy_rot_rollout, = fit_1d_dmp(y_demo=y_rot,
+                                                                       dy_demo=dy_rot,
+                                                                       ddy_demo=ddy_rot,
+                                                                       t_s=t_input_s,
+                                                                       params=params,
+    )
+    if len(t_rollout_trans_s) != len(t_rollout_rot_s):
+        raise RuntimeError("Translation and rotation DMPs produced different rollout lengths.")
+    if not np.allclose(t_rollout_trans_s,t_rollout_rot_s,):
+        raise RuntimeError("Translation and rotation DMPs produced different rollout time axes."        )
+
+    t_rollout_s = t_rollout_trans_s
+
+    # ========================================================
+    # Common evaluation time axis
+    # ========================================================
+    min_len = min(
+        len(t_rollout_s),
+        len(y_trans_rollout),
+        len(dy_trans_rollout),
+        len(y_rot_rollout),
+        len(dy_rot_rollout),
+    )
+    t_rollout_s = (t_rollout_s[:min_len])
+    y_trans_rollout = (y_trans_rollout[:min_len])
+    dy_trans_rollout = (dy_trans_rollout[:min_len])
+
+    y_rot_rollout = (y_rot_rollout[:min_len])
+    dy_rot_rollout = (dy_rot_rollout[:min_len])
+
+
+    # The rollout uses an equidistant time axis while the demonstration uses the measured camera time base. Interpolate the demonstration onto the rollout time axis for output and quality assessment.
+    y_trans_eval = np.interp(t_rollout_s,t_input_s,y_trans,)
+    dy_trans_eval = np.interp(t_rollout_s,t_input_s,dy_trans,)
+    ddy_trans_eval = np.interp(t_rollout_s,t_input_s,ddy_trans,)
+
+    y_rot_eval = np.interp(t_rollout_s,t_input_s,y_rot,)
+    dy_rot_eval = np.interp(t_rollout_s,t_input_s,dy_rot,)
+    ddy_rot_eval = np.interp(t_rollout_s,t_input_s,ddy_rot,)
+
+    # ========================================================
+    # Reconstruction metrics
+    # ========================================================
+    trans_metrics = compute_metrics(y_trans_eval,y_trans_rollout,)
+    rot_metrics = compute_metrics(y_rot_eval,y_rot_rollout,)
+    nrmse_translation = compute_nrmse(y_trans_eval,y_trans_rollout,)
+    nrmse_rotation = compute_nrmse(y_rot_eval,y_rot_rollout,)
+    score_mean_nrmse = float(np.mean([nrmse_translation,nrmse_rotation,]))
+
+    # ========================================================
+    # Output paths
+    # ========================================================
+    rollout_csv = (output_dir / "dmp_rollout.csv")
+    plot_png = (output_dir / "dmp_rollout.png")
+    trans_theta_npz = (output_dir / "theta_translation_dmp.npz")
+    rot_theta_npz = (output_dir / "theta_rotation_dmp.npz")
+
+    # ========================================================
+    # Rollout CSV
+    # ========================================================
+    # Keep the current rollout schema unchanged.
+    dataframe_out = pd.DataFrame(
+        {
+            "t_s":t_rollout_s,
+            "input_translation_m":y_trans_eval,
+            "input_translation_velocity_m_s":dy_trans_eval,
+            "input_translation_acceleration_m_s2":ddy_trans_eval,
+            "rollout_translation_m":y_trans_rollout,
+            "rollout_translation_velocity_m_s":dy_trans_rollout,
+            "abs_error_translation_m":np.abs(y_trans_eval - y_trans_rollout),
+            "input_rotation_rad":y_rot_eval,
+            "input_rotation_velocity_rad_s":dy_rot_eval,
+            "input_rotation_acceleration_rad_s2":ddy_rot_eval,
+            "rollout_rotation_rad":y_rot_rollout,
+            "rollout_rotation_velocity_rad_s":dy_rot_rollout,
+            "abs_error_rotation_rad":np.abs( y_rot_eval - y_rot_rollout),
+        }
+    )
+    dataframe_out.to_csv(rollout_csv,sep=",",decimal=".",index=False,)
+
+    # Store the actual learned DMP parameterization.
+    save_theta(trans_theta_npz,dmp_trans,)
+    save_theta(rot_theta_npz,dmp_rot,)
+
+    # ========================================================
+    # Diagnostic plot
+    # ========================================================
+    if make_plot:
+        plt.figure(figsize=(10,7,))
+        plt.subplot(2,1,1,)
+        plt.plot(t_input_s,y_trans,label="Translation input, measured time base",)
+        plt.plot(t_rollout_s,y_trans_rollout,"--",label="Translation DMP rollout",)
+        plt.xlabel("Time [s]")
+        plt.ylabel("Translation [m]")
+        plt.grid(True)
+        plt.legend()
+        plt.subplot(2,1,2,)
+        plt.plot(t_input_s,y_rot,label="Rotation input, measured time base",)
+        plt.plot(t_rollout_s,y_rot_rollout,"--",label="Rotation DMP rollout",)
+        plt.xlabel("Time [s]")
+        plt.ylabel("Rotation [rad]")
+        plt.grid(True)
+        plt.legend()
+        plt.tight_layout()
+        plt.savefig(plot_png,dpi=200,)
+        plt.close()
+    # ========================================================
+    # Compact result for representation metadata
+    # ========================================================
+    result = {
+        "dmp_params":params,
+        "timebase": {
+            "source_column":DELTA_CAM_NS_COL,
+            "fit_uses_real_time_axis":True,
+            "rollout_uses_equivalent_constant_dt":True,
+        },
+        "unit_conversion_before_fit": {
+            "translation":"mm -> m",
+            "rotation":"deg -> rad",
+        },
+        "simulation_coordinate_transform": {
+            "applied":bool(SIM_COORDINATE_TRANSFORM),
+            "translation_sign":float(SIM_TRANSLATION_SIGN),
+            "rotation_sign":float(SIM_ROTATION_SIGN),
+        },
+        "metrics": {
+            "score_mean_nrmse":score_mean_nrmse,
+            "translation": {**trans_metrics,"nrmse":float(nrmse_translation),            },
+            "rotation": {**rot_metrics,"nrmse":float(nrmse_rotation),
+            },
+        },
+    }
+    print("DMP fit completed successfully.")
+    print("Skill:",skill,)
+    print("Bar:",bar_prefix,)
+    print("CSV:",rollout_csv,)
+
+    return result
+
+if __name__ == "__main__":
+    fit_single_dmp()

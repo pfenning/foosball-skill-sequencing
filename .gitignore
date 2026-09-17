@@ -1,0 +1,51 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+/.helpme/
+/.gitmodules
+
+# Virtual environments
+.venv
+.env
+.idea
+/isaac_sim.pth
+
+# folders
+/_dump/
+/history/
+/data/
+
+/artifacts/OLD_calibrations/
+/artifacts/
+
+/src/external/
+
+/src/foosball_skill_sequencing/nachbereitung/
+/src/foosball_skill_sequencing/_tests/
+src/additional_tools/yolo_improvement/models/Yolo11n_V3_improved.pt
+
+
+
+
+
+# files
+experts_DO_NOT_PUBLISH.yaml
+metadata_DO_NOT_PUBLISH.py
+
+
+/configs/paths_local.yaml
+configs/posthoc_processing/_old_trimming.yaml
+/src/foosball_skill_sequencing/image_detection/utilities/_test_single_run_ball_detection.py
+
+/scripts/posthoc_processing/param_analysing/filter_analysis.py
+/scripts/posthoc_processing/run_posthoc_pipeline_ergaenzt.py
+/DOCS____/_Acquisition_protocol.md
+/DOCS____/_delete_ARCHITECTURE.md
+/DOCS____/_delete_data_management_plan.md
+/DOCS____/_delete_HowTo_Datenaufnahme.md
+/DOCS____/_delete_Kalib-Anweisung.txt
+/DOCS____/_delete_skill_convention.md
