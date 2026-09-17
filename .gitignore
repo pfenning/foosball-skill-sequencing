@@ -19,9 +19,7 @@ wheels/
 /data/
 
 /artifacts/OLD_calibrations/
-/artifacts/diagnostics/
-
-/scripts/posthoc_processing/param_analysing/
+/artifacts/
 
 /src/external/
 
@@ -36,9 +34,16 @@ wheels/
 experts_DO_NOT_PUBLISH.yaml
 metadata_DO_NOT_PUBLISH.py
 
+
 /configs/paths_local.yaml
 configs/posthoc_processing/_old_trimming.yaml
 /src/foosball_skill_sequencing/image_detection/utilities/_test_single_run_ball_detection.py
 
 /scripts/posthoc_processing/param_analysing/filter_analysis.py
-/scripts/posthoc_processing/param_analysing/dmp_param_analysis.py
+/scripts/posthoc_processing/run_posthoc_pipeline_ergaenzt.py
+/DOCS____/_Acquisition_protocol.md
+/DOCS____/_delete_ARCHITECTURE.md
+/DOCS____/_delete_data_management_plan.md
+/DOCS____/_delete_HowTo_Datenaufnahme.md
+/DOCS____/_delete_Kalib-Anweisung.txt
+/DOCS____/_delete_skill_convention.md

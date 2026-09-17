@@ -1,0 +1,13 @@
+session-01_2026-08-24:
+  skill_004:
+    num_rbfs: 1000
+    gain_scale: 10.0
+    tau_scale: 1.0
+    weight_scale: 1.0
+    kernel: gaussian
+  skill_010:
+    num_rbfs: 25
+    gain_scale: 10.0
+    tau_scale: 1.0
+    weight_scale: 1.0
+    kernel: gaussian

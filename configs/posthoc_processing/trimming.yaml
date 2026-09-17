@@ -1,38 +1,9 @@
-# Manual posthoc segmentation limits.
-#
-# IMPORTANT:
-# Only the temporal limits are maintained here.
-#
-# The relevant rod(s) are NOT duplicated here.
-# They are read from:
-#
-# demonstration/<session>/in_session_logging/
-#     <skill>_logging_file.json
-#
-# -> skill.bar_used
-#
-# end_frame may be null if the demonstrated skill continues
-# until the final recorded frame.
-
-
-# Example:
-#
-# session-02_2026-08-25:
-#   skill_002:
-#     se-02_run_15-49-20:
-#       start_frame: 120
-#       end_frame: 650
-
-session-02_2026-08-25:
-  skill_004:
-    se-01_run_16-04-55:
-      start_frame: 458
-      end_frame:
-    se-01_run_16-06-04:
-      start_frame: 265
-      end_frame:
+# Manual posthoc segmentation limits. Only temporal limits chosen with frame-id's. Relevant rod chosen from <skill>_logging_file.json. End_frame may be null if the demonstrated skill continues
 
 session-01_2026-08-24:
+  # -------
+  # Tic-Tac
+  # -------
   skill_004:
     se-01_run_16-04-55:
       start_frame: 458
@@ -131,6 +102,9 @@ session-01_2026-08-24:
       start_frame: 221
       end_frame:
 
+  # -------
+  # Jet-Shot straight static
+  # -------
   skill_010:
     se-01_run_18-27-03:
       start_frame: 312
@@ -228,5 +202,3 @@ session-01_2026-08-24:
     se-01_run_18-39-36:
       start_frame: 193
       end_frame: 267
-
-
